@@ -1,0 +1,42 @@
+[
+  {
+    "code": "working_capital",
+    "name": "Оборотный кредит",
+    "volume_label": "Средний остаток кредита",
+    "turnover_share": 0.18,
+    "bank_rate": 0.075,
+    "feature_weights": {"orders": 4, "demand": 2, "supplies": 1, "cash_flow": -2, "liquidity": -1}
+  },
+  {
+    "code": "leasing",
+    "name": "Лизинг оборудования",
+    "volume_label": "Средний объём финансирования",
+    "turnover_share": 0.24,
+    "bank_rate": 0.055,
+    "feature_weights": {"equipment": 5, "capacity": 3, "output": 2}
+  },
+  {
+    "code": "guarantee",
+    "name": "Банковская гарантия",
+    "volume_label": "Средняя сумма гарантий",
+    "turnover_share": 0.20,
+    "bank_rate": 0.028,
+    "feature_weights": {"tenders": 6, "contracts": 3, "delivery": 1}
+  },
+  {
+    "code": "deposit",
+    "name": "Депозит",
+    "volume_label": "Средний остаток на депозите",
+    "turnover_share": 0.12,
+    "bank_rate": 0.018,
+    "feature_weights": {"liquidity": 5, "cash_flow": 3, "margin": 2}
+  },
+  {
+    "code": "acquiring",
+    "name": "Торговый эквайринг",
+    "volume_label": "Оборот по картам за год",
+    "turnover_share": 0.42,
+    "bank_rate": 0.013,
+    "feature_weights": {"retail": 7, "repeat_sales": 2, "service": 1}
+  }
+]

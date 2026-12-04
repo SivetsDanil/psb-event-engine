@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Портфель МСП · ПСБ</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header class="bar"><div class="wrap bar-inner">
+    <div class="brand"><i class="mark" aria-hidden="true"></i><b>ПСБ</b></div>
+    <span class="workspace">Рабочее место менеджера</span><span class="demo">Учебные данные</span>
+  </div></header>
+  <main class="wrap">
+    <div class="intro"><div><h1>Портфель МСП</h1><p>Гражданские беспилотные системы</p></div>
+      <div class="date"><span>Срез данных</span><strong id="date">—</strong></div></div>
+    <nav aria-label="Клиентские группы">
+      <a href="?segment=current" data-segment="current">Текущие клиенты</a>
+      <a href="?segment=potential" data-segment="potential">Возможные клиенты</a>
+    </nav>
+    <section aria-labelledby="list-title">
+      <div class="list-heading"><div><h2 id="list-title">Приоритет работы</h2><p id="order"></p></div>
+        <span class="count" id="count" aria-live="polite"></span></div>
+      <div class="table-wrap">
+        <table><caption class="sr-only" id="caption">Клиентский портфель</caption>
+          <thead><tr><th scope="col">Динамика оборота</th><th scope="col">Компания</th>
+            <th scope="col" id="risk-head">Риск банкротства</th>
+            <th scope="col" id="amount-head" class="money-head" aria-sort="descending">Прогноз убытка ↓</th>
+            <th scope="col" id="action-head">Рекомендуемая мера</th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+        <p id="message" role="status">Загрузка портфеля…</p>
+      </div>
+      <p class="note">Динамика оборота — к предыдущим 12 месяцам. Риск — учебная оценка от 0 до 100 баллов.</p>
+    </section>
+  </main>
+</body></html>
