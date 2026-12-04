@@ -8,4 +8,5 @@ __pycache__/
 var/
 *.sqlite3*
 !data/portfolio.sqlite3
+!data/fns_turnover_history.sqlite3
 .env

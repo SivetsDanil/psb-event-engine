@@ -1,15 +1,21 @@
 """Чтение SQLite-выгрузки команды. Суммы отчётности представлены в рублях."""
 
+import re
 import sqlite3
+from collections import defaultdict
 from contextlib import closing
 from datetime import date
 from hashlib import sha256
+from math import isfinite
 from pathlib import Path
 from typing import Optional
 
 from .database import LIMIT, PRODUCTS, ROOT, SEGMENTS
-from .registry_risk import EXPOSURE_SHARE, assess_registry_risk, scenario_exposure
-from .scoring import load_products, project_income, project_loss
+from .explanations import registry_drivers
+from .registry_income import registry_income
+from .registry_risk import registry_risk
+from .scoring import load_products, product_volume, project_loss, revenue_trend
+from .turnover_history import add_historical_trend, financial_trend, load_history
 
 
 REGISTRY = ROOT / "data" / "drones.db"
@@ -27,16 +33,19 @@ _CANDIDATES = """
         FROM raw_documents WHERE event_type = 'revenue'
         GROUP BY inn
         HAVING COUNT(NULLIF(TRIM(event_date), '')) = COUNT(*) AND COUNT(DISTINCT event_date) = 1
+    ), grants AS (
+        SELECT DISTINCT inn FROM raw_documents WHERE event_type = 'grant'
     ), candidates AS (
         SELECT c.inn, c.name, c.region, c.okved, r.report_date,
                c.registry_date, f.expense_sum, f.has_tax_debt, f.tax_debt_sum,
-               f.has_disqualified_director, f.has_grants,
+               f.has_grants, g.inn IS NOT NULL AS grant_document,
                CASE WHEN r.report_date IS NOT NULL
                           AND typeof(f.revenue_sum) IN ('integer', 'real') AND f.revenue_sum >= 0
                     THEN f.revenue_sum END AS reported_income_rub
         FROM companies AS c
         LEFT JOIN features AS f ON f.inn = c.inn
         LEFT JOIN reports AS r ON r.inn = c.inn
+        LEFT JOIN grants AS g ON g.inn = c.inn
     )
     SELECT * FROM candidates
 """
@@ -49,25 +58,150 @@ def simulated_clients(records):
     return set(inns[:len(inns) // 4])
 
 
+def registry_date(value):
+    """Даты событий ФНС и включения в реестр имеют формат ДД.ММ.ГГГГ."""
+    if not isinstance(value, str) or len(value) != 10 or value[2] != "." or value[5] != ".":
+        return None
+    try:
+        return date.fromisoformat("-".join(reversed(value.split("."))))
+    except ValueError:
+        return None
+
+
+_REPORT_AMOUNT = re.compile(
+    r"\b(Доход|Расход):\s*(-?(?:[0-9]{1,3}(?:,[0-9]{3})+|[0-9]+)(?:\.[0-9]{1,2})?)\s+руб\.",
+    re.IGNORECASE,
+)
+
+
+def _report_amounts(texts):
+    """Сумма подтверждена, если все её числовые наблюдения за период совпадают."""
+    amounts = {"доход": set(), "расход": set()}
+    for text in texts:
+        for label, amount in _REPORT_AMOUNT.findall(text):
+            number = float(amount.replace(",", ""))
+            if isfinite(number):
+                amounts[label.lower()].add(number)
+    return tuple(next(iter(values)) if len(values) == 1 else None for values in amounts.values())
+
+
+def _financial_history(record, periods):
+    history = {"report_count": len(periods), "previous_report_date": None, "previous_turnover_rub": None,
+               "previous_expense_rub": None, "trend": None, "trend_unavailable_reason": None,
+               "_missing_previous_report": False}
+    if not periods:
+        return {**history, "reported_income_rub": None, "expense_sum": None, "report_date": None,
+                "trend_unavailable_reason": "Нет датированного финансового отчёта на дату среза."}
+
+    year_ends = {period.year: period for period in periods if (period.month, period.day) == (12, 31)}
+    if not year_ends:
+        return {**history, "reported_income_rub": None, "expense_sum": None, "report_date": None,
+                "trend_unavailable_reason": "Нет годовой отчётности на 31 декабря."}
+    latest = max(year_ends.values())
+    texts = periods[latest]
+    stamp = latest.strftime("%d.%m.%Y")
+    if not texts and record["report_date"] == stamp:
+        # Старые выгрузки содержат даты документов без текста. У агрегата features
+        # есть однозначный период только при единственной дате всех документов по ИНН.
+        income, expense = record["reported_income_rub"], record["expense_sum"]
+    else:
+        income, expense = _report_amounts(texts)
+    income = income if isinstance(income, (int, float)) and isfinite(income) and income >= 0 else None
+    expense = expense if isinstance(expense, (int, float)) and isfinite(expense) else None
+    history.update(reported_income_rub=income, expense_sum=expense, report_date=stamp)
+    history["_missing_previous_report"] = income is not None and latest.year - 1 not in year_ends
+    if income is None:
+        history["trend_unavailable_reason"] = "За последний период нет однозначной суммы дохода."
+    elif len(periods) == 1:
+        history["trend_unavailable_reason"] = "В реестре есть отчёт только за один период."
+    else:
+        previous = year_ends.get(latest.year - 1)
+        if previous is None:
+            history["trend_unavailable_reason"] = "Нет годового отчёта за предыдущий календарный год."
+        else:
+            previous_income, previous_expense = _report_amounts(periods[previous])
+            if previous_income is None or previous_income < 0:
+                history["trend_unavailable_reason"] = "За предыдущий год нет однозначной суммы дохода."
+            else:
+                history.update(previous_report_date=previous.strftime("%d.%m.%Y"), previous_expense_rub=previous_expense,
+                               previous_turnover_rub=previous_income, trend=revenue_trend(income, previous_income))
+    return history
+
+
+def read_registry_records(db, snapshot, *, selected_inn=None):
+    """Привязать доход и расходы к датам первичных документов в открытом срезе."""
+    columns = {row["name"] for row in db.execute("PRAGMA table_info(raw_documents)")}
+    document_text = "text" if "text" in columns else "NULL"
+    query = f"SELECT inn, event_date, {document_text} FROM raw_documents WHERE event_type = 'revenue'"
+    candidates = _CANDIDATES
+    params = ()
+    if selected_inn is not None:
+        query += " AND inn = ?"
+        candidates += " WHERE inn = ?"
+        params = (selected_inn,)
+    documents = db.execute(query, params)
+    reports = defaultdict(lambda: defaultdict(list))
+    for inn, event_date, body in documents:
+        period = registry_date(event_date)
+        if period is not None and (snapshot is None or period <= snapshot):
+            texts = reports[inn][period]
+            if isinstance(body, str) and body.strip():
+                texts.append(body)
+    for record in db.execute(candidates, params):
+        yield {**record, **_financial_history(record, reports.get(record["inn"], {}))}
+
+
+def assess_record(record, snapshot, *, include_evidence=False):
+    report = registry_date(record["report_date"])
+    income = record["reported_income_rub"]
+    if report is None or (snapshot is not None and report > snapshot) or income is None or not isfinite(income):
+        income = None
+    expense = record["expense_sum"] if income is not None else None
+
+    entry = registry_date(record["registry_date"])
+    age_years = None
+    age_months = None
+    if entry is not None and snapshot is not None and entry <= snapshot:
+        age_years = (snapshot - entry).days / 365.2425
+        age_months = (snapshot.year - entry.year) * 12 + snapshot.month - entry.month - (snapshot.day < entry.day)
+    grant = record["grant_document"] if record["grant_document"] == record["has_grants"] else None
+    debt, debt_flag = record["tax_debt_sum"], record["has_tax_debt"]
+    if income is None:
+        # По компаниям без отчёта видны отдельные положительные наблюдения,
+        # но дефолтные нули выгрузки не подтверждают отсутствие долга или гранта.
+        debt = None if debt == 0 else debt
+        debt_flag = None if debt_flag == 0 else debt_flag
+        grant = None if grant == 0 else grant
+    # История штата не содержит дат двух наблюдений. Источника проверки
+    # дисквалификаций в этой выгрузке также нет.
+    result = registry_risk(income, expense, debt, debt_flag,
+                           disqualified=None, has_grants=grant, age_years=age_years)
+    if include_evidence:
+        result["risk_evidence"] = {
+            "revenue_rub": income,
+            "expense_rub": expense if isinstance(expense, (int, float)) and isfinite(expense) and expense >= 0 else None,
+            "tax_debt_rub": debt if isinstance(debt, (int, float)) and isfinite(debt) and debt >= 0 else None,
+            "has_tax_debt": bool(debt_flag) if debt_flag in (0, 1) else None,
+            "registry_date": record["registry_date"] if age_years is not None else None,
+            "registry_age_years": age_months // 12 if age_months is not None else None,
+            "registry_age_months": age_months, "has_grant": bool(grant) if grant is not None else None,
+            "worker_trend": None, "disqualified": None,
+        }
+    return {"report_date": record["report_date"] if income is not None else None,
+            "reported_income_rub": income, **result}
+
+
 def read_registry_portfolio(segment: str, product_code: Optional[str] = None,
-                            db_path: Path = REGISTRY, product_path: Path = PRODUCTS) -> dict:
+                            db_path: Path = REGISTRY, product_path: Path = PRODUCTS, *, inn=None) -> dict:
     if segment not in SEGMENTS:
         raise ValueError("Неизвестная группа клиентов")
-    with closing(sqlite3.connect(db_path.resolve().as_uri() + "?mode=ro", uri=True)) as db:
-        db.row_factory = sqlite3.Row
-        db.execute("PRAGMA trusted_schema = OFF")
-        db.execute("BEGIN")
-        updated = db.execute("SELECT MAX(date(last_updated)) FROM features").fetchone()[0]
-        records = db.execute(_CANDIDATES).fetchall()
-
     current = segment == "current"
-    current_inns = simulated_clients(records)
-    snapshot = date.fromisoformat(updated) if updated else None
-    data = {"source": "registry", "segment": segment, "period_end": updated,
+    products = load_products(product_path)
+    available = db_path.is_file()
+    data = {"source": "registry", "segment": segment, "period_end": None, "available": available,
             "client_status_available": False, "client_assignment": "simulated",
-            "total": 0, "with_report": 0, "limit": LIMIT}
+            "total": 0, "with_report": 0, "limit": LIMIT, "rows": []}
     if not current:
-        products = load_products(product_path)
         product = products[0] if product_code is None else next(
             (item for item in products if item.code == product_code), None
         )
@@ -75,30 +209,60 @@ def read_registry_portfolio(segment: str, product_code: Optional[str] = None,
             raise UnknownProduct("Неизвестный продукт")
         data["product_code"] = product.code
         data["products"] = [{"code": p.code, "name": p.name} for p in products]
+    if not available:
+        return data
+    # Условную задолженность считаем по параметрам оборотного кредита из каталога.
+    credit = next((p for p in products if p.code == "working_capital"), None)
+    with closing(sqlite3.connect(db_path.resolve().as_uri() + "?mode=ro", uri=True)) as db:
+        db.row_factory = sqlite3.Row
+        db.execute("PRAGMA trusted_schema = OFF")
+        db.execute("BEGIN")
+        updated = db.execute("SELECT MAX(date(last_updated)) FROM features").fetchone()[0]
+        snapshot = date.fromisoformat(updated) if updated else None
+        history = load_history(db, db_path.with_name("fns_turnover_history.sqlite3"), inn)
+        records = list(read_registry_records(db, snapshot, selected_inn=inn))
+        for record in records:
+            add_historical_trend(record, history)
+        # Членство в группе определяется всем реестром, даже при прямом переходе по ИНН.
+        current_inns = simulated_clients(records if inn is None else db.execute("SELECT inn FROM companies"))
+    data["period_end"] = updated
     rows = []
     for record in records:
         if (record["inn"] in current_inns) != current:
             continue
-        income = record["reported_income_rub"]
-        risk, factors = assess_registry_risk(record, income, snapshot)
+        assessment = assess_record(record, snapshot, include_evidence=inn is not None)
+        income = assessment["reported_income_rub"]
+        risk = assessment["risk_score"]
         forecast = {"amount_rub": None, "calculation": None}
         action = None
         if current:
-            if income is None:
+            if income is None or risk is None:
                 action = "Запросить отчётность"
             elif risk >= 40:
                 action = "Проверить долговую нагрузку и отчётность"
             else:
                 action = "Плановый мониторинг"
-            if income is not None:
-                forecast = project_loss(scenario_exposure(income), risk)
-                forecast["calculation"]["exposure_share"] = float(EXPOSURE_SHARE)
-        elif income is not None:
-            forecast = project_income(income, product)
+            if income is not None and risk is not None and credit is not None:
+                forecast = project_loss(product_volume(income, credit), risk)
+                forecast["calculation"]["exposure_share"] = float(credit.turnover_share)
+        if not current or inn is not None:
+            debt = record["tax_debt_sum"]
+            if record["has_tax_debt"] == 1 and not debt:
+                debt = None
+            offer = registry_income(income, record["expense_sum"], debt, credit if current else product)
+            if not current:
+                forecast = {key: offer[key] for key in ("amount_rub", "calculation")}
+        if inn is not None:
+            assessment["income_scenario"] = offer
+            assessment["risk_drivers"] = registry_drivers(assessment["risk_factors"], assessment["risk_evidence"])
+            assessment["risk_baseline"] = 0
+            assessment["product_drivers"] = []
         rows.append({
             "inn": record["inn"], "name": record["name"], "region": record["region"],
-            "okved": record["okved"], "report_date": record["report_date"],
-            "reported_income_rub": income, "trend": None, "risk_score": risk, "risk_factors": factors,
+            "okved": record["okved"], "turnover_rub": income, "previous_turnover_rub": record["previous_turnover_rub"],
+            "previous_report_date": record["previous_report_date"], "report_count": record["report_count"],
+            "financial_trend": financial_trend(record),
+            "trend": record["trend"], "trend_unavailable_reason": record["trend_unavailable_reason"], **assessment,
             "recommendation": action, "scenario_product": None if current else product.name, **forecast,
         })
     rows.sort(key=lambda row: (row["amount_rub"] is None, -(row["amount_rub"] or 0),

@@ -8,7 +8,7 @@ from pathlib import Path
 
 from portfolio.database import DATABASE, PRODUCTS, read_portfolio
 from portfolio.scoring import RISK_WEIGHTS, revenue_trend, risk_score
-from seed_demo import create_demo
+from seed_demo import CURRENT, POTENTIAL, create_demo
 
 
 class PortfolioTests(unittest.TestCase):
@@ -30,6 +30,18 @@ class PortfolioTests(unittest.TestCase):
             amounts = [row["amount_rub"] for row in rows]
             self.assertEqual(amounts, sorted(amounts, reverse=True))
             self.assertEqual({row["trend"]["direction"] for row in rows}, {"up", "flat", "down"})
+
+    def test_demo_risk_orders_every_pair_with_different_backgrounds(self):
+        # Фон задан генератором сценариев. Фактических исходов банкротства в учебной базе нет.
+        for segment, profiles, expected_pairs in (("current", CURRENT, 35), ("potential", POTENTIAL, 28)):
+            risk = {row["name"]: row["risk_score"] for row in read_portfolio(segment)["rows"]}
+            backgrounds = {name: level for name, _, _, _, _, level, _ in profiles}
+            ordered_pairs = [(worse, better) for worse in backgrounds for better in backgrounds
+                             if backgrounds[worse] < backgrounds[better]]
+            self.assertEqual(len(ordered_pairs), expected_pairs)
+            for worse, better in ordered_pairs:
+                with self.subTest(segment=segment, worse=worse, better=better):
+                    self.assertGreater(risk[worse], risk[better])
 
     def test_offer_uses_product_volume_and_bank_rate(self):
         rows = read_portfolio("potential")["rows"]

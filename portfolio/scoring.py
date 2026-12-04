@@ -75,9 +75,13 @@ def _rubles(amount: Decimal) -> int:
     return int(amount.quantize(Decimal("1"), rounding=ROUND_HALF_UP))
 
 
+def product_volume(turnover: Union[int, float], product: Product) -> int:
+    return _rubles(Decimal(str(turnover)) * product.turnover_share)
+
+
 def project_income(turnover: Union[int, float], product: Product) -> dict:
     """Объём и годовой доход банка по ставке из общего каталога."""
-    volume = _rubles(Decimal(str(turnover)) * product.turnover_share)
+    volume = product_volume(turnover, product)
     return {
         "amount_rub": _rubles(Decimal(volume) * product.bank_rate),
         "calculation": {
@@ -85,6 +89,21 @@ def project_income(turnover: Union[int, float], product: Product) -> dict:
             "turnover_share": float(product.turnover_share), "bank_rate": float(product.bank_rate),
         },
     }
+
+
+def income_scenario(turnover, product: Optional[Product]) -> dict:
+    """Годовой доход и его исходные параметры в карточке компании."""
+    forecast = (project_income(turnover, product) if turnover is not None and product is not None
+                else {"amount_rub": None, "calculation": None})
+    return {"product_code": product.code if product else None,
+            "product_name": product.name if product else None,
+            "turnover_rub": turnover, **forecast}
+
+
+def project_loss(exposure: int, risk: Union[int, float]) -> dict:
+    """Учебный сценарий потерь за 12 месяцев при заданном индексе риска."""
+    amount = _rubles(Decimal(exposure) * Decimal(str(risk)) / 100 * LOSS_SHARE)
+    return {"amount_rub": amount, "calculation": {"exposure_rub": exposure, "loss_share": float(LOSS_SHARE)}}
 
 
 def select_action(risk: int, scores: Mapping[str, float]) -> str:
@@ -106,11 +125,8 @@ def evaluate(segment: str, turnover: int, exposure: int, scores: Mapping[str, Op
 
     risk = risk_score(scores, segment)
     if segment == "current":
-        # Учебный сценарий потерь по текущей задолженности за следующие 12 месяцев.
-        amount = _rubles(Decimal(exposure) * Decimal(risk) / 100 * LOSS_SHARE)
         return {
-            "risk_score": risk, "amount_rub": amount, "recommendation": select_action(risk, scores),
-            "calculation": {"exposure_rub": exposure, "loss_share": float(LOSS_SHARE)},
+            "risk_score": risk, "recommendation": select_action(risk, scores), **project_loss(exposure, risk),
         }
 
     product = choose_product(scores, products)

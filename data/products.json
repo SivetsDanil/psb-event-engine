@@ -34,7 +34,7 @@
   {
     "code": "acquiring",
     "name": "Торговый эквайринг",
-    "volume_label": "Оборот по картам за год",
+    "volume_label": "Платежи через эквайринг банка за год",
     "turnover_share": 0.42,
     "bank_rate": 0.013,
     "feature_weights": {"retail": 7, "repeat_sales": 2, "service": 1}
