@@ -4,7 +4,7 @@ import json
 from dataclasses import dataclass
 from decimal import Decimal, ROUND_HALF_UP
 from pathlib import Path
-from typing import Dict, Mapping, Optional, Sequence
+from typing import Dict, Mapping, Optional, Sequence, Union
 
 
 # Вес новости в риске банкротства текущего клиента и в риске вложений в возможного.
@@ -75,6 +75,18 @@ def _rubles(amount: Decimal) -> int:
     return int(amount.quantize(Decimal("1"), rounding=ROUND_HALF_UP))
 
 
+def project_income(turnover: Union[int, float], product: Product) -> dict:
+    """Объём и годовой доход банка по ставке из общего каталога."""
+    volume = _rubles(Decimal(str(turnover)) * product.turnover_share)
+    return {
+        "amount_rub": _rubles(Decimal(volume) * product.bank_rate),
+        "calculation": {
+            "product_code": product.code, "volume_label": product.volume_label, "volume_rub": volume,
+            "turnover_share": float(product.turnover_share), "bank_rate": float(product.bank_rate),
+        },
+    }
+
+
 def select_action(risk: int, scores: Mapping[str, float]) -> str:
     if risk >= 65:
         if scores["payments"] < 0:
@@ -102,12 +114,6 @@ def evaluate(segment: str, turnover: int, exposure: int, scores: Mapping[str, Op
         }
 
     product = choose_product(scores, products)
-    volume = _rubles(Decimal(turnover) * product.turnover_share)
-    income = _rubles(Decimal(volume) * product.bank_rate)
     return {
-        "risk_score": risk, "amount_rub": income, "recommendation": product.name,
-        "calculation": {
-            "product_code": product.code, "volume_label": product.volume_label, "volume_rub": volume,
-            "turnover_share": float(product.turnover_share), "bank_rate": float(product.bank_rate),
-        },
+        "risk_score": risk, "recommendation": product.name, **project_income(turnover, product),
     }

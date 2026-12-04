@@ -8,9 +8,10 @@ import threading
 import webbrowser
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 
 from portfolio.database import DATABASE, ROOT, SEGMENTS, read_portfolio
+from portfolio.registry import UnknownProduct, read_registry_portfolio
 from seed_demo import create_demo
 
 
@@ -23,7 +24,8 @@ ASSETS = {
 
 class PortfolioHandler(BaseHTTPRequestHandler):
     def do_GET(self):
-        path = urlsplit(self.path).path
+        request = urlsplit(self.path)
+        path = request.path
         try:
             if path in ASSETS:
                 filename, mime = ASSETS[path]
@@ -31,7 +33,21 @@ class PortfolioHandler(BaseHTTPRequestHandler):
                 return
             segment = path.rsplit("/", 1)[-1]
             if segment in SEGMENTS and path == "/api/portfolio/" + segment:
-                payload = json.dumps(read_portfolio(segment), ensure_ascii=False, allow_nan=False)
+                params = parse_qs(request.query)
+                source = params.get("source", ["demo"])[0]
+                if source == "registry":
+                    product = params.get("product", [None])[0]
+                    try:
+                        data = read_registry_portfolio(segment, product)
+                    except UnknownProduct:
+                        self.send_error(HTTPStatus.BAD_REQUEST)
+                        return
+                elif source == "demo":
+                    data = {"source": "demo", **read_portfolio(segment)}
+                else:
+                    self.send_error(HTTPStatus.BAD_REQUEST)
+                    return
+                payload = json.dumps(data, ensure_ascii=False, allow_nan=False)
                 self.reply(HTTPStatus.OK, "application/json", payload.encode("utf-8"))
                 return
             self.send_error(HTTPStatus.NOT_FOUND)

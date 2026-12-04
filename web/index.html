@@ -11,21 +11,27 @@
 <body>
   <header class="bar"><div class="wrap bar-inner">
     <div class="brand"><i class="mark" aria-hidden="true"></i><b>ПСБ</b></div>
-    <span class="workspace">Рабочее место менеджера</span><span class="demo">Учебные данные</span>
+    <span class="workspace">Рабочее место менеджера</span>
+    <label class="source">Данные <select id="source">
+      <option value="registry">Реестр команды</option><option value="demo">Учебный портфель</option>
+    </select></label>
   </div></header>
   <main class="wrap">
-    <div class="intro"><div><h1>Портфель МСП</h1><p>Гражданские беспилотные системы</p></div>
+    <div class="intro"><div><h1>Портфель МСП</h1><p id="scope">Компании из реестра МСП</p></div>
       <div class="date"><span>Срез данных</span><strong id="date">—</strong></div></div>
     <nav aria-label="Клиентские группы">
-      <a href="?segment=current" data-segment="current">Текущие клиенты</a>
-      <a href="?segment=potential" data-segment="potential">Возможные клиенты</a>
+      <a href="?source=registry&amp;segment=current" data-segment="current">Текущие клиенты</a>
+      <a href="?source=registry&amp;segment=potential" data-segment="potential">Возможные клиенты</a>
     </nav>
     <section aria-labelledby="list-title">
       <div class="list-heading"><div><h2 id="list-title">Приоритет работы</h2><p id="order"></p></div>
-        <span class="count" id="count" aria-live="polite"></span></div>
+        <div class="list-tools">
+          <label id="scenario" hidden>Продукт для сценария <select id="product"></select></label>
+          <span class="count" id="count" aria-live="polite"></span>
+        </div></div>
       <div class="table-wrap">
         <table><caption class="sr-only" id="caption">Клиентский портфель</caption>
-          <thead><tr><th scope="col">Динамика оборота</th><th scope="col">Компания</th>
+          <thead><tr><th scope="col" id="trend-head">Динамика оборота</th><th scope="col">Компания</th>
             <th scope="col" id="risk-head">Риск банкротства</th>
             <th scope="col" id="amount-head" class="money-head" aria-sort="descending">Прогноз убытка ↓</th>
             <th scope="col" id="action-head">Рекомендуемая мера</th></tr></thead>
@@ -33,7 +39,7 @@
         </table>
         <p id="message" role="status">Загрузка портфеля…</p>
       </div>
-      <p class="note">Динамика оборота — к предыдущим 12 месяцам. Риск — учебная оценка от 0 до 100 баллов.</p>
+      <p class="note" id="note"></p>
     </section>
   </main>
 </body></html>
