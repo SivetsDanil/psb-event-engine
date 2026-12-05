@@ -1,0 +1,412 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Портфель МСП · коротко</title>
+<style>
+/* Короткая колода: слайд 1600×900, один главный объект на слайд, много воздуха.
+   Токены и обложка-радар — из защитной колоды deck.src.html. */
+:root{
+  --night:#141f5c; --ink:#1a2358; --ink-2:#3d4670; --muted:#6b7394; --faint:#a6acc6;
+  --rule:#e2e5f0; --panel:#f0f2f8; --paper:#ffffff;
+  --signal:#f26722; --signal-soft:#fdeee4; --signal-glow:#ff9a5c;
+  --llm:#2d4bb3; --llm-soft:#e8ecfa; --done:#1d7a5a;
+  --font-display:Bahnschrift,"DIN Alternate","Barlow","Segoe UI Variable Display","Segoe UI",system-ui,sans-serif;
+  --font-body:"Segoe UI Variable Text","Segoe UI",Inter,system-ui,-apple-system,Roboto,Arial,sans-serif;
+  --font-mono:Consolas,"Cascadia Mono",ui-monospace,monospace;
+  --ease:cubic-bezier(.23,1,.32,1);
+  --s:1;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#0c1440;overflow:hidden;font-family:var(--font-body);color:var(--ink);
+  -webkit-font-smoothing:antialiased;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+p,h1,h2,h3,ol,ul{margin:0;padding:0;list-style:none}
+
+.slide{position:absolute;left:50%;top:50%;width:1600px;height:900px;transform:translate(-50%,-50%) scale(var(--s));
+  display:none;flex-direction:column;padding:64px 96px 56px;background:var(--paper);overflow:hidden}
+.slide.active{display:flex;animation:in .32s var(--ease)}
+@keyframes in{from{opacity:0}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){.slide.active{animation:none}}
+
+.rail{display:flex;justify-content:space-between;align-items:center;flex:none;margin-bottom:28px}
+.eyebrow{display:flex;align-items:center;gap:12px;font:600 16px/1 var(--font-display);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.eyebrow::before{content:"";width:10px;height:10px;background:var(--signal)}
+.folio{font:14px/1 var(--font-mono);color:var(--faint)}
+.title{color:var(--ink);font:600 56px/1.05 var(--font-display);letter-spacing:-.015em;max-width:1200px;text-wrap:balance;flex:none}
+.body{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center}
+
+/* ---------- 1 · обложка ---------- */
+.dark{background:radial-gradient(900px 640px at 76% 48%,rgba(58,86,196,.5),rgba(58,86,196,0) 70%),var(--night);color:#e8ebf7}
+.slide:not(.dark)::after{content:"";position:absolute;left:0;top:0;width:100%;height:6px;background:linear-gradient(90deg,var(--night) 0 72%,var(--signal) 72%)}
+.dark .eyebrow{color:#9aa3d4}
+.brandline{display:flex;align-items:center;gap:28px}
+.brandline img{height:34px;width:auto;display:block;padding-right:28px;border-right:1px solid rgba(255,255,255,.18)}
+.dark .folio{color:#6670a8}
+.cover-grid{flex:1;min-height:0;display:grid;grid-template-columns:1fr 640px;gap:40px;align-items:center}
+.cover h1{font:600 136px/.92 var(--font-display);letter-spacing:-.03em;color:#fff}
+.cover .sub{margin-top:30px;font-size:30px;line-height:1.3;color:#cdd3ee;max-width:640px;text-wrap:balance}
+.cover .sub b{font-weight:600;color:#fff}
+.cover .sub .hot{color:var(--signal-glow)}
+.stats{display:flex;gap:56px;margin-top:64px}
+.stat b{display:block;font:600 46px/1 var(--font-display);color:#fff;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+.stat span{display:block;margin-top:10px;font-size:17px;color:#9aa3d4}
+.radar svg{width:640px;height:auto;display:block}
+.rd-ring{fill:none;stroke:rgba(255,255,255,.13)}
+.rd-axis{stroke:rgba(255,255,255,.10)}
+.rd-lbl{font-size:14px;fill:#cdd3ee}
+.rd-pct{font-size:11.5px;fill:#7079b0}
+
+/* ---------- 2 · что даёт ---------- */
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:28px}
+.side{display:flex;flex-direction:column;min-height:380px;border-radius:16px;padding:48px 56px 52px;background:var(--panel)}
+.side .k{font:600 15px/1 var(--font-display);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.side h3{margin-top:auto;font:600 72px/1 var(--font-display);letter-spacing:-.025em}
+.side p{margin-top:20px;font-size:23px;line-height:1.45;color:var(--ink-2);max-width:540px;text-wrap:pretty}
+.side.risk{background:var(--signal-soft)}
+.side.risk .k{color:#b8431a}
+.why{margin-top:40px;display:flex;align-items:center;gap:18px;font:600 26px/1.3 var(--font-display);color:var(--ink)}
+.why::before{content:"";width:44px;height:2px;background:var(--signal);flex:none}
+.why span{color:var(--muted);font-weight:500}
+
+/* ---------- 3 · модули ---------- */
+.flow{display:grid;grid-template-columns:1fr 48px 1.25fr 48px 1fr;align-items:stretch}
+.stage{display:flex;flex-direction:column;gap:12px}
+.stage-h{display:flex;align-items:baseline;gap:12px;margin-bottom:8px}
+.stage-h b{font:600 15px/1 var(--font-mono);color:var(--signal)}
+.stage-h span{font:600 24px/1 var(--font-display)}
+.mod{background:var(--panel);border-radius:10px;padding:16px 20px}
+.mod b{display:block;font:600 20px/1.2 var(--font-display)}
+.mod span{display:block;margin-top:5px;font-size:15.5px;color:var(--muted)}
+.mod i{float:right;font:600 13px/1 var(--font-mono);font-style:normal;color:var(--llm);background:var(--llm-soft);padding:5px 8px;border-radius:5px;margin-top:-1px}
+.mod.ext{background:var(--paper);box-shadow:inset 0 0 0 1px var(--rule)}
+.mod.key{background:var(--signal-soft)}
+.mod.key span{color:#b8431a}
+.mod.out{background:var(--night);color:#fff}
+.mod.out span{color:#9aa3d4}
+.arrow{display:flex;align-items:center;justify-content:center;color:var(--faint);font:28px/1 var(--font-display)}
+.lane{position:relative;padding-left:22px}
+.lane::before{content:"";position:absolute;left:6px;top:12px;bottom:12px;width:2px;background:var(--rule)}
+.lane .mod{position:relative}
+.lane .mod::before{content:"";position:absolute;left:-21px;top:50%;width:8px;height:8px;margin-top:-4px;border-radius:50%;background:var(--paper);box-shadow:0 0 0 2px var(--faint)}
+
+/* ---------- 4 · схема ---------- */
+.scheme{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;margin:0}
+.scheme img{max-width:100%;max-height:100%;border-radius:14px;box-shadow:0 0 0 1px rgba(26,35,88,.08),0 18px 40px -12px rgba(26,35,88,.18)}
+
+/* ---------- 5 · дорожная карта ---------- */
+.road{position:relative;display:grid;grid-template-columns:repeat(6,1fr);gap:24px;padding-top:64px}
+.road::before{content:"";position:absolute;top:21px;left:0;right:0;height:2px;
+  background:linear-gradient(90deg,var(--ink) 0 64%,transparent 64%),repeating-linear-gradient(90deg,var(--signal) 0 8px,transparent 8px 16px)}
+.phase{position:absolute;top:-30px;font:600 15px/1 var(--font-display);letter-spacing:.12em;text-transform:uppercase}
+.phase.a{left:0;color:var(--ink)} .phase.b{left:calc(66.6% + 8px);color:var(--signal)}
+.step{position:relative}
+.step::before{content:"";position:absolute;top:-52px;left:0;width:18px;height:18px;border-radius:50%;background:var(--ink);box-shadow:0 0 0 5px var(--paper)}
+.step.next::before{background:var(--paper);box-shadow:0 0 0 5px var(--paper),inset 0 0 0 3px var(--signal)}
+.step b{display:block;font:600 24px/1.15 var(--font-display);text-wrap:balance}
+.step p{margin-top:12px;font-size:17px;line-height:1.45;color:var(--ink-2);text-wrap:pretty}
+.step.next b{color:var(--signal)}
+
+/* ---------- сделано за сегодня ---------- */
+.today{display:grid;grid-template-columns:1fr 1fr;column-gap:64px}
+.done-item{display:grid;align-content:start;grid-template-columns:104px 1fr;column-gap:20px;padding:24px 0;border-top:1px solid var(--rule)}
+.done-item time{grid-row:span 2;font:600 22px/1.25 var(--font-mono);color:var(--signal)}
+.done-item time.soft{font-size:16px;letter-spacing:.06em;text-transform:uppercase;color:var(--faint);font-family:var(--font-display)}
+.done-item b{font:600 27px/1.15 var(--font-display)}
+.done-item p{margin-top:8px;font-size:18px;line-height:1.45;color:var(--ink-2);text-wrap:pretty}
+
+/* ---------- демо ---------- */
+.demo{display:grid;grid-template-columns:1.18fr 1fr;gap:36px;align-items:start}
+.shot{margin:0}
+.shot .frame{border-radius:12px;overflow:hidden;box-shadow:0 0 0 1px rgba(26,35,88,.1),0 24px 48px -20px rgba(26,35,88,.4)}
+.shot img{display:block;width:100%}
+.shot figcaption{margin-top:20px;font:600 24px/1.2 var(--font-display)}
+.shot figcaption span{display:block;margin-top:6px;font:400 18px/1.4 var(--font-body);color:var(--muted)}
+.run{margin-top:28px;display:flex;align-items:center;gap:14px;font-size:18px;color:var(--muted)}
+.run code{font:600 17px/1 var(--font-mono);color:var(--ink);background:var(--panel);padding:10px 14px;border-radius:8px}
+
+/* ---------- план оставшихся задач ---------- */
+.task{display:grid;grid-template-columns:48px 1fr 1.15fr 150px;column-gap:28px;align-items:baseline;padding:19px 0;border-top:1px solid var(--rule)}
+.task:last-child{border-bottom:1px solid var(--rule)}
+.task.head{padding:0 0 12px;border-top:0;font:600 14px/1 var(--font-display);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.task .i{font:600 16px/1 var(--font-mono);color:var(--faint)}
+.task b{font:600 25px/1.15 var(--font-display)}
+.task p{font-size:18px;line-height:1.4;color:var(--ink-2)}
+.task .owner{justify-self:start;font:600 18px/1 var(--font-display);color:var(--ink)}
+.task.key b,.task.key .i{color:var(--signal)}
+.task.key p b{font:inherit;font-weight:600;color:var(--ink)}
+
+/* ---------- 5 · команда ---------- */
+.team{display:grid;grid-template-columns:repeat(4,1fr);gap:24px}
+.person{display:flex;flex-direction:column;border-radius:16px;background:var(--panel);padding:36px 32px 32px;min-height:400px}
+.person .who{font:600 28px/1 var(--font-display);letter-spacing:-.01em;color:var(--signal)}
+.person h3{margin-top:auto;font:600 34px/1.08 var(--font-display);letter-spacing:-.01em;text-wrap:balance}
+.person p{margin-top:14px;font-size:18px;line-height:1.45;color:var(--ink-2)}
+.person .zone{margin-top:24px;padding-top:18px;border-top:1px solid var(--rule);font:600 14px/1.2 var(--font-display);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.person .zone b{color:var(--signal);font-family:var(--font-mono);letter-spacing:0;margin-right:8px}
+.person.lead{background:var(--night);color:#fff}
+.person.lead p{color:#cdd3ee}
+.person.lead .zone{border-color:rgba(255,255,255,.14);color:#9aa3d4}
+.person.lead .who{color:var(--signal-glow)}
+
+/* ---------- 6 · финал ---------- */
+.closing{justify-content:center}
+.closing h2{font:600 120px/.95 var(--font-display);letter-spacing:-.03em;color:#fff}
+.closing p{margin-top:28px;font-size:28px;color:#cdd3ee}
+
+/* ---------- навигация ---------- */
+.hud{position:fixed;right:18px;bottom:14px;display:flex;gap:6px;align-items:center;font:13px/1 var(--font-mono);color:#7f95b0;transition:opacity .2s}
+.hud button{width:40px;height:40px;border:0;border-radius:8px;background:rgba(255,255,255,.08);color:#cdd3ee;font-size:18px;cursor:pointer;transition:background .15s,transform .12s}
+.hud button:hover{background:rgba(255,255,255,.16)}
+.hud button:active{transform:scale(.97)}
+.hud button:focus-visible{outline:2px solid var(--signal-glow);outline-offset:2px}
+#progress{position:fixed;left:0;bottom:0;height:3px;background:var(--signal);transition:width .25s var(--ease)}
+body.idle .hud{opacity:0}
+
+@page{size:1600px 900px;margin:0}
+@media print{
+  html,body{height:auto;overflow:visible;background:none}
+  .slide{position:relative;left:auto;top:auto;transform:none;display:flex!important;page-break-after:always;break-after:page;animation:none}
+  .hud,#progress{display:none!important}
+}
+</style>
+</head>
+<body>
+
+<!-- 1 · ОБЛОЖКА -->
+<section class="slide dark cover">
+  <div class="rail"><span class="brandline"><img src="assets/psb-logo.svg" alt="ПСБ" height="34"><span class="eyebrow">Авиахакатон ПСБ × МАИ · чек-поинт 2</span></span><span class="folio"></span></div>
+  <div class="cover-grid">
+    <div>
+      <h1>Портфель<br>МСП</h1>
+      <p class="sub"><b>Кому из&nbsp;малого бизнеса предложить продукт</b> и&nbsp;<span class="hot">у&nbsp;кого растёт риск</span></p>
+      <div class="stats">
+        <div class="stat"><b>27&nbsp;291</b><span>компаний в&nbsp;периметре</span></div>
+        <div class="stat"><b>2&nbsp;813</b><span>с&nbsp;индексом риска</span></div>
+        <div class="stat"><b>0,3&nbsp;с</b><span>на&nbsp;весь портфель</span></div>
+      </div>
+    </div>
+    <figure class="radar" style="margin:0"><svg id="radar" viewBox="-80 -30 800 700" role="img" aria-label="Компании периметра на радаре риска"></svg></figure>
+  </div>
+</section>
+
+<!-- 2 · ЧТО ДАЁТ -->
+<section class="slide">
+  <div class="rail"><span class="eyebrow">Продукт</span><span class="folio"></span></div>
+  <h2 class="title">Один экран, два взгляда на&nbsp;каждую компанию</h2>
+  <div class="body">
+    <div class="duo">
+      <div class="side"><div class="k">Продажи</div><h3>Потенциал</h3><p>Какой продукт банка нужен компании сейчас и&nbsp;сколько он&nbsp;принесёт</p></div>
+      <div class="side risk"><div class="k">Риски</div><h3>Сигнал риска</h3><p>Долги, убытки и&nbsp;события в&nbsp;новостях&nbsp;— раньше, чем просрочка</p></div>
+    </div>
+    <p class="why">Каждое число объяснено <span>и&nbsp;ведёт к&nbsp;первоисточнику</span></p>
+  </div>
+</section>
+
+<!-- 3 · МОДУЛИ -->
+<section class="slide">
+  <div class="rail"><span class="eyebrow">Как устроено</span><span class="folio"></span></div>
+  <h2 class="title">От&nbsp;новости до&nbsp;оценки в&nbsp;карточке компании</h2>
+  <div class="body">
+    <div class="flow">
+      <div class="stage">
+        <div class="stage-h"><b>01</b><span>Сбор</span></div>
+        <div class="mod ext"><b>Каталог источников</b><span>URL и&nbsp;ранг доверия</span></div>
+        <div class="mod"><b>Сборщик новостей</b><span>поиск и&nbsp;отбор статей</span></div>
+        <div class="mod"><b>Очередь публикаций</b><span>тексты и&nbsp;ссылки</span></div>
+        <div class="mod ext"><b>Реестр МСП</b><span>ИНН, регион, ОКВЭД</span></div>
+      </div>
+      <div class="arrow" aria-hidden="true">→</div>
+      <div class="stage">
+        <div class="stage-h"><b>02</b><span>Парсер новостей</span></div>
+        <div class="lane stage">
+          <div class="mod"><i>LLM 1</i><b>Извлечение фактов</b><span>что произошло и&nbsp;с&nbsp;кем</span></div>
+          <div class="mod"><b>Воронка</b><span>подбор компаний из&nbsp;реестра</span></div>
+          <div class="mod"><i>LLM 2</i><b>Проверка охвата</b><span>касается ли&nbsp;событие компании</span></div>
+          <div class="mod"><i>LLM 3</i><b>Оценка влияния</b><span>плюс или минус и&nbsp;насколько</span></div>
+        </div>
+      </div>
+      <div class="arrow" aria-hidden="true">→</div>
+      <div class="stage">
+        <div class="stage-h"><b>03</b><span>Оценка</span></div>
+        <div class="mod"><b>Оценки и&nbsp;цитаты</b><span>по&nbsp;каждой компании</span></div>
+        <div class="mod key"><b>Учёт доверия</b><span>оценка × вес источника</span></div>
+        <div class="mod out"><b>Карточка компании</b><span>новость и&nbsp;итоговая оценка</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 4 · СХЕМА -->
+<section class="slide">
+  <div class="rail"><span class="eyebrow">Архитектура</span><span class="folio"></span></div>
+  <figure class="scheme"><img src="assets/pipeline.png" alt="Схема движка: сбор новостей, парсер на трёх LLM, учёт доверия и карточка компании"></figure>
+</section>
+
+<!-- СДЕЛАНО ЗА СЕГОДНЯ -->
+<section class="slide">
+  <div class="rail"><span class="eyebrow">Чек-поинт 2 · что сделали за сегодня</span><span class="folio"></span></div>
+  <h2 class="title">За день&nbsp;— от&nbsp;пустого репозитория до&nbsp;работающего MVP</h2>
+  <div class="body">
+    <div class="today">
+      <div class="done-item"><time>00:25</time><b>База реестра</b><p>27&nbsp;291 ИНН отрасли БАС: реестр МСП, отчётность и&nbsp;долги ФНС, гранты</p></div>
+      <div class="done-item"><time>02:57</time><b>MVP v0.1</b><p>индекс риска с&nbsp;разбором факторов и&nbsp;сценарии дохода банка</p></div>
+      <div class="done-item"><time class="soft">днём</time><b>Админка и&nbsp;триггеры</b><p>портфель, расчёт в&nbsp;карточке, триггеры новостей и&nbsp;отметки менеджеров</p></div>
+      <div class="done-item"><time class="soft">днём</time><b>Проверка индекса</b><p>аудит покрытия и&nbsp;сверка с&nbsp;фактическими убытками следующего года</p></div>
+      <div class="done-item"><time class="soft">днём</time><b>Источники по&nbsp;ИП</b><p>у&nbsp;24&nbsp;196 ИП нет отчётности&nbsp;— нашли замену: ЕГРИП, гранты ФНС, ЕИС, вакансии</p></div>
+      <div class="done-item"><time>17:00</time><b>Стиль ПСБ</b><p>рабочее место менеджера и&nbsp;презентация в&nbsp;фирменных цветах</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ДЕМО -->
+<section class="slide">
+  <div class="rail"><span class="eyebrow">Чек-поинт 2 · промежуточные результаты</span><span class="folio"></span></div>
+  <h2 class="title">Рабочее место менеджера уже открывается на&nbsp;реальном реестре</h2>
+  <div class="body">
+    <div class="demo">
+      <figure class="shot"><div class="frame"><img src="assets/demo-list.png" alt="Список возможных клиентов с индексом риска и доходом банка"></div>
+        <figcaption>Портфель<span>20&nbsp;469 возможных клиентов, сортировка по&nbsp;доходу банка или риску</span></figcaption></figure>
+      <figure class="shot"><div class="frame"><img src="assets/demo-card.png" alt="Карточка компании: риск, факторы, предложение"></div>
+        <figcaption>Карточка компании<span>почему такой риск, что предложить и&nbsp;сколько это принесёт</span></figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<!-- 5 · ДОРОЖНАЯ КАРТА -->
+<section class="slide">
+  <div class="rail"><span class="eyebrow">Дорожная карта</span><span class="folio"></span></div>
+  <h2 class="title">MVP работает. Дальше&nbsp;— модули и&nbsp;доказательство формулы</h2>
+  <div class="body">
+    <div class="road">
+      <span class="phase a">Сделано · 5 декабря</span><span class="phase b">Дальше</span>
+      <div class="step"><b>Периметр МСП</b><p>27&nbsp;291 компания отрасли БАС из&nbsp;открытых реестров</p></div>
+      <div class="step"><b>Индекс и&nbsp;доход</b><p>риск с&nbsp;разбором факторов и&nbsp;сценарий дохода по&nbsp;продукту</p></div>
+      <div class="step"><b>Рабочее место</b><p>портфель и&nbsp;карточка компании для менеджера</p></div>
+      <div class="step"><b>Админка</b><p>расчёты, триггеры новостей, отметки «совет полезен»</p></div>
+      <div class="step next"><b>Доделка модулей</b><p>сборщик новостей, LLM-парсер, учёт доверия к&nbsp;источникам</p></div>
+      <div class="step next"><b>Подтверждение гипотезы формулы</b><p>доказать на&nbsp;реальных исходах, что индекс точнее простых правил</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ПЛАН ОСТАВШИХСЯ ЗАДАЧ -->
+<section class="slide">
+  <div class="rail"><span class="eyebrow">План оставшихся задач</span><span class="folio"></span></div>
+  <h2 class="title">Шесть задач до&nbsp;финальной защиты</h2>
+  <div class="body">
+    <div class="tasks">
+      <div class="task head"><span></span><span>Задача</span><span>Готово, когда</span><span>Кто</span></div>
+      <div class="task"><span class="i">01</span><b>Сборщик новостей</b><p>новости по&nbsp;ИНН каждый день попадают в&nbsp;очередь публикаций</p><span class="owner">Дима</span></div>
+      <div class="task"><span class="i">02</span><b>LLM-парсер</b><p>три модели ставят каждому триггеру оценку от&nbsp;−1 до&nbsp;+1</p><span class="owner">Егор</span></div>
+      <div class="task"><span class="i">03</span><b>Учёт доверия</b><p>оценка умножается на&nbsp;вес источника и&nbsp;видна в&nbsp;карточке</p><span class="owner">Женя</span></div>
+      <div class="task"><span class="i">04</span><b>Данные по&nbsp;ИП</b><p>24&nbsp;196 ИП получают признаки из&nbsp;ЕГРИП, ЕИС, грантов и&nbsp;вакансий</p><span class="owner">Женя</span></div>
+      <div class="task key"><span class="i">05</span><b>Гипотеза формулы</b><p>сейчас AUC <b>0,689</b> против 0,686 у&nbsp;правила «был убыток»&nbsp;— нужен явный отрыв</p><span class="owner">Данил</span></div>
+      <div class="task"><span class="i">06</span><b>Финальная защита</b><p>живое демо на&nbsp;новостях и&nbsp;итоговая версия этой презентации</p><span class="owner">Вся команда</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- 5 · КОМАНДА -->
+<section class="slide">
+  <div class="rail"><span class="eyebrow">Команда</span><span class="folio"></span></div>
+  <h2 class="title">Четыре роли&nbsp;— по&nbsp;одной на&nbsp;каждый слой системы</h2>
+  <div class="body">
+    <div class="team">
+      <div class="person lead"><span class="who">Данил</span><h3>Тимлид и&nbsp;архитектор</h3><p>Ведёт продукт и&nbsp;собирает систему в&nbsp;одно целое</p><div class="zone"><b>01–03</b>Вся система</div></div>
+      <div class="person"><span class="who">Дима</span><h3>Аналитик данных</h3><p>Собирает данные из&nbsp;реестров и&nbsp;новостей в&nbsp;единую базу</p><div class="zone"><b>01</b>Сбор</div></div>
+      <div class="person"><span class="who">Женя</span><h3>Аналитик сигналов</h3><p>Отбирает события-триггеры и&nbsp;взвешивает доверие к&nbsp;источникам</p><div class="zone"><b>03</b>Оценка</div></div>
+      <div class="person"><span class="who">Егор</span><h3>LLM-инженер</h3><p>Три модели: факты, охват и&nbsp;влияние события</p><div class="zone"><b>02</b>Парсер новостей</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- 6 · ФИНАЛ -->
+<section class="slide dark closing">
+  <h2>Спасибо</h2>
+  <p>Портфель МСП · Авиахакатон ПСБ × МАИ · декабрь 2026</p>
+</section>
+
+<div class="hud"><button id="prev" aria-label="Назад">←</button><span id="counter"></span><button id="next" aria-label="Вперёд">→</button></div>
+<div id="progress"></div>
+
+<script src="assets/chart-data.js"></script>
+<script>
+"use strict";
+(function () {
+  const NS = "http://www.w3.org/2000/svg";
+  function E(tag, attrs, parent) { const n = document.createElementNS(NS, tag); for (const k in attrs) n.setAttribute(k, attrs[k]); if (parent) parent.appendChild(n); return n; }
+  function T(parent, x, y, text, cls, anchor) { const n = E("text", {x, y, class: cls, "text-anchor": anchor}, parent); n.textContent = text; }
+
+  /* Радар: сектор — вид деятельности, удалённость от центра — индекс риска. */
+  const root = document.getElementById("radar");
+  const cx = 320, cy = 320, R = 262, r0 = 22;
+  const sectors = ["Фото и аэросъёмка", "Обучение", "Метрология", "Производство ЛА", "Приборы", "Авиаперевозки"];
+  const step = 2 * Math.PI / sectors.length, start = -Math.PI / 2;
+  const radius = (risk) => r0 + (R - r0) * risk / 100;
+  [25, 50, 75, 100].forEach((p) => E("circle", {cx, cy, r: radius(p), class: "rd-ring"}, root));
+  sectors.forEach((_, k) => { const a = start + k * step; E("line", {x1: cx, y1: cy, x2: cx + R * Math.cos(a), y2: cy + R * Math.sin(a), class: "rd-axis"}, root); });
+  const sweep = E("g", {}, root);
+  for (let k = 0, w = 0.045; k < 16; k++) {
+    const a2 = start - k * w, a1 = a2 - w;
+    E("path", {fill: "#ff8a50", "fill-opacity": (0.2 * (1 - k / 16)).toFixed(3),
+      d: `M${cx},${cy}L${cx + R * Math.cos(a1)},${cy + R * Math.sin(a1)}A${R},${R} 0 0 1 ${cx + R * Math.cos(a2)},${cy + R * Math.sin(a2)}Z`}, sweep);
+  }
+  E("line", {x1: cx, y1: cy, x2: cx, y2: cy - R, stroke: "#ffa26b", "stroke-opacity": .55, "stroke-width": 1.5}, sweep);
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    E("animateTransform", {attributeName: "transform", type: "rotate", from: `0 ${cx} ${cy}`, to: `360 ${cx} ${cy}`, dur: "9s", repeatCount: "indefinite"}, sweep);
+  }
+  const dots = E("g", {}, root);
+  for (const [s, risk, j] of window.DECK_DATA.radar) {
+    const a = start + s * step + step * (0.05 + 0.9 * j);
+    const rr = radius(risk) + ((j * 7919) % 1 - 0.5) * 3;
+    E("circle", {cx: (cx + rr * Math.cos(a)).toFixed(1), cy: (cy + rr * Math.sin(a)).toFixed(1), r: risk >= 65 ? 2.8 : 2.2,
+      fill: risk >= 65 ? "#ffa26b" : risk >= 40 ? "#d8662f" : "#9a5333"}, dots);
+  }
+  [25, 50, 75, 100].forEach((p) => T(root, cx - 6, cy - radius(p) + 13, p + " %", "rd-pct", "end"));
+  sectors.forEach((name, k) => {
+    const a = start + (k + 0.5) * step, x = cx + (R + 22) * Math.cos(a), y = cy + (R + 22) * Math.sin(a);
+    const anchor = Math.cos(a) > 0.25 ? "start" : Math.cos(a) < -0.25 ? "end" : "middle";
+    T(root, x, y + (Math.sin(a) < -0.5 ? -8 : Math.sin(a) > 0.5 ? 12 : 0), name, "rd-lbl", anchor);
+  });
+})();
+
+/* Навигация: стрелки, пробел, свайп, #номер слайда в адресе. */
+(function () {
+  const slides = Array.from(document.querySelectorAll(".slide"));
+  const total = slides.length, counter = document.getElementById("counter"), progress = document.getElementById("progress");
+  slides.forEach((s, i) => { const f = s.querySelector(".folio"); if (f) f.textContent = String(i + 1).padStart(2, "0") + " / " + String(total).padStart(2, "0"); });
+  let current = -1;
+  const fit = () => document.documentElement.style.setProperty("--s", Math.min(innerWidth / 1600, innerHeight / 900));
+  function go(i) {
+    i = Math.max(0, Math.min(total - 1, i));
+    if (i === current) return;
+    if (current >= 0) slides[current].classList.remove("active");
+    slides[current = i].classList.add("active");
+    counter.textContent = (i + 1) + " / " + total;
+    progress.style.width = ((i + 1) / total * 100) + "%";
+    history.replaceState(null, "", "#" + (i + 1));
+  }
+  addEventListener("keydown", (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (["ArrowRight", "PageDown", " ", "Enter"].includes(e.key)) { go(current + 1); e.preventDefault(); }
+    else if (["ArrowLeft", "PageUp", "Backspace"].includes(e.key)) { go(current - 1); e.preventDefault(); }
+    else if (e.key === "Home") go(0);
+    else if (e.key === "End") go(total - 1);
+    else if (e.key === "f" || e.key === "а") { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => {}); }
+  });
+  document.getElementById("next").addEventListener("click", () => go(current + 1));
+  document.getElementById("prev").addEventListener("click", () => go(current - 1));
+  let tx = null;
+  addEventListener("touchstart", (e) => { tx = e.touches[0].clientX; }, {passive: true});
+  addEventListener("touchend", (e) => { if (tx === null) return; const dx = e.changedTouches[0].clientX - tx; if (Math.abs(dx) > 50) go(current + (dx < 0 ? 1 : -1)); tx = null; });
+  let idle;
+  const wake = () => { document.body.classList.remove("idle"); clearTimeout(idle); idle = setTimeout(() => document.body.classList.add("idle"), 2500); };
+  addEventListener("mousemove", wake); wake();
+  addEventListener("resize", fit); fit();
+  const n = parseInt(location.hash.slice(1), 10);
+  go(Number.isFinite(n) ? n - 1 : 0);
+})();
+</script>
+</body>
+</html>
