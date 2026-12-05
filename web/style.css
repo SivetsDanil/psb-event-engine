@@ -97,3 +97,8 @@ td strong{display:block;font-size:1rem;font-weight:600}.sub{display:block;font-s
   .facts > div { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .facts dd { overflow-wrap: anywhere; }
 }
+
+.portfolio-nav { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 18px; border-bottom: 1px solid #cbd4df; }
+.portfolio-nav nav { border-bottom: 0; }
+.admin-entry { margin: 0 0 9px; color: #355575; font-size: .9rem; text-underline-offset: .2em; }
+.admin-entry:focus-visible { outline: 2px solid #325f91; outline-offset: 3px; }

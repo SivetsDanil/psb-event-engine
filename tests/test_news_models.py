@@ -43,6 +43,23 @@ class ModelContractsTest(unittest.TestCase):
         with self.mock_chat({"events": [self.event]}), self.assertRaises(ValueError):
             self.models.extract(self.article)
 
+    def test_strong_cash_amount_without_scale_is_sent_back_for_confirmation(self):
+        quote = 'Компания получила грант в 20 миллионов рублей.'
+        self.event.update(quote=quote, subjects=[])
+        self.article["text"] = quote
+        initial = {"impact": 1, "quote": quote}
+        moderate = {"impact": 0.5, "quote": quote}
+        with patch.object(self.models, "_call", side_effect=[initial, moderate]) as call:
+            self.assertEqual(self.models.impact(self.article, self.event, self.target, "2026-12-01"), moderate)
+            self.assertEqual(call.call_args.args[1]["previous_assessment"], initial)
+        with patch.object(self.models, "_call", return_value=initial), self.assertRaisesRegex(ValueError, "масштаба"):
+            self.models.impact(self.article, self.event, self.target, "2026-12-01")
+        quote += " Это треть годовой выручки компании."
+        self.event["quote"] = self.article["text"] = quote
+        with patch.object(self.models, "_call", return_value={"impact": 1, "quote": quote}) as call:
+            self.models.impact(self.article, self.event, self.target, "2026-12-01")
+            call.assert_called_once()
+
     def test_scope_accepts_only_existing_targets_and_matched_kinds(self):
         for result in [{"scope": "direct", "keys": ["c2"], "quote": self.quote},
                        {"scope": "group", "keys": ["c1"], "quote": self.quote},

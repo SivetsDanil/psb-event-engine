@@ -189,6 +189,21 @@ def _matches(profile, filters):
     return True
 
 
+def _consistent_metadata(fields, profile):
+    """Uncited model metadata can veto an independent identity, never establish one."""
+    for key in _FILTER_KEYS:
+        value = fields.get(key)
+        if value is None:
+            continue
+        if key == "region":
+            value = _region(value)
+        elif key in ("category", "type"):
+            value = _code(value, _CATEGORIES if key == "category" else _TYPES)
+        if not value or not _matches(profile, {key: value}):
+            return False
+    return True
+
+
 def _generic_sme(text):
     return re.sub(r"\bмал\w* и средн\w* (?:предпринима\w*|предприяти\w*)\b", "мсп", text)
 
@@ -287,11 +302,19 @@ class Registry:
         candidates = set.intersection(*candidate_sets)
         constraints = _filters({key: fields.get(key) for key in _FILTER_KEYS}, quote, direct=True)
         if constraints is None:
-            return None
-        candidates = [inn for inn in candidates if _matches(self.by_inn[inn], constraints)]
+            # A source may introduce a region elsewhere and call the party a factory.
+            # Its independently cited INN or unique quoted trading name still identifies it.
+            quoted_names = {_name(s) for s in re.findall(r'["«„“]([^"»“”]+)["»“”]', quote)}
+            names = {_name(fields.get(key)) for key in ("name", "clean_name")} - {""}
+            identifiers = fields.get("inn") or fields.get("ogrn")
+            if (len(candidates) != 1 or not (identifiers or (names & quoted_names) - _GENERIC)
+                    or not _consistent_metadata(fields, self.by_inn[next(iter(candidates))])):
+                return None
+        else:
+            candidates = [inn for inn in candidates if _matches(self.by_inn[inn], constraints)]
         if len(candidates) != 1:
             return None
-        profile = self.by_inn[candidates[0]]
+        profile = self.by_inn[next(iter(candidates))]
         for field, marker in (("inn", "инн"), ("ogrn", "огрн(?:ип)?")):
             explicit = re.findall(r"\b" + marker + r"\s+(\d{10,15})\b", normalized)
             if explicit and profile[field] not in explicit:

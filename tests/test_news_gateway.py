@@ -1,9 +1,13 @@
 import io
 import json
+import os
 import unittest
 from unittest.mock import patch
 
-from news_mvp.models import ChatCompletionsModels
+from news_mvp.__main__ import check_model, configured_models, news_model_status
+from news_mvp.demo import DIRECT, INN
+from news_mvp.funnel import REGISTRY_FIELDS
+from news_mvp.models import ChatCompletionsModels, HF_DEEPSEEK_ID
 
 
 class NewsGatewayTests(unittest.TestCase):
@@ -43,3 +47,58 @@ class NewsGatewayTests(unittest.TestCase):
                                 ("https://bank.invalid/v1", "")]:
             with self.subTest(base_url=base_url), self.assertRaises(ValueError):
                 ChatCompletionsModels(base_url, model)
+
+    def test_explicit_hf_route_only_uses_hf_key_and_exact_release(self):
+        with patch.dict(os.environ, {"HF_TOKEN": "fixture-hf", "NEWS_LLM_API_KEY": "bank-only",
+                                     "NEWS_LLM_BASE_URL": "https://bank.invalid/v1"}, clear=True):
+            self.assertEqual(configured_models().provider, "openai-compatible")
+            model = configured_models("huggingface")
+            self.assertEqual(set(model.models.values()), {HF_DEEPSEEK_ID})
+            envelope = {"choices": [{"message": {"content": '{"events":[]}'}, "finish_reason": "stop"}],
+                        "model": "deepseek/deepseek-v4-flash-0731"}
+            with patch("news_mvp.models.urlopen", return_value=io.BytesIO(json.dumps(envelope).encode())) as post:
+                self.assertEqual(model.extract(self.article), [])
+            req = post.call_args.args[0]
+            self.assertEqual(req.full_url, "https://router.huggingface.co/v1/chat/completions")
+            self.assertEqual(req.get_header("Authorization"), "Bearer fixture-hf")
+            self.assertEqual(json.loads(req.data)["model"], HF_DEEPSEEK_ID)
+            for other in ("deepseek-flash", "deepseek/deepseek-v4.1-flash-1017", None):
+                envelope.update(model=other)
+                with patch("news_mvp.models.urlopen", return_value=io.BytesIO(json.dumps(envelope).encode())):
+                    with self.assertRaisesRegex(RuntimeError, "версию"):
+                        model.extract(self.article)
+
+    def test_status_distinguishes_configuration_from_live_result(self):
+        with patch.dict(os.environ, {"HF_TOKEN": "unused"}, clear=True):
+            status = news_model_status()
+            self.assertFalse(status["configured"])
+            self.assertIn("NEWS_LLM_BASE_URL", status["note"])
+        with patch.dict(os.environ, {"NEWS_LLM_PROVIDER": "huggingface"}, clear=True):
+            self.assertFalse(news_model_status()["configured"])
+            with patch.dict(os.environ, {"HF_TOKEN": "fixture-token"}), patch("news_mvp.models.urlopen") as post:
+                status = news_model_status()
+                self.assertTrue(status["configured"])
+                self.assertNotIn("fixture-token", json.dumps(status))
+                post.assert_not_called()
+
+    def test_smoke_checks_three_calls_and_real_projection_on_temporary_data(self):
+        fields = dict.fromkeys(REGISTRY_FIELDS)
+        fields.update(inn=INN, name="ООО «Учебная Аэрофото»")
+        def fake_server(req, timeout):
+            payload = json.loads(json.loads(req.data)["messages"][1]["content"])
+            if "event" not in payload:
+                reply = {"events": [{"quote": DIRECT, "fact": DIRECT, "stage": "occurred", "scope": None,
+                         "subjects": [{"role": "поставщик", "fields": fields, "quote": DIRECT}]}]}
+            elif "targets" in payload:
+                reply = {"scope": "direct", "keys": [payload["targets"][0]["key"]],
+                         "is_global": False, "quote": DIRECT}
+            else:
+                reply = {"impact": -1, "quote": DIRECT}
+            env = {"choices": [{"message": {"content": json.dumps(reply)}, "finish_reason": "stop"}]}
+            return io.BytesIO(json.dumps(env).encode())
+        with patch("news_mvp.models.urlopen", side_effect=fake_server) as post:
+            result = check_model(self.model)
+        self.assertEqual(post.call_count, 3)
+        self.assertEqual(result["input"], "учебная новость")
+        self.assertEqual(result["inn"], INN)
+        self.assertAlmostEqual(result["impact"], -2/3)

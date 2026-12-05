@@ -61,6 +61,15 @@ class NewsFunnelTest(unittest.TestCase):
         for fragment in ("Для всех ООО", "Для юридических лиц в форме ООО"):
             self.assertEqual(self.match(group=scope(fragment, type="UL")), [])
 
+    def test_uncited_metadata_may_only_corroborate_unique_quoted_name(self):
+        quote = 'Грант достался заводу "Фотогео".'
+        fields = dict(name="Фотогео", region="Тульская область", type="UL")
+        self.assertEqual(self.match(subject(quote, **fields))[0]["inns"], ["7100000003"])
+        self.assertEqual(self.match(subject(quote, **{**fields, "region": "Москва"})), [])
+        self.assertEqual(self.match(subject('Получатель «Вектор».', name="Вектор",
+                                            region="Москва", type="UL")), [])
+        self.assertEqual(self.match(subject('Упомянут Фотогео.', **fields)), [])
+
     def test_conflicting_or_ungrounded_identifier_never_falls_back_to_name(self):
         for quote, fields in [
             ('ООО «Фотогео»', {"name":"Фотогео", "inn":"7100000003"}),

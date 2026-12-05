@@ -125,7 +125,7 @@ def run_batch(news_db, registry_db, models, *, as_of, keep_trace=False, max_arti
         raise ValueError("max_articles должен быть целым неотрицательным числом")
     if Path(news_db).resolve() == Path(registry_db).resolve():
         raise ValueError("Корпус и реестр должны быть разными файлами")
-    settings = _json({"pipeline": 1, "as_of": as_of, "registry_sha256": _file_hash(registry_db),
+    settings = _json({"pipeline": 3, "as_of": as_of, "registry_sha256": _file_hash(registry_db),
                       "models": models.settings(), "keep_trace": keep_trace})
     run_id = hashlib.sha256(settings.encode()).hexdigest()
     registry = load_registry(registry_db)

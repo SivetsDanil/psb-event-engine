@@ -15,6 +15,9 @@ from .funnel import REGISTRY_FIELDS, all_smes_quote
 
 
 PROMPTS = Path(__file__).resolve().parents[1] / "docs" / "prompts" / "mvp"
+HF_DEEPSEEK_ID = "deepseek-ai/DeepSeek-V4-Flash-0731"
+_DEEPSEEK_RELEASE = HF_DEEPSEEK_ID.rsplit("/", 1)[-1].lower()
+_DEEPSEEK_ALIASES = {_DEEPSEEK_RELEASE, "deepseek/" + _DEEPSEEK_RELEASE, HF_DEEPSEEK_ID.lower()}
 STAGES = ("proposed", "open", "decided", "occurred", "unchanged", "cancelled",
           "corrected", "unknown")
 ROLES = {"extract": "01-extract.txt", "scope": "02-scope.txt", "impact": "03-impact.txt"}
@@ -95,6 +98,13 @@ def _event_quotes(event):
     return quotes
 
 
+def _event_for_scoring(event):
+    # Numeric fields and flags emitted by extraction are hypotheses, not a financial
+    # statement. The subsequent roles see participant quotations and registry targets.
+    return {**event, "subjects": [{"role": s["role"], "quote": s["quote"]}
+                                  for s in event["subjects"]]}
+
+
 def _grounded(quote, texts):
     if not quote or not any(quote in text for text in texts):
         raise ValueError("Цитата модели отсутствует в источнике")
@@ -102,6 +112,19 @@ def _grounded(quote, texts):
 
 def _number_mentioned(value, quote):
     return re.search(r"(?<!\d)(?<!\d\.)" + re.escape(value) + r"(?!\d|\.\d)", quote) is not None
+
+
+def _unscaled_amount(result):
+    if result["impact"] not in (-1, 1):
+        return False
+    quote = (result["quote"] or "").casefold()
+    if not re.search(r"\b(?:рубл|руб\b|доллар|евро|юан)|[₽$€]", quote):
+        return False
+    scale = re.search(r"%|процент|дол[яюи]|трет[ьи]|четверт|половин|сопоставим|превы"
+                      r"|покрыв|эквивалент|вдвое|полност|целиком|равн", quote)
+    baseline = re.search(r"выручк|оборот|расход|прибыл|затрат|бюджет|актив|долг|убыт", quote)
+    operations = re.search(r"банкрот|останов|закрыти|возобнов|прекраще|ликвидац|лицензи", quote)
+    return not (operations or (scale and baseline))
 
 
 def _check_event(event, article):
@@ -177,7 +200,7 @@ class _StructuredModels:
         if not targets or _not_yet_published(article, as_of):
             return {"scope": "none", "is_global": False, "keys": [], "quote": None}
         available = {target["key"]: target["kind"] for target in targets}
-        result = self._call("scope", {"as_of": as_of, "article": _article(article), "event": event,
+        result = self._call("scope", {"as_of": as_of, "article": _article(article), "event": _event_for_scoring(event),
                                       "targets": [_target(target) for target in targets]})
         keys = result["keys"]
         if len(set(keys)) != len(keys) or not set(keys).issubset(available):
@@ -208,8 +231,20 @@ class _StructuredModels:
     def impact(self, article, event, target, as_of):
         if _not_yet_published(article, as_of):
             return {"impact": None, "quote": None}
-        result = self._call("impact", {"as_of": as_of, "article": _article(article),
-                                       "event": event, "target": _target(target)})
+        payload = {"as_of": as_of, "article": _article(article),
+                   "event": _event_for_scoring(event), "target": _target(target)}
+        result = self._call("impact", payload)
+        if _unscaled_amount(result):
+            _grounded(result["quote"], _event_quotes(event))
+            result = self._call("impact", {**payload, "previous_assessment": result,
+                "verification": "Перепроверь масштаб для этого адресата. В предыдущей цитате указана "
+                                "только абсолютная денежная сумма. При максимальном балле приведи "
+                                "дословную цитату о её масштабе для самого предприятия или о решающем "
+                                "операционном последствии. Если подтверждены лишь сумма и направление, "
+                                "примени среднюю ступень шкалы по основной инструкции. При "
+                                "неподтверждённом направлении верни null."})
+            if _unscaled_amount(result):
+                raise ValueError("Максимальный балл требует подтверждения масштаба для компании в цитате")
         if result["impact"] is None:
             if result["quote"] is not None:
                 raise ValueError("При неизвестном импакте quote должен быть null")
@@ -291,12 +326,20 @@ class ChatCompletionsModels(_StructuredModels):
                 envelope = json.load(response)
         except HTTPError as exc:
             # Gateway error bodies may echo submitted article text or auth details.
-            raise RuntimeError(f"API модели, этап {role}: HTTP {exc.code}") from exc
+            hints = {401: "проверьте токен доступа", 402: "проверьте доступный лимит провайдера",
+                     403: "проверьте разрешение на вызов модели", 404: "проверьте адрес и ID модели",
+                     429: "превышен лимит запросов модели"}
+            hint = hints.get(exc.code, "проверьте доступность и конфигурацию шлюза")
+            raise RuntimeError(f"API модели, этап {role}: HTTP {exc.code}, {hint}") from exc
         except (OSError, HTTPException) as exc:
             raise RuntimeError(f"API модели недоступен на этапе {role}") from exc
         choices = envelope.get("choices") if isinstance(envelope, dict) else None
         if not isinstance(choices, list) or not choices or not isinstance(choices[0], dict):
             raise ValueError(f"{role}: в ответе API отсутствует результат")
+        if self.models[role].lower().split(":")[0] in _DEEPSEEK_ALIASES:
+            served = str(envelope.get("model", "")).lower().split(":")[0]
+            if served not in _DEEPSEEK_ALIASES:
+                raise RuntimeError(f"{role}: провайдер не подтвердил версию {HF_DEEPSEEK_ID}")
         choice = choices[0]
         if choice.get("finish_reason") != "stop":
             raise ValueError(f"{role}: неполный ответ модели, причина {choice.get('finish_reason')}")
@@ -306,3 +349,15 @@ class ChatCompletionsModels(_StructuredModels):
         result = json.loads(msg["content"])
         _validate(result, self.schemas[role])
         return result
+
+
+class HuggingFaceDeepSeekModels(ChatCompletionsModels):
+    """Explicit external backend pinned to the bank's release for all three roles."""
+
+    provider = "huggingface"
+
+    def __init__(self, *, api_key, num_ctx=65536, timeout=180):
+        if not api_key or not api_key.strip():
+            raise ValueError("Для Hugging Face задайте HF_TOKEN с правом вызова Inference Providers")
+        super().__init__("https://router.huggingface.co/v1", HF_DEEPSEEK_ID,
+                         api_key=api_key, num_ctx=num_ctx, timeout=timeout)

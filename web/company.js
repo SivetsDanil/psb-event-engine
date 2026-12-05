@@ -157,6 +157,7 @@ function showNews(news) {
   }
   const date = value => value.split("-").reverse().join(".");
   status.textContent = (news.as_of ? "Публикации за 12 месяцев по " + date(news.as_of) + " включительно. " : "") +
+    (news.model ? "Модель оценки — " + news.model + ". " : "") +
     "Влияние на бизнес измеряется от −1 до +1. Ранг 1 даёт источнику наибольший вес. " +
     "Финансовый индекс рассчитан отдельно по данным реестра.";
   const list = byId("news-items");

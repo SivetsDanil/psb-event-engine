@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Управление новостями · ПСБ</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/admin.css">
+  <script src="/admin.js" defer></script>
+</head>
+<body>
+  <header class="bar"><div class="wrap bar-inner">
+    <div class="brand"><i class="mark" aria-hidden="true"></i><b>ПСБ</b></div>
+    <span class="workspace">Рабочее место менеджера</span>
+  </div></header>
+  <main class="wrap company-page admin-page">
+    <a class="back-link" href="/"><span aria-hidden="true">←</span> К портфелю</a>
+    <div class="intro"><div>
+      <h1>Управление новостями</h1>
+      <p>Сбор публикаций и оценка их влияния на компании реестра.</p>
+    </div></div>
+    <div id="service-error" class="service-error" role="alert" hidden></div>
+    <div class="admin-grid">
+      <section class="detail-panel" aria-labelledby="run-title">
+        <h2 id="run-title">Сбор и оценка</h2>
+        <p class="detail-note">Сборщик проверит источники, затем парсер возьмёт публикации из очереди. Готовые оценки появятся в карточках компаний.</p>
+        <button id="run-now" type="button" class="run-button" disabled>Запустить сейчас</button>
+        <p id="action-message" class="detail-note" role="status"></p>
+        <div class="admin-rule">
+          <h3>Модель для оценки</h3>
+          <p id="model-name" class="model-name">Загрузка…</p>
+          <p id="model-note" class="detail-note"></p>
+          <details class="model-settings">
+            <summary>Изменить подключение к модели</summary>
+            <form id="model-form">
+              <label for="model-provider">Тип подключения</label>
+              <select id="model-provider">
+                <option value="environment">Из окружения сервера</option>
+                <option value="qwen-demo">Qwen · публичное демо</option>
+                <option value="openai-compatible">OpenAI-совместимый API · Qwen, DeepSeek и другие</option>
+                <option value="ollama">Ollama</option>
+                <option value="huggingface">Hugging Face · DeepSeek банка</option>
+              </select>
+              <p id="model-demo-note" class="detail-note" hidden>Текст новости и данные кандидатов для оценки передаются в публичный Space Qwen на Hugging Face. Бесплатные вызовы зависят от очереди и квоты сервиса.</p>
+              <div id="model-address-fields" hidden>
+                <label for="model-url">Базовый адрес API</label>
+                <input id="model-url" type="url" autocomplete="off" maxlength="500">
+                <label for="model-id">Идентификатор модели</label>
+                <input id="model-id" autocomplete="off" maxlength="200">
+                <div id="model-key-field" hidden>
+                  <label for="model-key">Имя переменной с API-ключом (если нужен)</label>
+                  <input id="model-key" placeholder="NEWS_API_KEY_PROVIDER" autocomplete="off"
+                         pattern="NEWS_API_KEY_[A-Z0-9_]{1,64}" aria-describedby="model-key-hint">
+                  <p class="detail-note" id="model-key-hint">Укажите имя переменной окружения сервера. Для локального API без авторизации оставьте поле пустым.</p>
+                </div>
+              </div>
+              <p class="detail-note">Сохранённое подключение применяется со следующего ручного или планового запуска. Промпты трёх этапов сохраняются.</p>
+              <button id="save-model" class="run-button" disabled>Сохранить подключение</button>
+            </form>
+          </details>
+        </div>
+      </section>
+      <section class="detail-panel" aria-labelledby="schedule-title">
+        <h2 id="schedule-title">Расписание</h2>
+        <label class="schedule-label">
+          <input type="checkbox" id="schedule-enabled" disabled>
+          Запускать каждые 12 часов
+        </label>
+        <p class="detail-note">Для автозапуска сервер приложения должен работать. Вкладку браузера можно закрыть.</p>
+        <div class="admin-rule">
+          <h3>Следующий запуск</h3>
+          <p id="next-run" class="model-name">Загрузка…</p>
+        </div>
+      </section>
+    </div>
+    <section class="detail-panel job-panel" aria-labelledby="job-title">
+      <div class="job-heading"><h2 id="job-title">Последний запуск</h2><strong id="job-status" aria-live="polite"></strong></div>
+      <p class="detail-note" id="job-info">Загрузка…</p>
+      <p class="job-error" id="job-error" hidden></p>
+      <div class="job-columns" id="job-counts" hidden>
+        <div>
+          <h3>Сбор за этот запуск</h3>
+          <dl class="facts">
+            <div><dt>Новых ссылок</dt><dd id="discovered">—</dd></div>
+            <div><dt>Публикаций добавлено в очередь</dt><dd id="collected">—</dd></div>
+            <div><dt>Ошибок при сборе</dt><dd id="failures">—</dd></div>
+          </dl>
+        </div>
+        <div>
+          <h3>Оценка за этот запуск</h3>
+          <dl class="facts">
+            <div><dt>Публикаций обработано</dt><dd id="processed">—</dd></div>
+            <div><dt>Публикаций с числовой оценкой</dt><dd id="scored">—</dd></div>
+            <div><dt>Оценок по событиям и адресатам</dt><dd id="estimates">—</dd></div>
+            <div><dt>Публикаций ожидают обработки</dt><dd id="remaining">—</dd></div>
+          </dl>
+        </div>
+      </div>
+      <details class="source-errors" id="source-errors" hidden>
+        <summary id="source-summary">Ошибки сбора</summary>
+        <ul id="source-errors-list"></ul>
+      </details>
+    </section>
+    <section class="detail-panel job-panel" id="latest-panel" aria-labelledby="latest-title" hidden>
+      <h2 id="latest-title">Последняя доступная оценка</h2>
+      <p class="detail-note" id="latest-unavailable" hidden></p>
+      <div id="latest-evidence">
+      <h3 id="latest-headline"></h3>
+      <p class="detail-note" id="latest-source"></p>
+      <p><strong id="latest-impact"></strong></p>
+      <blockquote id="latest-quote"></blockquote>
+      <a class="back-link" id="latest-company">Открыть карточку компании</a>
+      </div>
+    </section>
+  </main>
+</body></html>

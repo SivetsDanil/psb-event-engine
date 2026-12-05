@@ -11,7 +11,7 @@ from news_mvp.batch import company_news
 from news_mvp.collector import init_stream
 from news_mvp.corpus import _article
 from news_mvp.demo import DIRECT, GROUP, INN, FixtureModels, prepare
-from news_mvp.parser import parse_pending, read_company_news
+from news_mvp.parser import parse_pending, read_company_news, read_latest_news_estimate
 
 
 class ControlledModels(FixtureModels):
@@ -49,6 +49,25 @@ class StreamParserTests(unittest.TestCase):
 
     def process(self, *, as_of="2026-12-02", limit=20):
         return parse_pending(self.news, self.registry, self.models, as_of=as_of, limit=limit)
+
+    def test_admin_example_respects_direct_override_and_card_horizon(self):
+        article = self.insert(GROUP, rank=2)
+        report = self.process()
+        group = read_latest_news_estimate(self.news)
+        self.assertAlmostEqual(group["impact"], 1/3)
+        blocked = group["inn"]
+        with closing(sqlite3.connect(self.news)) as db, db:
+            audience = "inn:" + blocked
+            db.execute("INSERT INTO news_audiences VALUES (?, 'direct')", (audience,))
+            db.execute("INSERT INTO news_members VALUES (?,?)", (audience, blocked))
+            db.execute("INSERT INTO news_scores VALUES (?,?,1,?,NULL,?,0)",
+                       (report["run_id"], article, audience, GROUP))
+        example = read_latest_news_estimate(self.news)
+        self.assertNotEqual(example["inn"], blocked)
+        self.assertEqual(read_company_news(self.news, blocked)["items"], [])
+        self.assertEqual(read_company_news(self.news, example["inn"])["items"][0]["impact"], example["impact"])
+        self.process(as_of="2027-12-01")
+        self.assertIsNone(read_latest_news_estimate(self.news))
 
     def test_atomically_weights_and_reweights_current_issuer_without_new_llm_calls(self):
         self.assertEqual(read_company_news(self.news, INN)["status"], "pending")
@@ -99,6 +118,23 @@ class StreamParserTests(unittest.TestCase):
         last = self.process()
         self.assertEqual((last["remaining"], last["processed_now"]), (0, 1))
         self.assertEqual(len(read_company_news(self.news, INN)["items"]), 2)
+
+    def test_select_one_article_and_keep_card_if_replacement_provider_fails(self):
+        first = self.insert(DIRECT, day="2026-11-30")
+        selected = self.insert(GROUP, url="https://example.test/group")
+        options = dict(as_of="2026-12-02", article_id=selected)
+        run = parse_pending(self.news, self.registry, self.models, **options)
+        self.assertEqual((self.models.calls, run["remaining"]), ([selected], 1))
+        parse_pending(self.news, self.registry, self.models, **options)
+        self.assertEqual(self.models.calls, [selected])
+        card = read_company_news(self.news, INN)
+        self.models.version += 1
+        with patch.object(self.models, "extract", side_effect=RuntimeError("HTTP 429")):
+            failed = parse_pending(self.news, self.registry, self.models, article_id=first)
+        self.assertEqual(failed["failed_attempts"], 1)
+        self.assertEqual(read_company_news(self.news, INN), card)
+        with self.assertRaisesRegex(ValueError, "отсутствует"):
+            parse_pending(self.news, self.registry, self.models, article_id="missing")
 
     def test_fixture_batch_is_private_and_versions_never_mix_on_card(self):
         self.insert(DIRECT, day="2026-11-30")

@@ -1,0 +1,40 @@
+.admin-page { max-width: 1030px; }
+.admin-page .intro { padding: 22px 0 26px; }
+.admin-grid, .job-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.admin-page .detail-panel { min-width: 0; }
+.admin-page .detail-panel h3 { margin: 0 0 8px; }
+.run-button { min-height: 42px; margin: 18px 0 0; padding: 9px 16px; border: 1px solid #203e61; border-radius: 6px; background: #203e61; color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+.run-button:disabled { background: #e6ebf0; border-color: #d7dfe7; color: #536378; cursor: default; }
+.admin-page :is(button,input,select,summary):focus-visible { outline: 2px solid #325f91; outline-offset: 3px; }
+.schedule-label { display: flex; gap: 10px; align-items: center; min-height: 34px; font-weight: 600; }
+.schedule-label input { width: 18px; height: 18px; margin: 0; accent-color: #203e61; }
+.admin-rule { margin-top: 20px; padding-top: 16px; border-top: 1px solid #dfe5ec; }
+.model-name { margin: 0; overflow-wrap: anywhere; }
+.model-settings { margin-top: 12px; }
+.model-settings summary { color: #203e61; cursor: pointer; }
+.model-settings label { display: block; margin: 14px 0 5px; font-size: .9rem; font-weight: 600; }
+.model-settings :is(input, select) { box-sizing: border-box; width: 100%; min-height: 38px; padding: 6px 8px; border: 1px solid #aeb9c4; border-radius: 5px; color: inherit; background: white; font: inherit; }
+.model-settings .run-button { margin-top: 6px; }
+.job-panel { margin: 16px 0 0; }
+.job-heading { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; }
+.job-heading h2 { margin-bottom: 3px; }
+#job-status { font-size: .95rem; }
+.job-columns { gap: 32px; margin-top: 24px; }
+.job-columns[hidden] { display: none; }
+.job-columns .facts dd { overflow-wrap: anywhere; }
+.job-error, .source-errors li, #model-note { overflow-wrap: anywhere; }
+.job-error, .service-error { color: #923c2d; }
+.job-error { margin: 12px 0 0; }
+.service-error { padding: 10px 14px; margin: 0 0 14px; border-left: 3px solid #b85547; background: #f9eeeb; }
+.source-errors { margin-top: 16px; }
+.source-errors summary { color: #775319; cursor: pointer; }
+.source-errors ul { margin-bottom: 0; padding-left: 20px; }
+.source-errors li { margin-top: 6px; color: #475b73; font-size: .875rem; }
+#action-message:empty { display: none; }
+@media(max-width: 700px) {
+  .admin-grid, .job-columns { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .admin-page .facts > div { grid-template-columns: minmax(0, 1fr) auto; }
+}
+#latest-quote { margin: 12px 0 16px; padding-left: 12px; border-left: 2px solid #cad6e2; line-height: 1.5; overflow-wrap: anywhere; }
+#latest-headline { overflow-wrap: anywhere; }
+#latest-company[hidden] { display: none; }
