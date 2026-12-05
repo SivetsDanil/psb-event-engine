@@ -6,47 +6,62 @@
   <title>Карточка компании · ПСБ</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="/style.css">
-  <script src="/portfolio-ui.js" defer></script>
+  <link rel="stylesheet" href="/ui.css">
+  <script src="/ui.js" defer></script>
   <script src="/company.js" defer></script>
 </head>
 <body>
   <header class="bar"><div class="wrap bar-inner">
     <div class="brand"><i class="mark" aria-hidden="true"></i><b>ПСБ</b></div>
     <span class="workspace">Рабочее место менеджера</span>
+    <a class="bar-link" id="admin-link" href="/admin">Админка</a>
   </div></header>
   <main class="wrap company-page">
     <a class="back-link" id="back-link" href="/"><span aria-hidden="true">←</span> К списку компаний</a>
     <p id="detail-status" role="status">Загрузка карточки…</p>
     <article id="detail" hidden>
       <header class="company-heading">
-        <p id="detail-scope"></p>
+        <div class="heading-chips"><span class="chip" id="segment-chip"></span></div>
         <h1 id="company-name"></h1>
         <p id="company-info"></p>
       </header>
-      <div class="detail-grid">
-        <section class="detail-panel" aria-labelledby="risk-title">
-          <h2 id="risk-title">Индекс риска</h2>
-          <div class="detail-value" id="detail-risk"></div>
-          <h3>Ключевые факторы риска</h3>
-          <div id="risk-drivers"></div>
-          <p class="detail-note" id="risk-baseline"></p>
+      <div class="grid2">
+        <section class="panel" aria-labelledby="risk-title">
+          <h2 id="risk-title">Риск</h2>
+          <div class="gauge">
+            <svg id="gauge" viewBox="0 0 220 128" role="img" aria-labelledby="risk-value"></svg>
+            <div class="gauge-value"><strong id="risk-value"></strong><span id="risk-level"></span></div>
+          </div>
+          <p class="hint" id="coverage"></p>
+          <h3>Что влияет на риск</h3>
+          <div id="factors"></div>
+          <p class="hint">Нажмите на фактор, чтобы увидеть пояснение.</p>
         </section>
-        <section class="detail-panel" aria-labelledby="income-title">
-          <h2 id="income-title">Доход банка за 12 месяцев</h2>
-          <p class="detail-product" id="scenario-name"></p>
-          <p class="product-origin" id="product-origin"></p>
-          <dl class="facts" id="income-facts"></dl>
-          <p class="detail-note" id="income-note" hidden></p>
-          <div id="product-explanation" hidden>
-            <h3>Почему выбран продукт</h3>
-            <div id="product-drivers"></div>
+        <section class="panel" aria-labelledby="advice-title">
+          <h2 id="advice-title">Совет</h2>
+          <p class="advice-name" id="advice"></p>
+          <p class="hint" id="advice-why"></p>
+          <div class="advice-amount"><strong id="amount"></strong><span id="amount-label"></span></div>
+          <p class="hint" id="secondary"></p>
+          <details class="calc" id="calc-box"><summary>Как посчитано</summary><p id="calc"></p></details>
+          <div class="feedback-box">
+            <p class="q">Совет полезен?</p>
+            <div id="feedback"></div>
+            <div id="comment-box" hidden>
+              <label class="sr-only" for="comment">Комментарий к отметке</label>
+              <textarea id="comment" maxlength="1000" placeholder="Что стоит учесть? Например: клиент уже обслуживается, продукт не подходит"></textarea>
+              <button class="btn ghost" id="comment-save" type="button">Сохранить комментарий</button>
+            </div>
+            <p class="status" id="feedback-status" role="status"></p>
           </div>
         </section>
-        <section class="detail-panel" id="loss-panel" aria-labelledby="loss-title" hidden>
-          <h2 id="loss-title">Убыток банка по сценарию</h2>
-          <dl class="facts" id="loss-facts"></dl>
-          <h3>Рекомендуемая мера</h3>
-          <p class="detail-action" id="recommendation"></p>
+        <section class="panel" aria-labelledby="signals-title">
+          <h2 id="signals-title">Сигналы из новостей</h2>
+          <div id="signals"></div>
+        </section>
+        <section class="panel" aria-labelledby="numbers-title">
+          <h2 id="numbers-title">Коротко о компании</h2>
+          <div class="numbers" id="numbers"></div>
         </section>
       </div>
     </article>

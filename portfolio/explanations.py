@@ -16,6 +16,30 @@ REGISTRY_LABELS = {
 }
 
 
+# Максимум баллов фактора в индексе реестра. Грант лишь смягчает результат и в знаменатель не входит.
+MAX_POINTS = {"operating_balance": 20, "revenue_sum": 8, "tax_debt_sum": 18, "registry_date": 6,
+              "has_disqualified_director": 13, "worker_trend": 4}
+
+
+def factor_levels(factors):
+    """Насколько фактор близок к своему максимуму: high от половины, medium от четверти.
+
+    Вклады приходят в процентных пунктах индекса. Знаменатель индекса — сумма максимумов
+    наблюдаемых факторов, поэтому баллы фактора восстанавливаются без пересчёта формулы.
+    """
+    budget = sum(MAX_POINTS[code] for code in factors if code in MAX_POINTS)
+    levels = {}
+    for code, contribution in factors.items():
+        if contribution < 0:
+            levels[code] = "good"
+        elif code not in MAX_POINTS:
+            levels[code] = "neutral"
+        else:
+            share = contribution * budget / 100 / MAX_POINTS[code]
+            levels[code] = "high" if share >= 0.5 else "medium" if share >= 0.25 else "low"
+    return levels
+
+
 def _rubles(value):
     number = f"{value:,.2f}".rstrip("0").rstrip(".")
     return number.replace(",", " ").replace(".", ",") + " ₽"
@@ -53,7 +77,8 @@ def registry_drivers(factors, evidence):
         facts["registry_date"] = f"Дата включения в реестр — {evidence['registry_date']}."
     facts["has_grants"] = ("Получение гранта подтверждено документом."
                            if evidence.get("has_grant") else "В выгрузке нет документа о гранте.")
-    return _leading([{"code": code, "label": label, "contribution": factors[code],
+    levels = factor_levels(factors)
+    return _leading([{"code": code, "label": label, "contribution": factors[code], "level": levels[code],
                       "evidence": facts.get(code, "")} for code, label in REGISTRY_LABELS.items()
                      if code in factors])
 

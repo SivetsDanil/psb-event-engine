@@ -25,6 +25,18 @@ class UnknownProduct(ValueError):
     """Запрошенный код отсутствует в каталоге."""
 
 
+SORTS = ("amount", "risk")
+
+
+def _sort_key(sort: str, descending: bool):
+    """Компании без значения идут в конце при любом направлении, равные значения — по сумме и ИНН."""
+    sign = -1 if descending else 1
+    if sort == "risk":
+        return lambda row: (row["risk_score"] is None, sign * (row["risk_score"] or 0), -(row["amount_rub"] or 0), row["inn"])
+    return lambda row: (row["amount_rub"] is None, sign * (row["amount_rub"] or 0),
+                        -(row["reported_income_rub"] or 0), row["inn"])
+
+
 # В features только одна сумма на ИНН. Дату можно установить, если по ИНН
 # есть документ отчётности и все такие документы указывают один период.
 _CANDIDATES = """
@@ -191,10 +203,28 @@ def assess_record(record, snapshot, *, include_evidence=False):
             "reported_income_rub": income, **result}
 
 
+def company_names(inns=None, db_path: Path = REGISTRY) -> dict:
+    """ИНН → наименование из выгрузки. Без списка ИНН возвращаются все компании."""
+    if not db_path.is_file():
+        return {}
+    with closing(sqlite3.connect(db_path.resolve().as_uri() + "?mode=ro", uri=True)) as db:
+        if inns is None:
+            return dict(db.execute("SELECT inn, name FROM companies"))
+        wanted, names = list(dict.fromkeys(inns)), {}
+        for start in range(0, len(wanted), 500):
+            chunk = wanted[start:start + 500]
+            names.update(db.execute("SELECT inn, name FROM companies WHERE inn IN (%s)" % ",".join("?" * len(chunk)),
+                                    chunk))
+        return names
+
+
 def read_registry_portfolio(segment: str, product_code: Optional[str] = None,
-                            db_path: Path = REGISTRY, product_path: Path = PRODUCTS, *, inn=None) -> dict:
+                            db_path: Path = REGISTRY, product_path: Path = PRODUCTS, *, inn=None,
+                            query: Optional[str] = None, sort: str = "amount", descending: bool = True) -> dict:
     if segment not in SEGMENTS:
         raise ValueError("Неизвестная группа клиентов")
+    if sort not in SORTS:
+        raise ValueError("Неизвестная сортировка")
     current = segment == "current"
     products = load_products(product_path)
     available = db_path.is_file()
@@ -265,8 +295,14 @@ def read_registry_portfolio(segment: str, product_code: Optional[str] = None,
             "trend": record["trend"], "trend_unavailable_reason": record["trend_unavailable_reason"], **assessment,
             "recommendation": action, "scenario_product": None if current else product.name, **forecast,
         })
-    rows.sort(key=lambda row: (row["amount_rub"] is None, -(row["amount_rub"] or 0),
-                               -(row["reported_income_rub"] or 0), row["inn"]))
+    # Сортировка всей группы выполняется до отбора первых строк.
+    rows.sort(key=_sort_key(sort, descending))
     data.update(total=len(rows), with_report=sum(row["reported_income_rub"] is not None for row in rows),
-                rows=rows[:LIMIT])
+                scored=sum(row["risk_score"] is not None for row in rows))
+    needle = (query or "").strip().casefold()
+    if needle:
+        # Поиск по ИНН или названию применяется после ранжирования всей группы.
+        rows = [row for row in rows if needle in row["inn"] or needle in (row["name"] or "").casefold()]
+        data["matched"] = len(rows)
+    data["rows"] = rows[:LIMIT]
     return data

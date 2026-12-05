@@ -1,146 +1,205 @@
 "use strict";
+// Карточка компании для менеджера: без длинных финансовых пояснений, подробности — в админке.
 
 const query = new URLSearchParams(location.search);
-const source = query.get("source");
-const segment = query.get("segment");
-const registry = source === "registry";
-const percentValue = value => percent.format(value) + "\u00A0%";
-const years = new Intl.NumberFormat("ru-RU", {style: "unit", unit: "year", unitDisplay: "long"});
-const months = new Intl.NumberFormat("ru-RU", {style: "unit", unit: "month", unitDisplay: "long"});
-const stepNumber = new Intl.NumberFormat("ru-RU", {maximumFractionDigits: 4});
-const incomeStepFormats = {rub: money, percent: percentValue, months: months.format, number: stepNumber.format};
+const segment = query.get("segment") === "current" ? "current" : "potential";
+const inn = (query.get("inn") || "").trim();
+const product = segment === "potential" ? query.get("product") : null;
+let feedbackId = null;
 
-function registryTenure(evidence) {
-  if (!evidence?.registry_date) return null;
-  const age = evidence.registry_age_months;
-  if (!Number.isInteger(age) || age < 0) return "В реестре МСП с " + evidence.registry_date;
-  const duration = [age >= 12 && years.format(Math.floor(age / 12)),
-    age % 12 > 0 && months.format(age % 12)].filter(Boolean).join(" ");
-  return "В реестре МСП " + (duration || "менее месяца") + " (с " + evidence.registry_date + ")";
+function years(evidence) {
+  const months = evidence?.registry_age_months;
+  if (!Number.isInteger(months)) return null;
+  if (months < 12) return "в реестре МСП меньше года";
+  const full = Math.floor(months / 12);
+  const word = full % 10 === 1 && full % 100 !== 11 ? "год" : [2, 3, 4].includes(full % 10) && ![12, 13, 14].includes(full % 100) ? "года" : "лет";
+  return "в реестре МСП " + full + " " + word;
 }
 
-function fact(list, label, value, total = false) {
-  const pair = element("div", total ? "fact-total" : "");
-  pair.append(element("dt", "", label), element("dd", "", value));
-  list.append(pair);
-}
-
-function showDrivers(target, drivers, risk) {
-  if (!drivers || !drivers.length) {
-    target.append(element("p", "detail-note", risk ?
-      "Для выделения факторов недостаточно наблюдений." : "Данные о признаках подбора отсутствуют."));
+function showRisk(company) {
+  const score = company.risk_score;
+  const level = riskLevel(score);
+  drawGauge($("gauge"), score);
+  $("risk-value").textContent = Number.isFinite(score) ? percent(score) : "—";
+  $("risk-level").replaceChildren(riskChip(score));
+  $("coverage").textContent = Number.isFinite(score)
+    ? "Индекс от 0 до 100 %. Подтверждено " + percent(company.risk_coverage) + " возможных факторов."
+    : "Для оценки нет годовой отчётности или подтверждённого долга.";
+  const factors = $("factors");
+  const drivers = company.risk_drivers || [];
+  if (!drivers.length) {
+    factors.append(el("p", "empty", level === "none" ? "Факторы появятся, когда в реестре будет отчётность компании." : "Факторов нет."));
     return;
   }
-  const ranked = [...drivers].sort((a, b) => Math.abs(b.contribution) - Math.abs(a.contribution));
-  const maximum = Math.abs(ranked[0].contribution);
-  const tied = ranked.filter(driver => Math.abs(driver.contribution) === maximum).length > 1;
-  const list = element("ol", "drivers");
-  for (const driver of ranked.slice(0, 3)) {
-    const item = element("li");
-    const heading = element("div", "driver-heading");
-    heading.append(element("strong", "", driver.label));
-    const direction = driver.contribution > 0 ? (risk ? "Повышает риск" : "Повышает соответствие") :
-      driver.contribution < 0 ? (risk ? "Снижает риск" : "Снижает соответствие") : "Без влияния";
-    const effect = element("span", "driver-points", factorPoints.format(driver.contribution) + (risk && registry ? " п. п." : " п."));
-    effect.title = direction;
-    heading.append(effect);
-    item.append(heading);
-    const top = maximum > 0 && Math.abs(driver.contribution) === maximum;
-    const rank = top ? (tied ? "Один из ведущих · " : "Ведущий фактор · ") : "";
-    item.append(element("span", "driver-direction", rank + direction));
-    if (driver.evidence) item.append(element("p", "", driver.evidence));
-    list.append(item);
+  const largest = Math.max(1, ...drivers.map((driver) => Math.abs(driver.contribution)));
+  for (const driver of drivers) {
+    const box = el("details", "factor " + (driver.level || "neutral"));
+    const summary = el("summary");
+    summary.append(el("span", "f-name", driver.label), el("span", "f-points", signedPoints.format(driver.contribution) + " п. п."),
+                   el("span", "f-tag", FACTOR_TAGS[driver.level] || ""));
+    const bar = el("span", "f-bar");
+    const fill = el("i");
+    fill.style.width = Math.round(100 * Math.abs(driver.contribution) / largest) + "%";
+    bar.append(fill);
+    summary.append(bar);
+    box.append(summary, el("p", "", driver.evidence || "Пояснения нет."));
+    factors.append(box);
   }
-  target.append(list);
 }
 
-function showIncome(row) {
-  const offer = row.income_scenario;
-  const facts = byId("income-facts");
-  if (registry) byId("income-title").textContent = "Доход банка за 12 месяцев при заключении сделки";
-  byId("scenario-name").textContent = offer?.product_name || "Продукт пока не определён";
-  byId("product-origin").textContent = segment === "current" ?
-    "Для сценария дохода текущего клиента используется типовой оборотный кредит." :
-    registry ? "Менеджер выбирает продукт над списком возможных клиентов." :
-      "Продукт подбирается по соответствию новостям компании.";
-  if (offer?.calculation && Number.isFinite(offer.amount_rub)) {
-    const calc = offer.calculation;
-    for (const step of calc.steps || []) {
-      const format = incomeStepFormats[step.unit] || stepNumber.format;
-      fact(facts, step.label, Number.isFinite(step.value) ? format(step.value) : "Нет данных");
+function showAdvice(company) {
+  const offer = company.income_scenario;
+  const calc = offer?.calculation;
+  if (segment === "potential") {
+    $("advice-title").textContent = "Что предложить";
+    $("advice").textContent = offer?.product_name || "Продукт не определён";
+    $("advice-why").textContent = "Продукт выбран в списке. Сумма — доход банка за первые 12 месяцев, если сделка состоится.";
+    if (Number.isFinite(offer?.amount_rub)) {
+      $("amount").textContent = rub(offer.amount_rub);
+      $("amount-label").textContent = "доход банка за год";
+      if (offer.amount_rub === 0) $("secondary").textContent = "По отчётности на эту сделку средств не остаётся — продукт лучше не предлагать.";
+      $("calc").textContent = (calc.volume_label || "Объём") + " " + rub(calc.volume_rub) + " × " + percent(calc.bank_rate * 100) +
+        " = " + rub(offer.amount_rub) + ". Подробный расчёт — в админке.";
+    } else {
+      $("amount").textContent = "—";
+      $("amount-label").textContent = "нет отчётности для расчёта";
+      $("calc-box").hidden = true;
     }
-    fact(facts, calc.volume_label || "Объём продукта", money(calc.volume_rub));
-    fact(facts, calc.rate_label || "Ставка дохода банка", percentValue(calc.bank_rate * 100));
-    fact(facts, "Объём продукта × ставка", money(offer.amount_rub), true);
-  }
-  const note = offer?.note || (!Number.isFinite(offer?.amount_rub) && "Недостаточно данных для расчёта дохода банка.");
-  if (note) {
-    byId("income-note").textContent = note;
-    byId("income-note").hidden = false;
-  }
-  if (row.product_drivers?.length) {
-    byId("product-explanation").hidden = false;
-    showDrivers(byId("product-drivers"), row.product_drivers, false);
-    byId("product-drivers").append(element("p", "detail-note", "Вклады указаны в пунктах соответствия продукта на шкале от −100 до +100."));
-  }
-}
-
-function showLoss(row) {
-  byId("loss-panel").hidden = false;
-  const calc = row.calculation;
-  const facts = byId("loss-facts");
-  if (Number.isFinite(row.amount_rub) && calc) {
-    fact(facts, registry ? "Условная задолженность" : "Задолженность банку", money(calc.exposure_rub));
-    fact(facts, "Множитель риска", percentValue(row.risk_score));
-    fact(facts, "Доля потерь", percentValue(calc.loss_share * 100));
-    fact(facts, "Сценарный убыток за 12 месяцев", money(row.amount_rub), true);
   } else {
-    facts.after(element("p", "detail-note", "Недостаточно данных для расчёта убытка."));
-  }
-  byId("recommendation").textContent = row.recommendation || "Ожидаем оценки";
-}
-
-function showCompany(data) {
-  const row = data.company;
-  byId("company-name").textContent = row.name;
-  document.title = row.name + " · ПСБ";
-  const group = segment === "current" ? "Текущие клиенты" : "Возможные клиенты";
-  byId("detail-scope").textContent = (registry ? "Реестр команды · " : "Учебный портфель · ") + group +
-    (registry ? " (сценарий)" : "");
-  byId("company-info").textContent = ["ИНН " + row.inn, row.activity, row.region,
-    row.okved && "ОКВЭД " + row.okved, registryTenure(row.risk_evidence),
-    data.period_end && "Срез " + data.period_end.split("-").reverse().join(".")]
-    .filter(Boolean).join(" · ");
-  if (!registry) byId("risk-title").textContent = segment === "current" ? "Риск банкротства" : "Риск инвестирования";
-  appendRisk(byId("detail-risk"), row, registry);
-  showDrivers(byId("risk-drivers"), row.risk_drivers, true);
-  byId("risk-baseline").textContent = registry ?
-    "Вклады указаны в процентных пунктах индекса. Запас прибыли и долговая нагрузка сопоставляются с месячным ориентиром. " +
-    "Срок в реестре МСП входит в оценку как нижняя граница возраста компании." :
-    "Вклад каждой новости измеряется в пунктах относительно нейтральной оценки 50 из 100.";
-  showIncome(row);
-  if (segment === "current") showLoss(row);
-  byId("detail").hidden = false;
-  byId("detail-status").hidden = true;
-}
-
-async function loadCompany() {
-  const back = new URLSearchParams();
-  if (source) back.set("source", source);
-  if (segment) back.set("segment", segment);
-  if (registry && query.get("product")) back.set("product", query.get("product"));
-  byId("back-link").href = "/?" + back;
-  try {
-    const response = await fetch("/api/company?" + query, {cache: "no-store"});
-    if (response.status === 404) {
-      byId("detail-status").textContent = "Компания не найдена в указанной группе.";
-      return;
+    $("advice-title").textContent = "Что сделать";
+    $("advice").textContent = company.recommendation || "Мера не определена";
+    $("advice-why").textContent = "Мера зависит от уровня риска. Сумма — возможный убыток банка за 12 месяцев по сценарию.";
+    if (Number.isFinite(company.amount_rub)) {
+      $("amount").textContent = rub(company.amount_rub);
+      $("amount-label").textContent = "убыток по сценарию";
+      $("calc").textContent = "Условная задолженность " + rub(company.calculation.exposure_rub) + " × индекс " +
+        percent(company.risk_score) + " × доля потерь " + percent(company.calculation.loss_share * 100) + ". Подробнее — в админке.";
+    } else {
+      $("amount").textContent = "—";
+      $("amount-label").textContent = "нет данных для расчёта";
+      $("calc-box").hidden = true;
     }
-    if (!response.ok) throw new Error(String(response.status));
-    showCompany(await response.json());
-  } catch (error) {
-    byId("detail-status").textContent = "Не удалось открыть карточку. Проверьте ссылку и обновите страницу.";
+    if (Number.isFinite(offer?.amount_rub) && offer.amount_rub > 0) {
+      $("secondary").textContent = "Если предложить оборотный кредит — доход банка " + shortRub(offer.amount_rub) + " за год.";
+    }
+  }
+  const advice = segment === "potential" ? offer?.product_name : company.recommendation;
+  if (!advice) {
+    $("feedback").append(el("p", "empty", "Совета нет — отмечать нечего."));
+    return;
+  }
+  feedbackId = company.feedback?.id ?? null;
+  if (company.feedback?.comment) $("comment").value = company.feedback.comment;
+  $("comment-box").hidden = !company.feedback;
+  $("feedback").append(feedbackButtons({
+    inn, segment, product: query.get("product"), state: company.feedback,
+    onSaved: (saved, error) => {
+      const status = $("feedback-status");
+      status.classList.toggle("error", Boolean(error));
+      if (error) { status.textContent = "Не сохранилось: " + error.message; return; }
+      feedbackId = saved.id;
+      $("comment").value = "";
+      $("comment-box").hidden = false;
+      status.textContent = saved.useful ? "Спасибо, отмечено как полезное." : "Спасибо, отмечено как неполезное. Расскажите, почему?";
+    },
+  }));
+}
+
+function showSignals(company) {
+  const box = $("signals");
+  const signals = company.signals || [];
+  if (!signals.length) {
+    box.append(el("p", "empty", "Новостей по компании пока нет. Сигнал появится, когда новость пройдёт обработку."));
+    return;
+  }
+  for (const signal of signals) {
+    const row = el("div", "signal");
+    row.append(signalChip({...signal, title: signal.kind === "risk" ? "риск" : "возможность"}), el("b", "", signal.title));
+    if (signal.action) row.append(el("span", "action", "→ " + signal.action));
+    if (signal.news) {
+      const details = el("details");
+      details.append(el("summary", "", "Новость от " + dateText(signal.news.published_at || signal.news.received_at)));
+      const text = el("p", "", signal.news.text);
+      details.append(text);
+      if (signal.news.source_url) {
+        const link = el("a", "", "Источник");
+        link.href = signal.news.source_url;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        const source = el("p");
+        source.append(link);
+        details.append(source);
+      }
+      row.append(details);
+    }
+    box.append(row);
   }
 }
 
-loadCompany();
+function showNumbers(company) {
+  const evidence = company.risk_evidence || {};
+  const tiles = [];
+  const tile = (label, value, tone = "") => {
+    const node = el("div", "num-tile " + tone);
+    node.append(el("span", "", label), el("strong", "", value));
+    tiles.push(node);
+  };
+  const revenue = evidence.revenue_rub, expense = evidence.expense_rub;
+  tile("Выручка за год", Number.isFinite(revenue) ? shortRub(revenue) : "нет отчёта");
+  if (Number.isFinite(revenue) && Number.isFinite(expense)) {
+    const result = revenue - expense;
+    const margin = revenue > 0 ? " · " + percent(100 * result / revenue) : "";
+    tile(result >= 0 ? "Прибыль" : "Убыток", shortRub(Math.abs(result)) + margin, result >= 0 ? "good" : "bad");
+  } else {
+    tile("Прибыль", "нет данных");
+  }
+  tile("Налоговый долг", Number.isFinite(evidence.tax_debt_rub) && evidence.tax_debt_rub > 0 ? shortRub(evidence.tax_debt_rub)
+       : evidence.has_tax_debt ? "есть, сумма неизвестна" : "не зафиксирован",
+       evidence.tax_debt_rub > 0 || evidence.has_tax_debt ? "bad" : "good");
+  tile("Грант", evidence.has_grant ? "получал" : "нет данных");
+  $("numbers").replaceChildren(...tiles);
+}
+
+async function load() {
+  const back = new URLSearchParams({segment});
+  if (query.get("product")) back.set("product", query.get("product"));
+  $("back-link").href = "/?" + back;
+  $("admin-link").href = "/admin/company?" + new URLSearchParams({source: "registry", segment, inn, ...(product ? {product} : {})});
+  const status = $("detail-status");
+  if (!inn) { status.textContent = "В ссылке нет ИНН компании."; return; }
+  try {
+    const params = new URLSearchParams({source: "registry", segment, inn});
+    if (product) params.set("product", product);
+    const data = await getJSON("/api/company?" + params);
+    const company = data.company;
+    document.title = shortName(company.name) + " · ПСБ";
+    $("segment-chip").textContent = segment === "potential" ? "Возможный клиент" : "Текущий клиент (сценарий)";
+    $("segment-chip").classList.add(segment);
+    $("company-name").textContent = shortName(company.name);
+    $("company-name").title = company.name || "";
+    $("company-info").textContent = ["ИНН " + company.inn, company.region, company.okved && "ОКВЭД " + company.okved,
+      years(company.risk_evidence)].filter(Boolean).join(" · ");
+    showRisk(company);
+    showAdvice(company);
+    showSignals(company);
+    showNumbers(company);
+    $("detail").hidden = false;
+    status.hidden = true;
+  } catch (error) {
+    status.textContent = "Не удалось открыть карточку: " + error.message;
+  }
+}
+
+$("comment-save").addEventListener("click", async () => {
+  const status = $("feedback-status");
+  if (feedbackId === null) return;
+  try {
+    await postJSON("/api/feedback", {id: feedbackId, comment: $("comment").value});
+    status.classList.remove("error");
+    status.textContent = "Комментарий сохранён.";
+  } catch (error) {
+    status.classList.add("error");
+    status.textContent = "Не сохранилось: " + error.message;
+  }
+});
+load();
