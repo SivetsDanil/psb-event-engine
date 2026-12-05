@@ -80,13 +80,13 @@ async function postJSON(url, body) {
   return data;
 }
 
-// Кнопки «совет полезен / не полезен». Отметка сохраняется в data/app.sqlite3, таблица feedback.
+// Отметка менеджера о совете.
 function feedbackButtons({inn, segment, product, operationVolume, state, onSaved}) {
   const box = el("span", "fb");
   box.setAttribute("role", "group");
   box.setAttribute("aria-label", "Полезен ли совет");
-  const yes = el("button", "yes", "✓ Полезно");
-  const no = el("button", "no", "✗ Не полезно");
+  const yes = el("button", "yes", "Да");
+  const no = el("button", "no", "Нет");
   yes.type = no.type = "button";
   yes.title = "Совет полезен";
   no.title = "Совет не полезен";

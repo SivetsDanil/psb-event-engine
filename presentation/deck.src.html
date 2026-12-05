@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Портфель МСП · защита</title>
+<title>Портфель МСП · черновик финальной защиты</title>
 <style>
 /* Макет: слайд 1600×900, «приборная панель» — планка раздела сверху, крупный заголовок,
    содержимое на сетке с полями 88 px. Тёмные слайды — обложка и финал. */
@@ -104,7 +104,7 @@ figcaption.cap{font-size:15px;line-height:1.4;color:var(--ink-2);margin-top:8px}
 .slide.dark{background:radial-gradient(900px 640px at 76% 48%,rgba(39,78,128,.55),rgba(39,78,128,0) 70%),var(--navy-950);color:#e7edf5}
 .slide.dark .eyebrow{color:#93a7bf}
 .slide.dark .folio{color:#5e7591}
-.cover-grid{flex:1;min-height:0;display:grid;grid-template-columns:1fr 640px;gap:36px;align-items:center}
+.cover-grid{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 800px;gap:24px;align-items:center}
 .cover h1{font:600 128px/.95 var(--font-display);letter-spacing:-.025em;color:#fff;margin-bottom:30px}
 .cover-sub{font-size:28px;line-height:1.36;color:#c8d5e6;max-width:780px;text-wrap:pretty}
 .cover-meta{margin-top:26px;display:flex;gap:12px;flex-wrap:wrap}
@@ -113,8 +113,8 @@ figcaption.cap{font-size:15px;line-height:1.4;color:var(--ink-2);margin-top:8px}
 .team-line{margin-top:40px;font-size:20px;color:#93a7bf;display:flex;gap:28px}
 .team-line b{color:#fff;font-weight:600}
 .radar-wrap{position:relative;align-self:center}
-.radar-wrap svg{width:640px;height:auto;display:block}
-.radar-cap{font-size:14px;line-height:1.4;color:#93a7bf;margin-top:2px;display:flex;justify-content:space-between;gap:18px}
+.radar-wrap svg{width:100%;height:auto;display:block}
+.radar-cap{font-size:17px;line-height:1.4;color:#93a7bf;margin-top:2px;display:flex;justify-content:space-between;gap:18px}
 .radar-cap .legend{color:#c8d5e6;font-size:14px;gap:12px;flex-wrap:nowrap;white-space:nowrap}
 .radar-cap .legend i{width:11px;height:11px;border-radius:50%}
 .closing-grid{flex:1;min-height:0;display:grid;grid-template-columns:1fr 470px;gap:40px;align-items:center}
@@ -135,9 +135,8 @@ figcaption.cap{font-size:15px;line-height:1.4;color:var(--ink-2);margin-top:8px}
 .halo{paint-order:stroke;stroke:#fff;stroke-width:5px;stroke-linejoin:round}
 .rd-ring{fill:none;stroke:rgba(255,255,255,.13);stroke-width:1}
 .rd-axis{stroke:rgba(255,255,255,.10);stroke-width:1}
-.rd-lbl{font-size:14px;fill:#c8d5e6}
-.rd-code{font-family:var(--font-mono);font-size:12.5px;fill:#7f95b0}
-.rd-pct{font-size:11.5px;fill:#6f86a3}
+.rd-lbl{font-size:20px;font-weight:600;fill:currentColor;dominant-baseline:central}
+.rd-pct{font-size:17px;font-weight:600;font-variant-numeric:tabular-nums;fill:#d4deee;paint-order:stroke;stroke:var(--navy-950);stroke-width:3px;stroke-linejoin:round}
 .cover-stats{flex:none;display:grid;grid-template-columns:repeat(4,1fr);gap:28px;border-top:1px solid rgba(255,255,255,.14);padding-top:22px;margin-top:10px}
 .cover-stats .mid{color:#fff}
 .cover-stats p{font-size:16.5px;line-height:1.35;color:#a9bbd1;margin-top:8px}
@@ -276,6 +275,51 @@ body.idle .hud-bar{opacity:0}
 @media (prefers-reduced-motion:reduce){.slide.active{animation:none}.progress i{transition:none}}
 
 /* ---------- печать и PDF: каждый слайд — страница 1600×900 ---------- */
+/* Читаемые с расстояния материалы защиты и техническое приложение */
+.story{display:flex;flex-direction:column;justify-content:center;gap:28px}
+.broad-row{display:grid;grid-template-columns:1fr 1fr;gap:56px}
+.finding{border-top:2px solid var(--line);padding-top:22px}
+.finding:first-child{border-color:var(--accent)}
+.finding h3,.chart-panel h3{margin:14px 0 12px;font:600 38px/1.12 var(--font-display);letter-spacing:-.012em}
+.finding p,.screen-copy p{font-size:23px;line-height:1.45;color:var(--ink-2);text-wrap:pretty}
+.brief-note{padding:18px 22px;background:var(--panel);border-left:4px solid var(--accent);font-size:21px;line-height:1.42;color:var(--ink-2)}
+.brief-note b{color:var(--ink);margin-right:10px}
+.pipeline-figure{flex:1;min-height:0;display:flex;align-items:center;justify-content:center}
+.pipeline-figure img{display:block;max-width:100%;max-height:100%;object-fit:contain}
+.reading-order{display:flex;gap:32px;font:600 18px/1.25 var(--font-display)}
+.reading-order a{color:var(--blue);text-underline-offset:4px}
+.lanes{display:grid;gap:32px}
+.lanes>div{display:grid;grid-template-columns:.85fr 1fr 1.15fr 1.1fr;gap:22px;align-items:stretch;border-top:2px solid var(--line);padding-top:22px}
+.lanes h3{font:600 34px/1.12 var(--font-display);color:var(--ink)}
+.lanes p{font:20px/1.45 var(--font-body);color:var(--ink-2)}
+.lanes b{display:inline-block;color:var(--ink);margin-bottom:8px;font:600 25px/1.18 var(--font-display)}
+.proof-table{width:100%;border-collapse:collapse;font-size:22px;line-height:1.4}
+.proof-table td,.proof-table th{padding:17px 28px 17px 0;vertical-align:top;text-align:left;border-bottom:1px solid var(--line)}
+.proof-table th{font:600 16px/1.2 var(--font-display);text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.proof-table td{color:var(--ink-2)}
+.proof-table td:first-child{font-weight:600;color:var(--ink);width:31%}
+.proof-table td:last-child{padding-right:0}
+.proof-table td .mono{font-size:.88em;overflow-wrap:anywhere}
+.screen-story,.contract-layout{display:grid;grid-template-columns:1.55fr 1fr;gap:48px;align-items:center}
+.screen-guide{grid-template-columns:1.35fr 1fr}
+.screen-copy h3{font:600 46px/1.12 var(--font-display);letter-spacing:-.015em;margin:0 0 12px}
+.screen-copy p+p,.screen-copy p+h3{margin-top:24px}
+.evidence-screen img{display:block;width:100%;border:1px solid var(--line);border-radius:10px}
+.chart-panel{padding:22px 28px;border:1px solid var(--line);border-radius:10px}
+.chart-panel h3{font-size:27px;margin:0 0 14px}
+.chart-panel svg{display:block;width:100%;height:auto}
+.record{padding:12px 24px;background:var(--navy-900);color:white;border-radius:10px}
+.record dl{margin:0}
+.record dt{margin-top:18px;font:600 17px/1.2 var(--font-display);color:#adc4dc}
+.record dd{margin:5px 0 18px;font-size:24px;line-height:1.35}
+.record small{font-size:18px;color:#adc4dc}
+.end-proof{border-left:3px solid var(--accent);padding:12px 0 12px 24px;font-size:24px;line-height:1.45;color:#c8d5e6}
+.end-proof b{color:#fff;font-family:var(--font-display)}
+.end-proof p{margin:12px 0}
+.end-proof a{font-size:19px;color:#ffb08a;text-underline-offset:4px}
+.appx .story{align-items:stretch}
+.appx .proof-table{font-size:20px}
+
 @page{size:1600px 900px;margin:0}
 @media print{
   html,body{height:auto;overflow:visible;background:#fff}
@@ -289,154 +333,117 @@ body.idle .hud-bar{opacity:0}
 <body>
 <main id="deck">
 
-<!-- 1 · ОБЛОЖКА -->
 <section class="slide dark cover">
-  <div class="rail"><span class="eyebrow">Авиахакатон ПСБ × МАИ · кейс «Интеллектуальный движок событий»</span><span class="folio"></span></div>
+  <div class="rail"><span class="eyebrow">Авиахакатон ПСБ × МАИ · черновик финальной защиты</span><span class="folio"></span></div>
   <div class="cover-grid">
     <div>
-      <h1>Портфель МСП</h1>
-      <p class="cover-sub">Потенциал и риск малого бизнеса по открытым данным: кому банку предложить продукт и&nbsp;у&nbsp;кого растёт риск — с&nbsp;объяснением каждого числа</p>
-      <div class="cover-meta"><span class="hl">MVP · беспилотные авиационные системы</span><span>27&nbsp;291 ИНН</span><span>только открытые данные</span></div>
-      <div class="team-line"><span>Команда <b class="fill-dark">«Название команды»</b></span><span>Декабрь 2026</span></div>
+      <h1>Портфель<br>МСП</h1>
+      <p class="cover-sub">Как открытая публикация помогает банку найти компанию, предложить продукт или вовремя проверить риск.</p>
+      <p class="team-line">Кейс «Интеллектуальный движок событий»<br>5 декабря 2026 года</p>
     </div>
-    <figure class="radar-wrap">
-      <svg id="radar" viewBox="-80 -30 800 700" role="img" aria-label="2 813 компаний с индексом риска по видам деятельности"></svg>
-      <figcaption class="radar-cap"><span>2&nbsp;813 компаний с&nbsp;индексом. Сектор — вид деятельности, удалённость от&nbsp;центра — индекс риска</span>
-        <span class="legend"><span><i class="dot" style="background:#9a5333"></i>&lt;&nbsp;40&nbsp;%</span><span><i class="dot" style="background:#d8662f"></i>40–65&nbsp;%</span><span><i class="dot" style="background:#ffa26b"></i>≥&nbsp;65&nbsp;%</span></span></figcaption>
-    </figure>
+    <figure class="radar-wrap"><svg id="radar" viewBox="-48 0 744 640" role="img" aria-label="Распределение финансовых индексов 2 813 компаний по видам деятельности"></svg>
+      <figcaption class="radar-cap">Каждая точка обозначает компанию. Сектор показывает вид деятельности, расстояние от центра соответствует финансовому индексу.</figcaption></figure>
   </div>
-  <div class="cover-stats">
-    <div><div class="mid">27&nbsp;291</div><p>ИНН в периметре: реестр МСП, отчётность и долги ФНС, гранты</p></div>
-    <div><div class="mid">2&nbsp;813</div><p>компаний получили индекс риска с&nbsp;объяснением факторов</p></div>
-    <div><div class="mid">406&nbsp;тыс.</div><p>пар компаний: индекс упорядочивает их так, как подсказывает здравый смысл</p></div>
-    <div><div class="mid">0,3&nbsp;с</div><p>расчёт и ранжирование очереди по всем 27&nbsp;291 ИНН на ноутбуке</p></div>
-  </div>
-  <aside class="notes">Добрый день! Мы — команда [название]. Наш продукт — «Портфель МСП»: рабочее место, которое по открытым данным показывает банку две вещи — кому из малого бизнеса предложить продукт и у кого растёт риск. MVP собран на отрасли беспилотников: 27 тысяч компаний, 2 813 из них получили индекс риска, и мы проверили его на реальных исходах следующего года. На обложке — сами эти компании: каждая точка — фирма, чем дальше от центра, тем выше риск.</aside>
+  <aside class="notes">Начните с задачи банка. Один новый контракт может дать повод обсудить продукт, а взыскание требует проверить нагрузку клиента. Радар показывает финансовый срез компаний, по которому можно оценить масштаб события. На слайде 16 начинается сценарий демонстрации.</aside>
 </section>
 
-<!-- 2 · ПРОБЛЕМА -->
 <section class="slide">
   <div class="rail"><span class="eyebrow">Задача банка</span><span class="folio"></span></div>
-  <h2 class="title">Банк узнаёт о&nbsp;переменах в&nbsp;малом бизнесе слишком поздно</h2>
-  <p class="lede">События в компаниях МСП говорят о потребности в продуктах или о риске, но у сотрудников нет инструмента, чтобы увидеть их вовремя и в масштабе тысяч компаний.</p>
-  <div class="content" style="grid-template-rows:auto auto 1fr">
-    <div class="grid problem-cards" style="display:grid;gap:22px">
-      <div class="card"><div class="k">Продажи</div><p class="h3" style="margin:10px 0 10px">Упущенные сделки</p><p class="t18 ink2">Расширение, новые контракты и рост выручки видны в открытых данных раньше, чем клиент сам приходит в банк.</p></div>
-      <div class="card"><div class="k">Риски</div><p class="h3" style="margin:10px 0 10px">Поздние сигналы</p><p class="t18 ink2">Налоговые долги, убытки и взыскания копятся в реестрах задолго до просрочки по кредиту.</p></div>
-      <div class="card"><div class="k">Масштаб</div><p class="h3" style="margin:10px 0 10px">Ручной мониторинг не растёт</p><p class="t18 ink2">Десятки тысяч компаний и разрозненные источники разного качества — вручную это не отследить.</p></div>
-    </div>
-    <div class="quotes">
-      <div><q>Не менее 25&nbsp;% государственных контрактов должно исполняться компаниями МСП</q><div class="who">Требование к госзаказчикам — устойчивость МСП важна для гособоронзаказа</div></div>
-      <div><q>Информации много, она разрозненная</q><div class="who">Достоверные реестры соседствуют с информационным шумом</div></div>
-      <div><q>Оценивать её потенциал и&nbsp;её&nbsp;риски, смотреть в&nbsp;обе&nbsp;стороны</q><div class="who">Главное требование к системе</div></div>
-    </div>
-    <p class="message" style="align-self:end">Наша постановка: <b>один экран</b>, где видно, кому предложить продукт, у кого растёт риск и почему — с цифрами, которые можно проверить по первоисточнику.</p>
+  <h2 class="title">Какой клиент требует внимания сегодня?</h2>
+  <p class="lede">Банк узнаёт о клиентах из новостей, реестров и отчётности. Для решения менеджеру нужны конкретная компания, подтверждённое изменение и его значение для бизнеса.</p>
+  <div class="content story">
+    <div class="broad-row"><div class="finding"><span class="k">Для продаж</span><h3>Клиент выиграл тендер</h3><p>До начала исполнения контракта компании могут понадобиться оборотные средства или гарантия. Менеджер проверяет условия сделки.</p></div>
+        <div class="finding"><span class="k">Для риск-менеджера</span><h3>Суд подтвердил взыскание</h3><p>Имеют значение роль компании в деле и величина взыскания относительно её деятельности. Иск требует отдельной проверки стадии.</p></div></div><p class="brief-note"><b>Запрос эксперта</b> Алексей Ермолин предложил сопоставлять событие с масштабом бизнеса и обосновывать прогноз ссылкой на подтверждённый факт.</p><nav class="reading-order" aria-label="Разделы защиты"><a href="#4">Как устроен движок · 4</a><a href="#9">Реестр и модель · 9</a><a href="#16">Демонстрация · 16</a><a href="#22">Техническое приложение · 22</a></nav>
   </div>
-  <div class="foot">Кейс ПСБ «Интеллектуальный движок событий», разд. 1–2. Цитаты — выступление А.&nbsp;Н.&nbsp;Ермолина, руководителя по внедрению специальных проектов ПСБ, на открытии хакатона.</div>
-  <aside class="notes">Кейс ПСБ описывает проблему так: события в малом бизнесе — расширение, контракты, суды, долги — сигналят о продажах или о рисках, но инструмента мониторинга нет, а вручную тысячи компаний не отследить. На открытии Алексей Николаевич подчеркнул три вещи: МСП исполняют не менее четверти госконтрактов, информации много и она разрозненная, и система должна смотреть в обе стороны — на потенциал и на риски. Это и стало нашей постановкой.</aside>
+  <div class="foot">Постановка ПСБ, разделы 1–3. Выступление А. Н. Ермолина, 03:25 и 04:50.</div>
+  <aside class="notes">Уточните, кому нужен сигнал. Сотрудник продаж обсуждает потребность в продукте. Риск-подразделение проверяет ситуацию, прежде чем менять условия работы с компанией.</aside>
 </section>
 
-<!-- 3 · ПОЧЕМУ БАС -->
 <section class="slide">
-  <div class="rail"><span class="eyebrow">Почему беспилотники</span><span class="folio"></span></div>
-  <h2 class="title">Начали с&nbsp;отрасли, где ПСБ уже работает и&nbsp;где всё быстро меняется</h2>
-  <div class="content why">
-    <div class="stack" style="gap:16px">
-      <div class="tiles">
-        <div class="tile"><div class="mid" style="font-size:30px;line-height:1.05">Опорный банк ОПК</div><p>ПСБ с&nbsp;2018&nbsp;года — опорный банк оборонно-промышленного комплекса; беспилотные системы — часть этой цепочки</p><span class="src">Право.ru, 2018</span></div>
-        <div class="tile"><div class="mid accent">17&nbsp;млрд&nbsp;₽</div><p>фонды ПСБ и ЦБСТ для разработчиков спецтехники, включая беспилотные системы; на рассмотрении более 1&nbsp;200 проектов</p><span class="src">Коммерсантъ, октябрь 2026</span></div>
-        <div class="tile"><div class="mid">+15&nbsp;%</div><p>за год выросло число МСП — производителей БАС, до 607; на МСП приходится более 70&nbsp;% производителей отрасли</p><span class="src">Корпорация МСП · Inc. Russia</span></div>
-        <div class="tile"><div class="mid">−33&nbsp;%</div><p>гражданский рынок БАС в&nbsp;2025&nbsp;году, до 15,15&nbsp;млрд&nbsp;₽: коммерческий сегмент сжимается, компании меняют профиль</p><span class="src">Аэронекст · Ведомости, март 2026</span></div>
-        <div class="tile"><div class="mid accent">46&nbsp;%</div><p>компаний нашего периметра включены в&nbsp;реестр МСП в&nbsp;2024–2026 годах — отрасль молодая</p><span class="src">Расчёт по drones.db</span></div>
-        <div class="tile"><div class="mid">2024–2030</div><p>нацпроект «Беспилотные авиационные системы»: отрасль — государственный приоритет</p><span class="src">Правительство РФ</span></div>
-      </div>
-      <p class="message">Отрасль одновременно растёт и сжимается — банку нужны <b>оба взгляда: на&nbsp;потенциал и на риск</b>. Методика не&nbsp;привязана к&nbsp;отрасли и&nbsp;переносится на весь реестр МСП.</p>
-    </div>
-    <figure class="card line" style="padding:20px 22px">
-      <div class="h4">Включения в реестр МСП по годам</div>
-      <p class="t15 muted" style="margin:4px 0 6px">Компании периметра, состоящие в&nbsp;реестре сейчас</p>
-      <svg id="ch-years" viewBox="0 0 500 330" style="width:100%;height:auto;display:block"></svg>
-      <figcaption class="cap">За 2024–2026 годы включено 12&nbsp;456 компаний из&nbsp;27&nbsp;291. 2016&nbsp;г. — 6&nbsp;856, в основном первичное формирование реестра 01.08.2016; 2026&nbsp;г. — январь–ноябрь. Ушедшие из&nbsp;реестра компании в&nbsp;счёт не&nbsp;входят.</figcaption>
-    </figure>
+  <div class="rail"><span class="eyebrow">Цель и границы</span><span class="folio"></span></div>
+  <h2 class="title">Что банк должен получить от движка</h2>
+  <p class="lede">На защите проследим один новый документ от открытого источника до записи с ИНН и уведомления в тестовом приёмнике.</p>
+  <div class="content story">
+    <div class="broad-row"><div class="finding"><span class="k">В рамках кейса</span><h3>Поток по ИНН</h3><p>Факт, роль компании, ссылка и один или несколько обоснованных триггеров. Для отраслевой программы состав адресатов определяется по условиям и данным реестра.</p></div>
+        <div class="finding"><span class="k">Граница прототипа</span><h3>Открытые данные</h3><p>Внутренние кредитные истории, интеграция с CRM, решение о выдаче и персональные коммерческие письма остаются на стороне банка.</p></div></div><p class="brief-note"><b>Охват</b> Цель кейса охватывает весь реестр МСП. Для проверки команда выделила 27&nbsp;291 ИНН по отобранным видам деятельности, смежным с беспилотной авиацией.</p>
   </div>
-  <div class="foot">Источники — на слайде «Источники» в приложении. Код ОКВЭД не выделяет отрасль БАС целиком, поэтому периметр задан набором смежных кодов (см. слайд «Данные»).</div>
-  <aside class="notes">Почему мы начали с беспилотников. Во-первых, ПСБ — опорный банк ОПК, а беспилотники — часть этой цепочки. Во-вторых, ПСБ сам строит воронку таких компаний: в октябре вместе с ЦБСТ запущены фонды на 17 миллиардов для разработчиков спецтехники, на рассмотрении больше 1 200 проектов — банку нужен быстрый скрининг. В-третьих, отрасль молодая: почти половина компаний нашего периметра попала в реестр МСП за последние три года. И при этом рискованная: гражданский рынок в 2025 году сократился на треть, коммерческий сегмент сжимается. То есть одни компании растут, другие сжимаются — идеальный полигон для системы, которая смотрит в обе стороны. Методика при этом не отраслевая.</aside>
+  <div class="foot">Кейс ПСБ, разделы 2–4. План разработки от 4 декабря, разделы о выдаче и границах интеграции.</div>
+  <aside class="notes">Покажите, где проходит граница проекта. Карточка служит для проверки факта и расчёта. Самостоятельный результат движка должен передаваться дальше в структурированном виде.</aside>
 </section>
 
-<!-- 4 · РЕШЕНИЕ -->
 <section class="slide">
-  <div class="rail"><span class="eyebrow">Решение</span><span class="folio"></span></div>
-  <h2 class="title">«Портфель МСП» — две очереди работы в&nbsp;одном окне</h2>
-  <div class="content sol">
-    <div class="stack" style="gap:14px">
-      <div class="card" style="padding:18px 22px">
-        <div class="row" style="justify-content:space-between"><span class="chip sale">Продажи</span><span class="k">20&nbsp;469 компаний</span></div>
-        <p class="h3" style="margin:10px 0 6px;font-size:24px">Возможные клиенты</p>
-        <p class="t17 ink2">Менеджер выбирает продукт — список сортируется по&nbsp;доходу банка за первые 12&nbsp;месяцев сделки.</p>
-        <div class="row" style="flex-wrap:wrap;gap:8px;margin-top:10px"><span class="tag">Оборотный кредит</span><span class="tag">Лизинг</span><span class="tag">Гарантия</span><span class="tag">Депозит</span><span class="tag">Эквайринг</span></div>
-      </div>
-      <div class="card" style="padding:18px 22px">
-        <div class="row" style="justify-content:space-between"><span class="chip risk">Риски</span><span class="k">6&nbsp;822 компании</span></div>
-        <p class="h3" style="margin:10px 0 6px;font-size:24px">Текущие клиенты</p>
-        <p class="t17 ink2">Сортировка по сценарному убытку банка; у&nbsp;каждой компании — индекс риска и&nbsp;рекомендуемая мера.</p>
-      </div>
-      <div class="card" style="padding:18px 22px">
-        <p class="h3" style="margin-bottom:6px;font-size:24px">Карточка компании</p>
-        <p class="t17 ink2">ИНН, ОКВЭД, срок в&nbsp;реестре МСП, индекс риска с&nbsp;тремя ведущими факторами и&nbsp;пошаговый расчёт суммы.</p>
-      </div>
-      <div class="principles" style="margin-top:4px">
-        <div><div class="h4">Объяснимо</div><p class="t15 ink2" style="margin-top:6px">Каждое число — до&nbsp;факторов и&nbsp;сумм из&nbsp;отчётности</p></div>
-        <div><div class="h4">Проверено</div><p class="t15 ink2" style="margin-top:6px">Веса проверены на&nbsp;исходах следующего года</p></div>
-        <div><div class="h4">Без подстановок</div><p class="t15 ink2" style="margin-top:6px">Нет данных — так и&nbsp;пишем, без средних по&nbsp;отрасли</p></div>
-      </div>
-    </div>
-    <figure class="shot"><div class="bar"><i></i><i></i><i></i><span>127.0.0.1 · Портфель МСП · Возможные клиенты</span></div>
-      <div class="view" style="height:630px"><img src="assets/potential.png" alt="Список возможных клиентов: топ-100 по доходу банка от оборотного кредита"></div></figure>
+  <div class="rail"><span class="eyebrow">Архитектура</span><span class="folio"></span></div>
+  <h2 class="title">Два источника данных встречаются в карточке по ИНН</h2>
+  <p class="lede">Сведения о компании обновляются со снимком реестра. Публикации поступают через отдельную очередь и проходят проверку адресатов.</p>
+  <div class="content story">
+    <div class="lanes">
+      <div><h3>Новостной поток</h3><p><b>Сборщик изданий</b><br>Текст, дата и источник</p><p><b>Разбор публикации</b><br>Факт, адресат и оценка влияния</p><p><b>Новостная база</b><br>Подтверждённая цитата и оценка по ИНН</p></div>
+      <div><h3>Профиль МСП</h3><p><b>Реестр и ФНС</b><br>ИНН, деятельность и годовая отчётность</p><p><b>Финансовый расчёт</b><br>Индекс, покрытие и продуктовый сценарий</p><p><b>Рабочее место</b><br>JSON и карточка с объяснением расчёта</p></div>
+    </div><p class="brief-note"><b>Запуск</b> Администратор может запустить цикл вручную или включить опрос раз в 12 часов. Для фонового запуска сервер должен работать.</p>
   </div>
-  <div class="foot">Принадлежность компаний к клиентам банка в открытых данных отсутствует: для демонстрации четверть ИНН условно отнесена к текущим клиентам по стабильному хешу ИНН.</div>
-  <aside class="notes">Продукт — рабочее место с двумя очередями. Слева продажи: возможные клиенты, менеджер выбирает продукт, и список сразу пересортировывается по доходу банка за первый год сделки. Вторая очередь — риски: текущие клиенты, отсортированные по сценарному убытку, с рекомендуемой мерой. По клику — карточка компании, где любое число раскрывается до формулы и сумм из отчётности. Три принципа: объяснимо, проверено, и никаких подстановок средних, если данных нет.</aside>
+  <div class="foot">Реализация в main.py, news_mvp/collector.py, parser.py, jobs.py и portfolio/registry.py. <a href="#28">Подробная схема на слайде 28</a>.</div>
+  <aside class="notes">Объясните разную частоту данных. Финансовый балл опирается на датированную отчётность. Оценка отдельной новости сохраняется отдельно и доступна в карточке.</aside>
 </section>
 
-<!-- 5 · АРХИТЕКТУРА -->
 <section class="slide">
-  <div class="rail"><span class="eyebrow">Как устроено</span><span class="folio"></span></div>
-  <h2 class="title">Конвейер: от открытых реестров до списка менеджера</h2>
-  <div class="content" style="grid-template-rows:auto auto auto;align-content:start;gap:24px">
-    <div class="flow">
-      <div class="node"><div class="h4">Открытые источники</div><p>Реестр МСП, бухотчётность и налоговые долги ФНС, гранты Фонда содействия инновациям, архив ФНС за 2024&nbsp;г.</p></div>
-      <div class="node"><div class="h4">Сбор и разбор</div><p>Парсеры команды. Для MVP — разовая загрузка; в банке — ежедневно по расписанию.</p></div>
-      <div class="node"><div class="h4">Хранилище по ИНН</div><p>Компании, признаки и первичные документы с датой и источником.</p><span class="mono">companies · features ·<br>raw_documents</span></div>
-      <div class="node"><div class="h4">Ядро оценки</div><p>Индекс риска, сценарии дохода по 5 продуктам, объяснение факторов.</p><span class="mono">registry_risk.py ·<br>registry_income.py</span></div>
-      <div class="node"><div class="h4">API</div><p>JSON для систем банка: списки и карточка компании.</p><span class="mono">/api/portfolio/…<br>/api/company</span></div>
-      <div class="node"><div class="h4">Рабочее место</div><p>Топ-100 продаж и рисков, карточка, выбор продукта.</p></div>
-    </div>
-    <div class="wip-lane">
-      <span class="chip wip">В работе</span>
-      <div><div class="h4" style="font-size:19px">Новости и события</div><p class="t16 ink2" style="margin-top:4px">РБК, РИА Новости, Интерфакс → событие → ИНН → оценка −1…+1 → вес в индексе и продуктовые триггеры</p></div>
-      <div><div class="h4" style="font-size:19px">Вероятностная модель</div><p class="t16 ink2" style="margin-top:4px">Когорта 2022 года, все отрасли → логистическая регрессия → вероятность дефолта вместо экспертных весов</p></div>
-    </div>
-    <div style="display:grid;grid-template-columns:1fr 560px;gap:30px;align-items:start">
-      <div class="stack" style="gap:12px"><div class="k">Технически</div>
-        <div class="chips"><span class="tag">Python 3.9+</span><span class="tag">только стандартная библиотека</span><span class="tag">работает офлайн</span><span class="tag">запуск двойным щелчком: start.cmd</span><span class="tag">29 автотестов</span><span class="tag">проверки воспроизводятся одной командой</span></div>
-        <p class="t17 ink2" style="margin-top:6px">Никаких внешних сервисов и&nbsp;ключей: решение проще согласовать с&nbsp;безопасностью банка и&nbsp;развернуть внутри контура. На выходе — записи, пригодные для дальнейшей обработки: ИНН, оценка, вклады факторов, сумма и&nbsp;мера.</p></div>
-      <div class="stack" style="gap:8px"><div class="k">Запись на выходе API · реальный ответ, сокращён</div>
-<div class="json">{ <span class="k1">"inn"</span>: <span class="s1">"7451461159"</span>, <span class="k1">"okved"</span>: <span class="s1">"30.30"</span>,
-  <span class="k1">"risk_score"</span>: <span class="n1">24.59</span>, <span class="k1">"risk_coverage"</span>: <span class="n1">74.63</span>,
-  <span class="k1">"risk_factors"</span>: {
-    <span class="k1">"operating_balance"</span>: <span class="n1">17.236</span>,
-    <span class="k1">"tax_debt_sum"</span>: <span class="n1">4.615</span>, <span class="k1">"registry_date"</span>: <span class="n1">2.736</span> },
-  <span class="k1">"amount_rub"</span>: <span class="n1">36980967</span>,
-  <span class="k1">"recommendation"</span>: <span class="s1">"Плановый мониторинг"</span> }</div></div>
-    </div>
+  <div class="rail"><span class="eyebrow">Достоверность</span><span class="folio"></span></div>
+  <h2 class="title">Как проверяем, что событие касается компании</h2>
+  <p class="lede">Языковая модель выполняет три задачи. Список допустимых адресатов формируется по реестру между извлечением факта и проверкой охвата.</p>
+  <div class="content story">
+    <table class="proof-table"><thead><tr><th>Шаг</th><th>Какие сведения используем</th><th>Когда появится результат</th></tr></thead>
+      <tbody><tr><td>Извлечение факта</td><td>Участники, роли, стадия, дата и фрагмент публикации.</td><td>В тексте есть цитата, подтверждающая заявленное событие.</td></tr>
+        <tr><td>Определение адресата</td><td>Для компании проверяем ИНН или однозначные признаки. Для группы применяем доступные условия по региону, категории и ОКВЭД.</td><td>Подтверждён конкретный адресат или определённая по условиям группа.</td></tr>
+        <tr><td>Оценка влияния</td><td>Модель оценивает экономический эффект для адресата. Вес источника равен 1, ⅔ или ½ в зависимости от ранга.</td><td>Карточка показывает итоговую оценку и фрагмент первоисточника.</td></tr></tbody></table><p class="brief-note"><b>Что проверить на финале</b> Точные перепечатки склеиваются по содержанию. Пересказы разными словами и противоречия между изданиями требуют отдельной проверки.</p>
   </div>
-  <div class="foot">Модули: portfolio/registry.py — чтение среза и сверка; registry_risk.py — индекс; registry_income.py — сценарии дохода; explanations.py — факторы; main.py — сервер и API; web/ — интерфейс.</div>
-  <aside class="notes">Архитектура — один конвейер. Открытые источники ФНС и Фонда содействия инновациям собирают парсеры; для MVP мы загрузили данные один раз, в банке это ставится на ежедневное расписание. Всё складывается в хранилище с ключом ИНН, где у каждого числа есть первичный документ, дата и источник. Ядро считает индекс риска и сценарии дохода, API отдаёт JSON, интерфейс показывает очереди. Пунктиром — то, что сейчас в работе: новости и вероятностная модель. Важно для внедрения: только стандартная библиотека Python, работает офлайн, без внешних ключей.</aside>
+  <div class="foot">Описание потока в README. Рабочие правила в news_mvp/funnel.py, batch.py и docs/prompts/mvp.</div>
+  <aside class="notes">Покажите два похожих названия и пример отраслевого сообщения. Важен проверенный участник события. Ранг источника влияет на величину оценки и не заменяет проверку адресата.</aside>
 </section>
 
-<!-- 6 · ДАННЫЕ -->
+<section class="slide">
+  <div class="rail"><span class="eyebrow">Доказательство · новостной поток</span><span class="folio"></span></div>
+  <h2 class="title">В учебном прогоне два события нашли адресатов</h2>
+  <p class="lede">Офлайн-снимок содержит три вымышленные публикации. Ответы модели зафиксированы, поэтому результат можно повторить без сети.</p>
+  <div class="content story">
+    <table class="proof-table"><thead><tr><th>Публикация</th><th>Результат отбора</th><th>Оценка для компании</th></tr></thead>
+      <tbody><tr><td>Потеря контракта на 35&nbsp;% годовой выручки</td><td>Прямой адресат, ООО «Учебная Аэрофото», ИНН 9900000017.</td><td>−1 для одной компании</td></tr>
+        <tr><td>Налоговая отсрочка для малых предприятий Тульской области</td><td>Подходят два предприятия по региону и категории. Компания из другого региона исключена.</td><td>+0,5 для двух компаний</td></tr>
+        <tr><td>Дрон снял открытие магазина</td><td>В тексте нет хозяйственного события, относящегося к участнику реестра.</td><td>Публикация отсеяна до оценки</td></tr></tbody></table><p class="brief-note"><b>Итог прогона</b> Из трёх входов два поступили на разбор, оба обработались. Результат можно воспроизвести в демонстрационном режиме ноутбука.</p>
+  </div>
+  <div class="foot">Источники примеров и ответов — news_mvp/demo.py. Прогон notebooks/news_mvp.ipynb, режим demo, дата оценки 02.12.2026.</div>
+  <aside class="notes">Покажите исходный текст о контракте и долю выручки. Затем откройте отраслевой случай и назовите основания выбора адресатов. Этот прогон проверяет обработку и сопоставление. Для оценки качества модели понадобится размеченный свежий корпус.</aside>
+</section>
+
+<section class="slide">
+  <div class="rail"><span class="eyebrow">Доказательство · правила</span><span class="folio"></span></div>
+  <h2 class="title">Одна запись может дать несколько сигналов</h2>
+  <p class="lede">На известных ИНН работают шесть базовых правил. В отдельном тесте обработчик искал ключевые фразы в двух сообщениях.</p>
+  <div class="content story">
+    <table class="proof-table"><thead><tr><th>Тестовый текст для ИНН 9900000017</th><th>Сработавшее правило</th><th>Действие</th></tr></thead>
+      <tbody><tr><td>Компания выиграла тендер на экспорт продукции</td><td>Победа в закупке или контракт</td><td>Уточнить, нужен ли кредит на исполнение контракта или банковская гарантия.</td></tr>
+        <tr><td>Та же публикация</td><td>Внешнеэкономическая деятельность</td><td>Обсудить услуги ВЭД.</td></tr>
+        <tr><td>Суд подтвердил взыскание долга с компании</td><td>Судебное взыскание</td><td>Проверить долговую нагрузку и платёжную дисциплину.</td></tr></tbody></table><p class="brief-note"><b>До финала</b> Связываем подтверждённый выход парсера с применимым правилом и проверяем доставку уведомления. Сегодня новостная оценка и обработчик правил проверены раздельно.</p>
+  </div>
+  <div class="foot">Тестовый ввод и словарь portfolio/workspace.py, DEFAULT_TRIGGERS и process_news. Входные сообщения вымышлены.</div>
+  <aside class="notes">Отметьте различие между оценкой влияния новости и типом действия. В примере с тендером есть два основания для разговора. Тест правила получает уже известный ИНН.</aside>
+</section>
+
+<section class="slide">
+  <div class="rail"><span class="eyebrow">Демонстрационный интерфейс</span><span class="folio"></span></div>
+  <h2 class="title">Две очереди показывают разные решения менеджера</h2>
+  <p class="lede">В проекте срез условно разделён на возможных и текущих клиентов по устойчивому хешу ИНН. Данные о банковских отношениях в открытом реестре отсутствуют.</p>
+  <div class="content story">
+    <div class="screen-story"><figure class="evidence-screen"><img src="assets/demo-list.png" alt="Текущая версия рабочего места, список возможных клиентов"></figure><div class="screen-copy">
+      <h3>20&nbsp;469</h3><p>Возможные клиенты. По доступным данным менеджер видит продуктовую гипотезу и её основание.</p>
+      <h3>6&nbsp;822</h3><p>Условно текущие клиенты. Ранжирование учитывает сценарную задолженность и финансовый индекс.</p>
+    </div></div>
+  </div>
+  <div class="foot">Снимок работающего интерфейса. Срез основного реестра на 04.12.2026, portfolio/registry.py.</div>
+  <aside class="notes">Покажите поиск по ИНН и переключение двух групп. При автоматическом выборе предложение появляется при достаточных признаках потребности. Ручной режим позволяет изучить конкретный сценарий.</aside>
+</section>
+
 <section class="slide">
   <div class="rail"><span class="eyebrow">Данные</span><span class="folio"></span></div>
-  <h2 class="title">Периметр MVP: 27&nbsp;291 компания по&nbsp;9&nbsp;кодам ОКВЭД в&nbsp;90&nbsp;регионах</h2>
+  <h2 class="title">Какие компании входят в выборку из 27&nbsp;291 ИНН</h2>
   <div class="content" style="grid-template-columns:1fr 470px;grid-template-rows:1fr auto">
     <div class="card line" style="padding:16px 18px 10px">
       <table class="tbl">
@@ -480,7 +487,6 @@ body.idle .hud-bar{opacity:0}
   <aside class="notes">Данные. Отдельного кода ОКВЭД для беспилотников нет, поэтому периметр — девять смежных кодов: производство летательных аппаратов и навигационных приборов, аэросъёмка, обучение операторов, сертификация, авиаперевозки. Честно скажем: коды шире отрасли — ядро производителей это 2 % периметра, зато среди компаний с индексом уже 14 %. 89 % периметра — индивидуальные предприниматели, у них нет публичной отчётности. Источники — реестр МСП, отчётность и налоговые долги ФНС, гранты Фонда содействия инновациям и архив ФНС за 2024 год для проверки на следующем году.</aside>
 </section>
 
-<!-- 7 · ДОСТОВЕРНОСТЬ -->
 <section class="slide">
   <div class="rail"><span class="eyebrow">Достоверность</span><span class="folio"></span></div>
   <h2 class="title">Оценку получает только то, что подтверждено данными</h2>
@@ -517,10 +523,9 @@ body.idle .hud-bar{opacity:0}
   <aside class="notes">Про достоверность. Мы не угадываем. 89 % периметра — ИП без публичной отчётности, и система честно пишет «Недостаточно данных», а не подставляет среднюю по отрасли. Индекс получают 2 813 юрлиц: по годовому отчёту или по подтверждённому налоговому долгу. Пять правил на слайде; главное — мы сверили два независимых источника: доход за 2025 год совпал до рубля у 97,4 % компаний. И рядом с каждой оценкой видно покрытие — какая часть факторов подтверждена.</aside>
 </section>
 
-<!-- 8 · ФОРМУЛА -->
 <section class="slide">
   <div class="rail"><span class="eyebrow">Модель риска</span><span class="folio"></span></div>
-  <h2 class="title">Индекс риска: запас прочности, долг и&nbsp;возраст в&nbsp;единицах «месяц»</h2>
+  <h2 class="title">Как прибыль, долг и срок в реестре влияют на индекс</h2>
   <p class="lede">Индекс = 100 × сумма баллов ⁄ сумма доступных весов. Месяц доходов или расходов — общая шкала для компаний любого размера, поэтому микрофирма и завод сравниваются честно.</p>
   <div class="content formula-cards" style="grid-template-rows:1fr auto">
     <div class="fcard"><div class="row" style="justify-content:space-between"><div class="h4">Финансовый результат</div><span class="k">до 20 баллов</span></div>
@@ -541,7 +546,6 @@ body.idle .hud-bar{opacity:0}
   <aside class="notes">Формула. Индекс — это сумма баллов, делённая на сумму весов тех факторов, по которым есть данные. Ключевая идея — общая единица «месяц»: запас прибыли меряем в месяцах расходов, налоговый долг — в месяцах дохода. Поэтому микрофирма и крупное МСП сравниваются честно. Все кривые плавные — без порогов, на которых оценка прыгает. Факторы, которых нет в срезе, мы не обнуляем, а исключаем из знаменателя — иначе отсутствие данных выглядело бы как хорошая новость.</aside>
 </section>
 
-<!-- 9 · ОБЪЯСНИМОСТЬ -->
 <section class="slide">
   <div class="rail"><span class="eyebrow">Объяснимость</span><span class="folio"></span></div>
   <h2 class="title">Каждая оценка раскладывается на&nbsp;факторы с&nbsp;суммами из&nbsp;отчётности</h2>
@@ -589,40 +593,9 @@ body.idle .hud-bar{opacity:0}
   <aside class="notes">Объяснимость на живом примере. НПО «Грань», производство летательных аппаратов. Индекс 24,59 % — и он раскладывается на три вклада. Главный — финансовый результат: при выручке почти в 1,9 миллиарда прибыль всего 2,6 %, это запас на треть месяца расходов. Плюс налоговый долг почти 20 миллионов и короткая история в реестре. Справа — сценарий для риск-менеджера: условная задолженность, умноженная на индекс и на долю потерь 45 %, даёт 37 миллионов — это первое место в очереди рисков. Менеджер видит не чёрный ящик, а причины в рублях.</aside>
 </section>
 
-<!-- 10 · ПРОВЕРКА 1 -->
 <section class="slide">
-  <div class="rail"><span class="eyebrow">Проверка 1 · логика</span><span class="folio"></span></div>
-  <h2 class="title">Индекс упорядочивает компании так, как подсказывает здравый смысл: 406 тыс. пар</h2>
-  <div class="content ev1">
-    <div class="card line" style="padding:16px 20px 8px">
-      <table class="tbl" id="tbl-pairs">
-        <thead><tr><th>Компания с худшим признаком выше по риску, чем…</th><th class="r">Пар</th><th class="r">Исходная формула</th><th class="r">Наша формула</th></tr></thead>
-        <tbody>
-          <tr><td>Убыток от 10&nbsp;% дохода — против компаний без убытка и долга</td><td class="r">222&nbsp;360</td><td class="r" data-p="100">100&nbsp;%</td><td class="r" data-p="100" data-ours="1">100&nbsp;%</td></tr>
-          <tr><td>Налоговый долг от 10&nbsp;% дохода — против той же группы</td><td class="r">34&nbsp;880</td><td class="r" data-p="100">100&nbsp;%</td><td class="r" data-p="99.99" data-ours="1">99,99&nbsp;%</td></tr>
-          <tr><td>Убыток и долг одновременно — против той же группы</td><td class="r">25&nbsp;070</td><td class="r" data-p="100">100&nbsp;%</td><td class="r" data-p="100" data-ours="1">100&nbsp;%</td></tr>
-          <tr><td>Маржа 0–5&nbsp;% — против маржи от 20&nbsp;% (без долга)</td><td class="r">112&nbsp;812</td><td class="r" data-p="0">0&nbsp;%</td><td class="r" data-p="100" data-ours="1">100&nbsp;%</td></tr>
-          <tr><td>Убыток от 20&nbsp;% дохода — против убытка до 5&nbsp;%</td><td class="r">11&nbsp;256</td><td class="r" data-p="0">0&nbsp;%</td><td class="r" data-p="100" data-ours="1">100&nbsp;%</td></tr>
-          <tr><td>1–3 года в реестре — против 5 лет и более при одинаковой марже</td><td class="r">48</td><td class="r" data-p="0">0&nbsp;%</td><td class="r" data-p="100" data-ours="1">100&nbsp;%</td></tr>
-          <tr class="sub"><td colspan="4">Те же финансовые сравнения при одинаковом сроке в реестре</td></tr>
-          <tr><td>Убыток · долг · убыток и долг одновременно</td><td class="r">85&nbsp;623</td><td class="r" data-p="100">100&nbsp;%</td><td class="r" data-p="100" data-ours="1">100&nbsp;%</td></tr>
-        </tbody>
-      </table>
-    </div>
-    <div class="stack" style="gap:14px">
-      <div class="card"><div class="mid accent">1&nbsp;790</div><p class="t16 ink2" style="margin-top:8px">различных значений индекса вместо 252: можно ранжировать внутри группы</p></div>
-      <div class="card"><div class="mid">0 <span style="font-size:24px" class="muted">вместо 1&nbsp;223</span></div><p class="t16 ink2" style="margin-top:8px">компаний с индексом ровно 0&nbsp;% — прибыль больше не «обнуляет» риск</p></div>
-      <div class="card"><div class="mid">5 <span style="font-size:24px" class="muted">из 282&nbsp;310</span></div><p class="t16 ink2" style="margin-top:8px">пар с расхождением: короткая история и маржа 0–0,3&nbsp;% против долга 10–12&nbsp;% при марже 52–62&nbsp;%</p></div>
-    </div>
-  </div>
-  <div class="foot">Пары — из одного отчётного периода; засчитывается строго больший индекс у компании с худшим признаком. Исходная формула: в строках 1–3 и 6 — буквальная сумма весов экспертной таблицы критериев, в 4–5 — прежняя версия индекса. Воспроизводится: python -m tests.test_registry_benchmark.</div>
-  <aside class="notes">Первая проверка — логика. Мы взяли пары компаний из одного отчётного периода, где у одной заведомо хуже признак: убыток против прибыли, долг против его отсутствия, тонкая маржа против высокой. Всего 406 тысяч пар. Новая формула сохранила все правильные упорядочивания исходной экспертной таблицы и научилась различать то, что исходная сливала: маржу 2 % и 20 %, глубокий и неглубокий убыток, молодую и зрелую компанию. Различных значений индекса стало 1 790 вместо 252 — по такому индексу можно строить топ-100. Пять расхождений из 282 тысяч мы нашли сами и описали.</aside>
-</section>
-
-<!-- 11 · ПРОВЕРКА 2 -->
-<section class="slide">
-  <div class="rail"><span class="eyebrow">Проверка 2 · следующий год</span><span class="folio"></span></div>
-  <h2 class="title">Индекс по данным 2024 года предсказал убытки 2025-го</h2>
+  <div class="rail"><span class="eyebrow">Проверка на отчётах следующего года</span><span class="folio"></span></div>
+  <h2 class="title">Индекс и прошлогодний убыток дают близкое качество</h2>
   <p class="lede" style="font-size:19px;margin-bottom:18px">2&nbsp;470 компаний с отчётами за оба года · признаки на 31.12.2024 · исход — убыток в&nbsp;отчёте за 2025&nbsp;г. (580&nbsp;компаний, 23,5&nbsp;%) · веса зафиксированы до проверки</p>
   <div class="content ev2" style="align-items:start">
     <figure class="card line" style="padding:14px 16px 12px">
@@ -636,257 +609,132 @@ body.idle .hud-bar{opacity:0}
       </figure>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
         <div class="card" style="padding:16px 20px"><div class="mid accent" style="font-size:36px">в 2,4 раза</div><p class="t16 ink2" style="margin-top:6px">чаще убыток у 20&nbsp;% компаний с&nbsp;самым высоким индексом: 55,5&nbsp;% против 23,5&nbsp;% в&nbsp;среднем</p></div>
-        <div class="card" style="padding:16px 20px"><div class="k">Честное сравнение</div><p class="t16 ink2" style="margin-top:6px">Правило «был убыток в&nbsp;2024» даёт 0,686 — по всей группе разница в&nbsp;пределах погрешности. Индекс выигрывает там, где правило слепо: среди прибыльных — <b style="color:var(--ink)">0,542 против 0,500</b> (95&nbsp;% ДИ разницы +0,002…+0,083).</p></div>
+        <div class="card" style="padding:16px 20px"><div class="k">Сравнение с простым правилом</div><p class="t16 ink2" style="margin-top:6px">Правило «был убыток в&nbsp;2024» даёт 0,686 — по всей группе разница в&nbsp;пределах погрешности. У ранее прибыльных компаний различимость слабая. Индекс даёт <b>0,542</b> при 0,500 у простого правила.</p></div>
       </div>
-      <div class="parable"><span class="k" style="color:#93a7bf">Притча<br>эксперта</span><p><q>Сначала стреляет, потом рисует мишень вокруг стрелы</q> <span class="t15" style="color:#c8d5e6">— мы наоборот: зафиксировали веса, проверили на&nbsp;исходах и&nbsp;сравнили с&nbsp;простым правилом.</span></p></div>
+      <div class="parable"><span class="k" style="color:#93a7bf">Исход</span><p>Бухгалтерский убыток в годовом отчёте. Для оценки кредитного дефолта нужны данные о погашениях.</p></div>
     </div>
   </div>
   <div class="foot">ROC AUC — вероятность, что случайная убыточная компания получит индекс выше случайной прибыльной; 0,5 — угадывание. ДИ — парный интервал DeLong. Воспроизводится: python -m tests.test_registry_benchmark и python -m tests.registry_audit.</div>
-  <aside class="notes">Вторая проверка — на будущем. Мы взяли данные на конец 2024 года, посчитали индекс с заранее зафиксированными весами и посмотрели, кто оказался в убытке по отчёту за 2025-й. AUC 0,689 против 0,662 у исходной формулы; у пятой части компаний с самым высоким индексом убыток случился в 55 % случаев — в 2,4 раза чаще среднего. И сразу честное сравнение: простое правило «был убыток в прошлом году» даёт почти столько же, 0,686 — убытки устойчивы. Но правило ничего не говорит о прибыльных компаниях, а индекс среди них различает риск лучше случайного, и это статистически значимо. Именно здесь новости и вероятностная модель дадут основной прирост. Это ответ на притчу Алексея Николаевича про лучника: мишень нарисована до выстрела, и мы сравнили себя с самым простым соперником.</aside>
+  <aside class="notes">Оценили каждую компанию по данным на конец 2024 года и проверили бухгалтерский убыток за следующий год. У 580 из 2 470 компаний расходы превысили доходы. Индекс и правило прошлогоднего убытка дают близкие результаты. Среди ранее прибыльных ранжирование остаётся слабым.</aside>
 </section>
 
-<!-- 12 · ЭКОНОМИКА СДЕЛКИ -->
 <section class="slide">
   <div class="rail"><span class="eyebrow">Экономика сделки</span><span class="folio"></span></div>
-  <h2 class="title">Доход банка считается от&nbsp;способности компании обслуживать долг</h2>
-  <div class="content income">
-    <div class="card line" style="padding:16px 20px 8px">
-      <table class="tbl" style="font-size:16px">
-        <thead><tr><th>Продукт</th><th>Объём сделки по отчётности</th><th class="r">Доход банка</th></tr></thead>
-        <tbody>
-          <tr><td><b>Оборотный кредит</b></td><td>На платежи — половина свободного результата после резерва под налоговый долг; выдача не больше месяца расходов. Средний остаток — 13⁄24 выдачи</td><td class="r">7,5&nbsp;% маржи</td></tr>
-          <tr><td><b>Лизинг оборудования</b></td><td>Платежи первого года трёхлетнего графика в том же бюджете. Средний остаток — 61⁄72</td><td class="r">5,5&nbsp;% маржи</td></tr>
-          <tr><td><b>Депозит</b></td><td>Половина свободного результата поступает равномерно; средний остаток — четверть годового</td><td class="r">1,8&nbsp;% маржи</td></tr>
-          <tr><td><b>Банковская гарантия</b></td><td>Гарантия 5&nbsp;% по контракту размером в месячный доход</td><td class="r">2,8&nbsp;% комиссии</td></tr>
-          <tr><td><b>Эквайринг</b></td><td>Безналичные оплаты в объёме месячного дохода за год</td><td class="r">1,3&nbsp;% комиссии</td></tr>
-        </tbody>
-      </table>
-      <p class="t15 ink2" style="margin:10px 12px 8px">Ставка клиенту = маржа + фондирование 16&nbsp;% (ключевая ставка Банка России на конец 2025&nbsp;г.). Платёж ограничен способностью обслуживать долг из операционной деятельности — подход EBA GL/2020/06, п.&nbsp;5.2.5. Убыток или долг «съедают» бюджет — сценарий даёт 0.</p>
+  <h2 class="title">Как получилась годовая маржа в 1,18 млн ₽</h2>
+  <p class="lede">ООО «Новый интегратор», ИНН 5321199852. Менеджер выбрал сценарий оборотного кредита. Расчёт использует отчёты за два года и максимальный месячный платёж.</p>
+  <div class="content story">
+    <div class="screen-story">
+      <figure class="chart-panel"><h3>Расчётный кредит и доход банка</h3><svg id="ch-cascade" viewBox="0 0 600 300" role="img" aria-label="База по двум годам, месячный бюджет платежа, сумма кредита, средний остаток и маржа"></svg></figure>
+      <div class="screen-copy"><h3>7,5&nbsp;%</h3><p>Сценарная годовая маржа на среднем остатке кредита. Предполагаем равномерное погашение и полное использование расчётного предела.</p><p>Маржа возникнет при заключении сделки. Вероятность сделки и операционные расходы потребуют данных банка.</p></div>
     </div>
-    <figure class="card" style="padding:20px 22px 14px">
-      <div class="h4">ООО «Новый интегратор» · оборотный кредит</div>
-      <p class="mono t15 muted" style="margin:6px 0 4px">ИНН 5321199852 · ОКВЭД 30.30 · Москва · индекс риска 13,43&nbsp;%</p>
-      <svg id="ch-cascade" viewBox="0 0 600 300" style="width:100%;height:auto;display:block;background:#fff;border-radius:6px;margin-top:8px"></svg>
-      <figcaption class="cap">Месячные расходы 147,3 млн ₽ — ограничение выдачи не срабатывает.</figcaption>
-      <div class="k" style="margin-top:14px">Тот же клиент, пять продуктов: первым предложить лизинг</div>
-      <table class="mini" style="margin-top:6px">
-        <tr><td>Лизинг</td><td class="r">6&nbsp;153&nbsp;982 ₽</td><td style="width:28px"></td><td>Депозит</td><td class="r">612&nbsp;711 ₽</td></tr>
-        <tr><td>Оборотный кредит</td><td class="r">2&nbsp;453&nbsp;411 ₽</td><td></td><td>Гарантия</td><td class="r">222&nbsp;078 ₽</td></tr>
-        <tr><td>Эквайринг</td><td class="r">2&nbsp;062&nbsp;155 ₽</td><td></td><td></td><td></td></tr>
-      </table>
-    </figure>
   </div>
-  <div class="foot">Маржи и комиссии — учебный каталог data/products.json; ориентиры — страницы продуктов ПСБ (оборотный кредит, тарифы эквайринга). Реализация: portfolio/registry_income.py.</div>
-  <aside class="notes">Как мы считаем деньги. Не «оборот умножить на коэффициент», а способность обслуживать долг, как в руководстве EBA по выдаче кредитов. Половина свободного результата после резерва под налоговый долг идёт на платежи, вторая остаётся фирме. Пример — «Новый интегратор»: 136 миллионов результата, бюджет платежей 68, при ставке 23,5 % можно выдать 60 миллионов, средний остаток за год — 33, при марже 7,5 % банк заработает 2,45 миллиона. Если у компании убыток или долг больше результата — сценарий честно даёт ноль. Маржи — учебные, их банк подставит свои.</aside>
+  <div class="foot">Расчёт в portfolio/registry_income.py и docs/product-income.md. Учебные параметры продуктов в data/products.json.</div>
+  <aside class="notes">Поясните, почему средний остаток меньше суммы выдачи. Числа на экране совпадают с ручным сценарием карточки. Расчётный предел и реальная потребность клиента могут отличаться.</aside>
 </section>
 
-<!-- 13 · ЧТО ПОЛУЧАЕТ БАНК -->
 <section class="slide">
-  <div class="rail"><span class="eyebrow">Что получает банк</span><span class="folio"></span></div>
-  <h2 class="title">Очередь продаж и&nbsp;очередь рисков&nbsp;— с&nbsp;суммами на&nbsp;12&nbsp;месяцев вперёд</h2>
-  <div class="content money">
-    <figure class="card line" style="padding:20px 24px 14px">
-      <div class="h4">Сценарный доход банка с топ-100 компаний, по продуктам</div>
-      <p class="t15 muted" style="margin:4px 0 8px">Сумма за первые 12 месяцев при заключении сделок, млн ₽</p>
-      <svg id="ch-products" viewBox="0 0 620 270" style="width:100%;height:auto;display:block"></svg>
-      <figcaption class="cap">Для каждого продукта — свой топ-100 из 2&nbsp;011 возможных клиентов с&nbsp;отчётностью (из&nbsp;20&nbsp;469).</figcaption>
-      <div class="k" style="margin-top:16px">Первые в очереди продаж · оборотный кредит</div>
-      <table class="mini" style="margin-top:6px">
-        <tr><td>1. ООО «Симбирсктехнолидер» <span class="mono t15 muted">7327097392 · 30.30</span></td><td class="r">4&nbsp;192&nbsp;947 ₽</td></tr>
-        <tr><td>2. ООО «Ойлгис» <span class="mono t15 muted">0278106553 · 26.51.1</span></td><td class="r">2&nbsp;764&nbsp;426 ₽</td></tr>
-        <tr><td>3. ООО «Новый интегратор» <span class="mono t15 muted">5321199852 · 30.30</span></td><td class="r">2&nbsp;453&nbsp;411 ₽</td></tr>
-      </table>
-    </figure>
-    <div class="stack" style="gap:16px">
-      <div class="card"><div class="big accent">234,7&nbsp;млн&nbsp;₽</div><p class="t18 ink2" style="margin-top:10px">сценарный убыток в топ-100 условно текущих клиентов — с этих компаний риск-менеджеру стоит начинать</p></div>
-      <div class="card"><div class="big">0,3&nbsp;с</div><p class="t18 ink2" style="margin-top:10px">на запрос: чтение среза 27&nbsp;291 ИНН, расчёт индекса и&nbsp;сценариев, ранжирование очереди — на&nbsp;ноутбуке в&nbsp;один поток</p></div>
-      <div class="card"><div class="big">100&nbsp;%</div><p class="t18 ink2" style="margin-top:10px">сумм раскрываются до формулы и первичного отчёта — менеджер может проверить расчёт</p></div>
-    </div>
+  <div class="rail"><span class="eyebrow">Продуктовые гипотезы</span><span class="folio"></span></div>
+  <h2 class="title">У 466 возможных клиентов есть одно основание для продукта</h2>
+  <p class="lede">На срезе 04.12.2026 автоматический подбор проверил 20&nbsp;469 возможных клиентов. Два года отчётности помогают отличить потребность в оборотных средствах от устойчивого свободного остатка.</p>
+  <div class="content story">
+    <table class="proof-table"><thead><tr><th>Результат подбора</th><th>Компаний</th><th>Что уточнит менеджер</th></tr></thead>
+      <tbody><tr><td>Гипотеза оборотного кредита</td><td>378</td><td>Цель, сезонность расходов и реальная потребность в оборотных средствах.</td></tr>
+        <tr><td>Гипотеза депозита</td><td>88</td><td>Свободный остаток на счёте и срок размещения.</td></tr>
+        <tr><td>Подходят обе гипотезы</td><td>69</td><td>Структуру денежных потоков по выписке.</td></tr>
+        <tr><td>Недостаточно оснований для выбора</td><td>19&nbsp;934</td><td>Потребность клиента или фактический объём операции.</td></tr></tbody></table><p class="brief-note"><b>Остальные продукты</b> Гарантии нужен факт закупки, эквайрингу нужен канал платежей, лизингу нужны сведения об активе. Для расчёта комиссии используем объём конкретной операции.</p>
   </div>
-  <div class="foot">Сценарные оценки: маржи учебные; принадлежность к клиентам банка смоделирована (¼ ИНН по хешу). Время — замер read_registry_portfolio на срезе 04.12.2026: 0,25–0,38 с на запрос.</div>
-  <aside class="notes">Что получает банк. Две очереди с деньгами: для продаж — сценарный доход с топ-100 по каждому продукту. Больше всего — лизинг оборудования, почти 188 миллионов за первый год, дальше оборотный кредит. Для рисков — 235 миллионов сценарного убытка в первой сотне условно текущих клиентов: с них стоит начинать проверку. И каждая очередь по всем 27 тысячам ИНН пересчитывается за треть секунды на ноутбуке, то есть масштаб — не проблема. Цифры сценарные, но каждая раскрывается до формулы.</aside>
+  <div class="foot">docs/product-income.md, раздел «Проверка на данных проекта». Реализация в portfolio/product_advice.py.</div>
+  <aside class="notes">Не складывайте сценарии разных продуктов как выручку банка. Автоматический подбор проверяет основание к разговору. Ручной сценарий оценивает доход при заданных условиях.</aside>
 </section>
 
-<!-- 14 · ДЕМО -->
 <section class="slide">
-  <div class="rail"><span class="eyebrow">Демонстрация</span><span class="folio"></span></div>
-  <h2 class="title">Сценарий показа: от запуска до расчёта за три минуты</h2>
-  <div class="content demo">
-    <ol class="steps" style="padding:0">
-      <li><p><b>Запуск.</b> Двойной щелчок по start.cmd — локальный сервер, браузер открывается сам, данные лежат в проекте.</p></li>
-      <li><p><b>Возможные клиенты.</b> Выбираем продукт — топ-100 пересчитывается по доходу банка.</p></li>
-      <li><p><b>Карточка «Нового интегратора».</b> Индекс 13,43&nbsp;%, факторы и пошаговый расчёт 2&nbsp;453&nbsp;411 ₽.</p></li>
-      <li><p><b>Текущие клиенты.</b> НПО «Грань» — сценарный убыток 36&nbsp;980&nbsp;967 ₽ и мера.</p></li>
-      <li><p><b>API.</b> Тот же расчёт в JSON: <span class="mono t15">/api/company?inn=5321199852…</span></p></li>
-    </ol>
-    <div class="shots-pair">
-      <figure class="shot" style="position:absolute;left:0;top:0;width:640px"><div class="bar"><i></i><i></i><i></i><span>Текущие клиенты · прогноз убытка</span></div>
-        <div class="view" style="height:420px"><img src="assets/current.png" alt="Список текущих клиентов по сценарному убытку"></div></figure>
-      <figure class="shot" style="position:absolute;right:0;top:150px;width:600px"><div class="bar"><i></i><i></i><i></i><span>Карточка · Новый интегратор</span></div>
-        <div class="view" style="height:440px"><img src="assets/card_integrator.png" alt="Карточка компании: индекс риска и расчёт дохода банка"></div></figure>
-    </div>
+  <div class="rail"><span class="eyebrow">Сценарий показа</span><span class="folio"></span></div>
+  <h2 class="title">Что открыть на демонстрации</h2>
+  <p class="lede">Реестровый пример и воспроизводимый учебный прогон можно показать с сохранёнными данными. Для прогона свежих публикаций нужны доступ к изданию и рабочая модель.</p>
+  <div class="content story">
+    <div class="screen-story screen-guide"><figure class="evidence-screen"><img src="assets/demo-card.png" alt="Карточка из main с раскрытым расчётом и компактным ответом Да или Нет"></figure><ol class="steps">
+      <li><p><b>Открыть портфель.</b> В группе возможных клиентов найти ИНН 5321199852 и выбрать оборотный кредит.</p></li>
+      <li><p><b>Раскрыть расчёт.</b> Сверить средний остаток и маржу. При желании отметить пользу совета одним ответом «Да» или «Нет».</p></li>
+      <li><p><b>Показать события.</b> В ноутбуке открыть учебный пример. В админке новостей показать запуск, статистику и последнюю доступную оценку.</p></li>
+      <li><p><b>На финале.</b> Пропустить свежую публикацию и подтвердить получение одного уведомления при повторной обработке.</p></li>
+    </ol></div>
   </div>
-  <div class="foot">Резервный вариант без сети и без запуска: эти экраны и JSON-ответы воспроизводятся из репозитория; тесты — python -m unittest discover -s tests -v (29 тестов).</div>
-  <aside class="notes">Демо займёт три минуты. Запускаем start.cmd — это обычный Python без зависимостей. Открываем возможных клиентов, переключаем продукт — список пересчитывается. Открываем карточку «Нового интегратора» и показываем расчёт до рубля. Переходим в текущих клиентов — «Грань» с убытком и мерой. И показываем, что всё это доступно через API в JSON для систем банка. Если что-то пойдёт не так с техникой — экраны на этом слайде.</aside>
+  <div class="foot">Запуск приложения через start.cmd или python main.py. Ноутбук для учебного примера — notebooks/news_mvp.ipynb.</div>
+  <aside class="notes">Откройте вкладки заранее. Не привязывайте учебную новость к реальной компании на экране. Если у конкретной карточки нет подтверждённых публикаций, покажите этот статус.</aside>
 </section>
 
-<!-- 15 · ГОТОВНОСТЬ -->
 <section class="slide">
-  <div class="rail"><span class="eyebrow">Готовность</span><span class="folio"></span></div>
-  <h2 class="title">Где мы по критериям кейса: работает, в работе, в плане</h2>
-  <div class="content">
-    <table class="tbl crit">
-      <thead><tr><th>Критерий кейса</th><th>Работает сейчас</th><th>В работе</th><th>В плане</th></tr></thead>
-      <tbody>
-        <tr><td>1. Сбор и извлечение</td><td>Парсеры пяти открытых источников; 27&nbsp;291 ИНН загружены и разобраны в документы с датой и источником</td><td>Сбор новостей и извлечение событий</td><td>Ежедневный инкрементальный сбор по расписанию</td></tr>
-        <tr><td>2. Достоверность, ИНН, обогащение</td><td>ИНН-ключ; сверка двух источников — 97,4&nbsp;%; только датированные отчёты; покрытие факторов</td><td>Привязка новостей к ИНН с отказом при неоднозначности</td><td>ЕИС закупки, арбитраж, ФССП, вакансии</td></tr>
-        <tr><td>3. Триггеры и риск-сигналы</td><td>Индекс риска с мерой; сценарии дохода по 5 продуктам; объяснение каждого числа</td><td>Событие → несколько продуктовых триггеров и риск-сигналов</td><td>ВЭД, расчётный счёт для новой компании холдинга</td></tr>
-        <tr><td>4. Работоспособность и автономность</td><td>Офлайн, запуск в один щелчок; 29 автотестов; проверки воспроизводятся одной командой</td><td>Вероятностная модель на когорте 2022 года</td><td>Уведомления о новых событиях: webhook, бот, почта</td></tr>
-        <tr><td>5. Удобство и внедрение</td><td>JSON API; README; методика с формулами; каталог продуктов в JSON меняется без кода</td><td>Описание ограничений и подхода к масштабу</td><td>Интеграция с CRM, развёртывание в контуре банка</td></tr>
-      </tbody>
-    </table>
+  <div class="rail"><span class="eyebrow">Готовность к защите</span><span class="folio"></span></div>
+  <h2 class="title">Чем подтвердим пять критериев ПСБ</h2>
+  <p class="lede">В постановке каждый критерий даёт до пяти баллов. В таблице указаны результаты на втором чек-поинте и конкретные проверки до финала.</p>
+  <div class="content story">
+    <table class="proof-table"><thead><tr><th>Критерий</th><th>Что можем показать сейчас</th><th>Что проверим перед защитой</th></tr></thead>
+      <tbody><tr><td>Сбор и извлечение</td><td>Каталог из 10 разделов, очередь статей, разбор фактов и цитат.</td><td>Свежий документ от источника до результата с рабочей моделью.</td></tr>
+        <tr><td>Достоверность и ИНН</td><td>Проверка адресата по реестру, групповые условия, ссылки и цитаты.</td><td>Спорные роли, одноимённые компании и противоречивые сообщения на контрольном наборе.</td></tr>
+        <tr><td>Продажи и риски</td><td>Правила для обоих направлений. На учебном тексте срабатывают два обоснованных триггера.</td><td>Автоматически применить правило к факту после разбора публикации.</td></tr>
+        <tr><td>Автономность</td><td>Фоновое задание и расписание, выдача оценок через API.</td><td>Тестовая доставка, обработка повтора и восстановление после сбоя.</td></tr>
+        <tr><td>Удобство и внедрение</td><td>Локальный запуск, две очереди, карточка, описание расчётов и тесты.</td><td>Повторить демонстрацию с чистого запуска и согласовать формат записи.</td></tr></tbody></table>
   </div>
-  <div class="foot">Критерии — раздел 5 кейса ПСБ (0–5 баллов каждый, всего 25). Подробные ограничения — в приложении.</div>
-  <aside class="notes">Мы сами сопоставили себя с пятью критериями кейса, чтобы было видно, что работает уже сейчас, а что в работе. Сильная сторона — данные, достоверность и воспроизводимость: сверка источников, автотесты, проверки на будущем. Что в работе — новости и события, из которых пойдут триггеры и уведомления. Мы сознательно сначала сделали надёжное ядро оценки, на которое события будут опираться.</aside>
+  <div class="foot">ПСБ.pdf, раздел 5. Оценку выставляют эксперты.</div>
+  <aside class="notes">Для каждого критерия назовите один наблюдаемый результат. Поток оценок уже есть в прототипе. Полный путь от публикации до внешнего уведомления ещё предстоит продемонстрировать.</aside>
 </section>
 
-<!-- 16 · В РАБОТЕ -->
 <section class="slide">
-  <div class="rail"><span class="eyebrow">В работе</span><span class="folio"></span></div>
-  <h2 class="title">Добавляем новости в&nbsp;формулу и&nbsp;переходим от&nbsp;индекса к&nbsp;вероятности дефолта</h2>
-  <div class="content next">
-    <div class="card" style="display:flex;flex-direction:column;gap:12px">
-      <div class="row" style="justify-content:space-between"><div class="h3">Новости → события → вес в индексе</div><span class="chip wip">в работе</span></div>
-      <div class="vsteps">
-        <div>Источники: РБК, РИА Новости, Интерфакс, Финам, сайты ведомств</div>
-        <div>Событие: участник, роль, стадия (план, факт, отмена), дата, сумма</div>
-        <div>Привязка к ИНН: явный ИНН или название + регион + ОКВЭД; неоднозначно — не выдаём</div>
-        <div>Перепечатки одного сообщения — одно событие, а не пять</div>
-        <div>Оценка −1…+1 по 20 темам → вклад в индекс и продуктовые триггеры</div>
-      </div>
-      <div class="row" style="gap:16px;align-items:flex-start;margin-top:auto">
-        <figure class="shot" style="width:320px;flex:none"><div class="view" style="height:180px"><img src="assets/demo_card.png" alt="Учебная карточка: подбор продукта по новостям" style="width:600px;max-width:none;margin:-104px 0 0 -300px"></div></figure>
-        <p class="t16 ink2">Механизм весов уже в коде: в учебном портфеле 20 компаний × 20 тем = 400 оценок новостей, продукт подбирается по соответствию новостям. Остаётся подключить реальный поток.</p>
-      </div>
-    </div>
-    <div class="card" style="display:flex;flex-direction:column;gap:10px">
-      <div class="row" style="justify-content:space-between"><div class="h3">Вероятностная модель на когорте 2022</div><span class="chip wip">в работе</span></div>
-      <ul class="check">
-        <li><span><b>Когорты</b> — снимки реестра МСП на начало 2022 и 2023 гг. по всем отраслям, включая компании, закрывшиеся позже</span></li>
-        <li><span><b>Признаки</b> — только сведения, опубликованные к дате среза, и отдельные признаки пропусков</span></li>
-        <li><span><b>Исход за 12 месяцев</b> — первое решение суда о банкротстве; прочие закрытия — отдельные, конкурирующие события</span></li>
-        <li><span><b>Модели</b> — средняя частота → калибровка готового индекса → регуляризованная логистическая регрессия; ЮЛ и ИП отдельно</span></li>
-        <li><span><b>Проверка</b> — обучение на 2022, проверка на 2023 и позже: ROC AUC, PR AUC, доля событий в топ-100, Brier</span></li>
-        <li><span><b>Поправка</b> — мораторий на банкротство 01.04–01.10.2022 (Пост. № 497) занижает число дел</span></li>
-      </ul>
-      <div class="card line" style="padding:12px 16px"><div class="k">Первый шаг уже сделан</div><p class="t16 ink2" style="margin-top:4px">Логистическая калибровка индекса на 2024→2025, пятикратная проверка по хешу ИНН: ошибка Brier <b style="color:var(--ink)">0,155</b> против 0,176 у «индекс / 100» и 0,180 у средней частоты.</p></div>
-      <p class="message" style="font-size:20px;margin-top:auto">Итог: индекс → <b>вероятность дефолта (PD)</b>, ожидаемые потери = PD × LGD × EAD.</p>
-    </div>
+  <div class="rail"><span class="eyebrow">Контракт передачи · план</span><span class="folio"></span></div>
+  <h2 class="title">Какую запись должен получить банк</h2>
+  <p class="lede">Пример целевой записи для тестового получателя. На втором чек-поинте можно проверить её состав по раздельным результатам разбора и триггеров.</p>
+  <div class="content story">
+    <div class="contract-layout"><div class="record">
+      <dl><dt>ИНН</dt><dd>9900000017 <small>учебная компания</small></dd>
+      <dt>Событие</dt><dd>Компания выиграла тендер на экспорт продукции</dd>
+      <dt>Триггеры</dt><dd>Победа в закупке, внешнеэкономическая деятельность</dd>
+      <dt>Подтверждение</dt><dd>Цитата, URL документа, дата публикации и роль участника</dd></dl>
+    </div><div class="screen-copy"><h3>Проверка доставки</h3><p>Тестовый приёмник фиксирует идентификатор записи. Повтор того же документа должен дать одно бизнес-уведомление.</p><p>После подключения к банку получатель сможет сверять ИНН со своей клиентской базой.</p></div></div>
   </div>
-  <div class="foot">Учебный портфель: «Данные → Учебный портфель» в интерфейсе, seed_demo.py. Мораторий: Постановление Правительства РФ от 28.03.2022 № 497.</div>
-  <aside class="notes">Что делаем сейчас. Первое — новости: собираем, извлекаем событие с участником и стадией, привязываем к ИНН, а при неоднозначности сигнал не выдаём; перепечатки склеиваем. Оценка новости от минус одного до плюс одного входит в индекс с весом и включает продуктовые триггеры — механизм весов уже работает на учебном портфеле. Второе — вероятностная модель: берём реестр 2022 года по всем отраслям, размечаем банкротства и закрытия за следующий год и обучаем логистическую регрессию на тех же факторах. Так экспертные веса заменятся откалиброванной вероятностью дефолта, и ожидаемые потери станут стандартной банковской формулой PD × LGD × EAD.</aside>
+  <div class="foot">Требования ПСБ, раздел 4. План разработки, разделы «Граница интеграции» и «Что видно на демонстрационном экране».</div>
+  <aside class="notes">На защите замените учебную запись принятым сообщением. Покажите время приёма и повторный прогон. Формат внешней доставки остаётся задачей финала.</aside>
 </section>
 
-<!-- 17 · ДОРОЖНАЯ КАРТА -->
 <section class="slide">
   <div class="rail"><span class="eyebrow">Дорожная карта</span><span class="folio"></span></div>
-  <h2 class="title">От MVP на&nbsp;одной отрасли —&nbsp;к&nbsp;пилоту в&nbsp;ПСБ на&nbsp;всём реестре МСП</h2>
-  <div class="content" style="align-content:space-between">
+  <h2 class="title">Что успеваем до финала и что оставляем для пилота</h2>
+  <p class="lede">Рабочий план отсчитывается от второго чек-поинта. Переход к следующему этапу проверяем по результату.</p>
+  <div class="content story">
     <div class="road">
-      <div class="stage now"><span class="k accent">Декабрь 2026 · сделано</span><div class="h3">MVP</div>
-        <ul><li>Периметр БАС: 27&nbsp;291 ИНН, 5 открытых источников</li><li>Индекс риска и сценарии дохода по 5 продуктам</li><li>Рабочее место менеджера и JSON API</li><li>Проверка на исходах 2025 года</li></ul>
-        <div class="gate"><b>Результат</b>Проверки на 406 тыс. парах и на исходах 2025 года; 29 автотестов</div></div>
-      <div class="stage"><span class="k">I квартал 2027</span><div class="h3">События и PD</div>
-        <ul><li>Новости → события → триггеры по продуктам</li><li>Уведомления: webhook, бот, почта</li><li>Логистическая регрессия на когорте 2022 → PD</li><li>Сужение периметра до ядра БАС</li></ul>
-        <div class="gate"><b>Критерий перехода</b>Новый документ доходит до уведомления без участия команды; повтор не дублирует сигнал</div></div>
-      <div class="stage"><span class="k">II квартал 2027</span><div class="h3">Масштаб</div>
-        <ul><li>Весь реестр МСП — около 6,6 млн субъектов</li><li>Ежедневный инкрементальный сбор</li><li>ЕИС закупки, арбитраж, ФССП, вакансии</li><li>PostgreSQL, планировщик, Docker</li></ul>
-        <div class="gate"><b>Критерий перехода</b>Ежедневный цикл по всему реестру укладывается в ночное окно</div></div>
-      <div class="stage"><span class="k">II полугодие 2027</span><div class="h3">Пилот в ПСБ</div>
-        <ul><li>Интеграция с CRM и клиентской базой банка</li><li>A/B-тест с менеджерами: конверсия офферов</li><li>Калибровка на фактических дефолтах банка</li><li>Мониторинг качества и дрейфа модели</li></ul>
-        <div class="gate"><b>Критерий успеха</b>Рост конверсии и раннее выявление проблемных клиентов против контрольной группы</div></div>
-    </div>
-    <div class="ask">
-      <span class="k">Что нужно<br>от ПСБ<br>для пилота</span>
-      <p><b>Сопоставление по ИНН</b>Сверка потока с клиентской базой — на стороне банка, без передачи нам персональных данных</p>
-      <p><b>Исходы для калибровки</b>Обезличенная история дефолтов и просрочек по МСП для перехода к PD</p>
-      <p><b>Тестовый контур</b>Среда для API и webhook, куда приходят уведомления</p>
-      <p><b>Продуктовый эксперт</b>Согласование правил триггеров и реальных маржей по продуктам</p>
-    </div>
+      <div class="stage now"><div class="k">Первые 2 часа</div><h3 class="h3">Контрольные входы</h3><p class="t20 ink2">Дима и Женя сохраняют оригиналы для продажи и риска, верные ИНН и ожидаемые правила.</p></div>
+      <div class="stage"><div class="k">Следующие 2 часа</div><h3 class="h3">Свежая новость</h3><p class="t20 ink2">Егор и Женя сверяют извлечённую цитату, адресата, масштаб события и триггер с ручным разбором.</p></div>
+      <div class="stage"><div class="k">До репетиции</div><h3 class="h3">Уведомление</h3><p class="t20 ink2">Данил и Егор проверяют приём, повтор документа и обработку сбоя на тестовом получателе.</p></div>
+      <div class="stage"><div class="k">Перед выступлением</div><h3 class="h3">Чистый запуск</h3><p class="t20 ink2">Команда повторяет демонстрацию, обновляет снимки и готовит резервный офлайн-прогон.</p></div>
+    </div><p class="brief-note"><b>При нехватке времени</b> Оставляем по одному примеру продажи и риска, отрицательный случай и проверку доставки. Дополнительные СМИ, вакансии и новые графики переносим. Расширение на весь реестр и банковская калибровка относятся к пилоту.</p>
   </div>
-  <div class="foot">Сроки — план команды; этапы 3–4 предполагают доступ к инфраструктуре и данным банка. Число субъектов МСП — по данным ФНС на 10.07.2026.</div>
-  <aside class="notes">Дорожная карта в четыре шага. Сделано — MVP на отрасли БАС с проверкой на следующем году. В первом квартале — события, уведомления и вероятностная модель на когорте 2022 года. Во втором — масштаб на весь реестр, около 6,6 миллиона субъектов, ежедневный сбор и новые источники: закупки, арбитраж, ФССП, вакансии. Во втором полугодии — пилот в ПСБ: интеграция с CRM, A/B-тест с менеджерами и калибровка на реальных дефолтах банка. У каждого этапа есть проверяемый критерий перехода.</aside>
+  <div class="foot">План команды на второй чек-поинт. Порядок этапов уточняется после разбора с экспертами.</div>
+  <aside class="notes">Если сеть недоступна, покажите сохранённую публикацию и обозначьте режим воспроизведения. Финальным доказательством автоматического сбора остаётся прогон на новом входе.</aside>
 </section>
 
-<!-- 18 · ПЛАНЫ РАЗВИТИЯ -->
 <section class="slide">
-  <div class="rail"><span class="eyebrow">Развитие</span><span class="folio"></span></div>
-  <h2 class="title">Планы развития: данные, модель, продукт, внедрение</h2>
-  <div class="content dirs" style="align-content:space-between;gap:30px">
-    <div class="dir"><div class="h3">Данные</div><ul>
-      <li>Весь реестр МСП вместо одной отрасли</li>
-      <li>Ежедневные обновления вместо разовой загрузки</li>
-      <li>ЕИС закупки, арбитражные дела, ФССП, вакансии, СМИ</li>
-      <li>ИП (89&nbsp;% периметра) — оценка без бухотчётности: долги, закупки, события</li></ul></div>
-    <div class="dir"><div class="h3">Модель</div><ul>
-      <li>Вероятность дефолта вместо экспертного индекса</li>
-      <li>Новости и события как факторы с весами</li>
-      <li>Отраслевые поправки по ОКВЭД</li>
-      <li>Регулярная перекалибровка и контроль дрейфа</li></ul></div>
-    <div class="dir"><div class="h3">Продукт</div><ul>
-      <li>Поток событий и уведомления о новых сигналах</li>
-      <li>Триггеры для всех продуктов кейса: кредиты, депозиты, ВЭД, расчётный счёт новой компании холдинга, эквайринг</li>
-      <li>Приоритет с учётом и дохода, и риска одновременно</li></ul></div>
-    <div class="dir"><div class="h3">Внедрение</div><ul>
-      <li>API и webhook для CRM банка</li>
-      <li>Развёртывание в контуре банка без внешних зависимостей</li>
-      <li>Документация модели для валидации риск-подразделением</li>
-      <li>Сопоставление с клиентской базой — на стороне банка</li></ul></div>
-    <div class="card" style="grid-column:1/-1;display:grid;grid-template-columns:auto 1fr 1fr 1fr;gap:30px;align-items:center;padding:22px 28px">
-      <span class="k">Масштаб<br>в цифрах</span>
-      <div><div class="mid" style="font-size:38px">×240</div><p class="t16 ink2" style="margin-top:6px">данных при переходе с&nbsp;27&nbsp;291 ИНН периметра на&nbsp;≈&nbsp;6,6&nbsp;млн субъектов реестра МСП</p></div>
-      <div><div class="mid" style="font-size:38px">0,6&nbsp;с → ~2,5&nbsp;мин</div><p class="t16 ink2" style="margin-top:6px">оценка пересчёта обеих очередей по&nbsp;всему реестру в&nbsp;один поток: расчёт построчный, время растёт линейно, параллелится по&nbsp;регионам</p></div>
-      <div><div class="mid" style="font-size:38px">0</div><p class="t16 ink2" style="margin-top:6px">внешних зависимостей и&nbsp;платных API — ядро переносится в&nbsp;контур банка как есть</p></div>
-    </div>
+  <div class="rail"><span class="eyebrow">Ресурсы и ответственность</span><span class="folio"></span></div>
+  <h2 class="title">Четыре участника отвечают за разные части одного показа</h2>
+  <p class="lede">Для прогона нужны срез МСП и отчётность ФНС, оригиналы публикаций, ноутбук с Python и SQLite, доступ к языковой модели и тестовый приёмник.</p>
+  <div class="content story">
+    <table class="proof-table"><thead><tr><th>Участник</th><th>Зона ответственности</th><th>Что предъявит к финалу</th></tr></thead>
+      <tbody><tr><td>Данил</td><td>Тимлид и архитектор</td><td>Сквозной запуск, расчёт на карточке и полученное уведомление.</td></tr>
+        <tr><td>Дима</td><td>Аналитик данных</td><td>Паспорт источника, датированный документ и корректные сведения реестра.</td></tr>
+        <tr><td>Женя</td><td>Аналитик сигналов</td><td>Правила продажи и риска, ручную разметку, причины отбора и отклонения.</td></tr>
+        <tr><td>Егор</td><td>LLM-инженер</td><td>Извлечение, проверку адресата и обоснованную оценку на свежей публикации.</td></tr></tbody></table>
   </div>
-  <div class="foot">Направления развития — предложение команды; детали этапов уточняются.</div>
-  <aside class="notes">Планы развития по четырём направлениям. Данные — весь реестр, ежедневно и с новыми источниками; отдельная задача — ИП, это 89 % периметра, их нужно оценивать без бухотчётности. Модель — вероятность дефолта, новости как факторы и отраслевые поправки. Продукт — поток событий, уведомления и триггеры для всех продуктов из кейса. Внедрение — API для CRM и развёртывание в контуре банка: у нас нет внешних зависимостей, это упрощает согласование с безопасностью.</aside>
+  <div class="foot">Распределение ролей команды и план второго чек-поинта.</div>
+  <aside class="notes">Для репетиции полезен второй участник за клавиатурой. Его задача — повторить запуск по инструкции и проверить, что вывод можно объяснить по исходным сведениям.</aside>
 </section>
 
-<!-- 19 · КОМАНДА -->
-<section class="slide">
-  <div class="rail"><span class="eyebrow">Команда</span><span class="folio"></span></div>
-  <h2 class="title">Команда «Название команды»</h2>
-  <div class="content team">
-    <div class="member"><div class="avatar">?</div><div class="h3 fill">Имя Фамилия</div><div class="k">Роль</div><p class="t16 fill">Что сделал в проекте</p></div>
-    <div class="member"><div class="avatar">?</div><div class="h3 fill">Имя Фамилия</div><div class="k">Роль</div><p class="t16 fill">Что сделал в проекте</p></div>
-    <div class="member"><div class="avatar">?</div><div class="h3 fill">Имя Фамилия</div><div class="k">Роль</div><p class="t16 fill">Что сделал в проекте</p></div>
-    <div class="member"><div class="avatar">?</div><div class="h3 fill">Имя Фамилия</div><div class="k">Роль</div><p class="t16 fill">Что сделал в проекте</p></div>
-  </div>
-  <div class="foot">Заполнить: имена, роли и вклад участников.</div>
-  <aside class="notes">Команда: [кто за что отвечал].</aside>
-</section>
-
-<!-- 20 · ФИНАЛ -->
 <section class="slide dark closing">
-  <div class="rail"><span class="eyebrow">Итог</span><span class="folio"></span></div>
-  <div class="closing-grid">
-    <div>
-      <h2>Банк видит, кому предложить продукт и&nbsp;у&nbsp;кого растёт риск&nbsp;— <em>и&nbsp;знает почему</em></h2>
-      <p class="cover-sub" style="margin-top:28px;max-width:900px">Работающий MVP на&nbsp;открытых данных: проверенный на&nbsp;исходах следующего года индекс риска, сценарии дохода по&nbsp;пяти продуктам и&nbsp;прозрачный расчёт каждой суммы. Следующий шаг&nbsp;— события, уведомления и&nbsp;весь реестр МСП.</p>
-    </div>
-    <svg id="radar2" viewBox="-80 -30 800 700" role="img" aria-label="Компании периметра на радаре риска"></svg>
+  <div class="rail"><span class="eyebrow">Финальная защита · черновик</span><span class="folio"></span></div>
+  <div class="closing-grid"><div><h2>По какому событию менеджер готов <em>начать разговор с клиентом?</em></h2>
+    <p class="cover-sub" style="margin-top:28px">Уже можно проверить адресата, увидеть цитату и разобрать финансовый расчёт. Следующая проверка свяжет новый документ, триггер и полученное уведомление.</p></div>
+    <div class="end-proof"><b>Для обсуждения</b><p>Какие доказательства достаточны для рекомендации? Когда сигнал нужно отложить до уточнения?</p><a href="#22">Методика и проверки&nbsp;↗</a></div>
   </div>
-  <div class="cover-stats">
-    <div><div class="mid">27&nbsp;291</div><p>ИНН в периметре БАС</p></div>
-    <div><div class="mid">2&nbsp;813</div><p>компаний с индексом и объяснением каждого фактора</p></div>
-    <div><div class="mid">97,4&nbsp;%</div><p>совпадение доходов в двух источниках ФНС</p></div>
-    <div><div class="mid">Спасибо!</div><p>Готовы ответить на вопросы и показать демо</p></div>
-  </div>
-  <aside class="notes">Итог: банк видит, кому предложить продукт и у кого растёт риск, и знает почему. У нас работающий MVP на открытых данных, индекс проверен на исходах следующего года, каждая сумма раскрывается до формулы. Следующий шаг — события, уведомления и весь реестр. Спасибо, готовы ответить на вопросы.</aside>
+  <aside class="notes">Вернитесь к событию с первого содержательного слайда. Попросите экспертов уточнить критерий достаточности источника и предпочитаемый формат передачи сигнала. Дальше следуют материалы для вопросов.</aside>
 </section>
 
-<!-- ПРИЛОЖЕНИЕ A1 · ФОРМУЛА -->
 <section class="slide appx">
   <div class="rail"><span class="eyebrow">Приложение · формула индекса</span><span class="folio"></span></div>
   <h2 class="title">Индекс риска: полная спецификация</h2>
@@ -912,7 +760,35 @@ body.idle .hud-bar{opacity:0}
   <aside class="notes">Резервный слайд с полной формулой — на случай вопросов о краевых случаях: нулевой доход, отрицательные расходы, долг без суммы, покрытие и чувствительность к выбору шкалы.</aside>
 </section>
 
-<!-- ПРИЛОЖЕНИЕ A2 · ПРОВЕРКИ -->
+<section class="slide appx">
+  <div class="rail"><span class="eyebrow">Приложение · проверка ранжирования</span><span class="folio"></span></div>
+  <h2 class="title">Как индекс упорядочивает пары компаний</h2>
+  <div class="content ev1">
+    <div class="card line" style="padding:16px 20px 8px">
+      <table class="tbl" id="tbl-pairs">
+        <thead><tr><th>Компания с худшим признаком выше по риску, чем…</th><th class="r">Пар</th><th class="r">Исходная формула</th><th class="r">Наша формула</th></tr></thead>
+        <tbody>
+          <tr><td>Убыток от 10&nbsp;% дохода — против компаний без убытка и долга</td><td class="r">222&nbsp;360</td><td class="r" data-p="100">100&nbsp;%</td><td class="r" data-p="100" data-ours="1">100&nbsp;%</td></tr>
+          <tr><td>Налоговый долг от 10&nbsp;% дохода — против той же группы</td><td class="r">34&nbsp;880</td><td class="r" data-p="100">100&nbsp;%</td><td class="r" data-p="99.99" data-ours="1">99,99&nbsp;%</td></tr>
+          <tr><td>Убыток и долг одновременно — против той же группы</td><td class="r">25&nbsp;070</td><td class="r" data-p="100">100&nbsp;%</td><td class="r" data-p="100" data-ours="1">100&nbsp;%</td></tr>
+          <tr><td>Маржа 0–5&nbsp;% — против маржи от 20&nbsp;% (без долга)</td><td class="r">112&nbsp;812</td><td class="r" data-p="0">0&nbsp;%</td><td class="r" data-p="100" data-ours="1">100&nbsp;%</td></tr>
+          <tr><td>Убыток от 20&nbsp;% дохода — против убытка до 5&nbsp;%</td><td class="r">11&nbsp;256</td><td class="r" data-p="0">0&nbsp;%</td><td class="r" data-p="100" data-ours="1">100&nbsp;%</td></tr>
+          <tr><td>1–3 года в реестре — против 5 лет и более при одинаковой марже</td><td class="r">48</td><td class="r" data-p="0">0&nbsp;%</td><td class="r" data-p="100" data-ours="1">100&nbsp;%</td></tr>
+          <tr class="sub"><td colspan="4">Те же финансовые сравнения при одинаковом сроке в реестре</td></tr>
+          <tr><td>Убыток · долг · убыток и долг одновременно</td><td class="r">85&nbsp;623</td><td class="r" data-p="100">100&nbsp;%</td><td class="r" data-p="100" data-ours="1">100&nbsp;%</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="stack" style="gap:14px">
+      <div class="card"><div class="mid accent">1&nbsp;790</div><p class="t16 ink2" style="margin-top:8px">различных значений индекса вместо 252: можно ранжировать внутри группы</p></div>
+      <div class="card"><div class="mid">0 <span style="font-size:24px" class="muted">вместо 1&nbsp;223</span></div><p class="t16 ink2" style="margin-top:8px">компаний с индексом ровно 0&nbsp;% — прибыль больше не «обнуляет» риск</p></div>
+      <div class="card"><div class="mid">5 <span style="font-size:24px" class="muted">из 282&nbsp;310</span></div><p class="t16 ink2" style="margin-top:8px">пар с расхождением: короткая история и маржа 0–0,3&nbsp;% против долга 10–12&nbsp;% при марже 52–62&nbsp;%</p></div>
+    </div>
+  </div>
+  <div class="foot">Пары — из одного отчётного периода; засчитывается строго больший индекс у компании с худшим признаком. Исходная формула: в строках 1–3 и 6 — буквальная сумма весов экспертной таблицы критериев, в 4–5 — прежняя версия индекса. Воспроизводится: python -m tests.test_registry_benchmark.</div>
+  <aside class="notes">Эта проверка сравнивает признаки компаний внутри одного периода. Таблица показывает долю пар, в которых индекс выше у компании с худшим финансовым признаком. Пять расхождений разобраны отдельно. Проверка ранжирования за период не заменяет проверку исхода в следующем году.</aside>
+</section>
+
 <section class="slide appx">
   <div class="rail"><span class="eyebrow">Приложение · все проверки</span><span class="folio"></span></div>
   <h2 class="title">Проверки индекса: полные результаты, включая неудачные</h2>
@@ -941,109 +817,78 @@ body.idle .hud-bar{opacity:0}
     </div>
   </div>
   <div class="foot">python -m tests.test_registry_benchmark · tests/test_registry_benchmark.py · docs/risk-review.md</div>
-  <aside class="notes">Здесь все проверки, включая неудачную: если скрыть расходы, индекс не предсказывает убыток — это аргумент, почему мы не публикуем оценку без финансового результата. И ограничение ретроспективы: выборка состоит из выживших компаний — это закрывает модель на когорте 2022 года.</aside>
+  <aside class="notes">При скрытых расходах качество близко к случайному порядку. В выборке двух годовых отчётов также отсутствуют компании, которые ушли с рынка до текущего среза. Следующий шаг — исторические когорты с учётом выбывших и отдельным определением каждого проверяемого исхода.</aside>
 </section>
 
-<!-- ПРИЛОЖЕНИЕ A3 · ОГРАНИЧЕНИЯ -->
 <section class="slide appx">
   <div class="rail"><span class="eyebrow">Приложение · ограничения</span><span class="folio"></span></div>
-  <h2 class="title">Ограничения MVP и как мы их закрываем</h2>
-  <div class="content">
-    <table class="tbl">
-      <thead><tr><th>Ограничение</th><th>Почему так</th><th>Как закрываем</th></tr></thead>
-      <tbody>
-        <tr><td><b>Индекс ≠ вероятность дефолта</b></td><td>Нет наблюдаемых исходов кредитов; проверка — на бухгалтерском убытке</td><td>Логистическая регрессия на когорте 2022 года; калибровка на дефолтах банка в пилоте</td></tr>
-        <tr><td><b>89&nbsp;% периметра — ИП без оценки</b></td><td>У ИП нет публичной бухотчётности</td><td>Признаки без отчётности: долги, закупки, суды, события</td></tr>
-        <tr><td><b>Клиенты банка смоделированы</b></td><td>Банковская тайна: ¼ ИНН отнесена к «текущим» по хешу</td><td>Сопоставление с клиентской базой — на стороне банка через API</td></tr>
-        <tr><td><b>Разовая загрузка данных</b></td><td>Время хакатона</td><td>Ежедневный инкрементальный сбор по расписанию</td></tr>
-        <tr><td><b>Нет потока событий и уведомлений</b></td><td>Сначала построили надёжное ядро оценки</td><td>Новости → события → триггеры; webhook и бот</td></tr>
-        <tr><td><b>Периметр по ОКВЭД шире отрасли</b></td><td>Нет единого кода для БАС</td><td>Реестр производителей БАС, ключевые слова, сертификаты эксплуатантов</td></tr>
-        <tr><td><b>Маржи и доли — учебные</b></td><td>Внутренние ставки банка закрыты</td><td>Каталог в data/products.json — банк подставляет свои значения</td></tr>
-        <tr><td><b>Ретроспектива на «выживших»</b></td><td>Взят реестр 2026 года</td><td>Когорта из снимка 2022 года, включая закрывшиеся компании</td></tr>
-      </tbody>
-    </table>
+  <h2 class="title">Где заканчиваются возможности прототипа</h2>
+  <p class="lede">Ограничения важны для интерпретации риска и для решения, может ли сигнал автоматически перейти к сотруднику банка.</p>
+  <div class="content story">
+    <table class="proof-table"><thead><tr><th>Ограничение</th><th>Как проявляется сейчас</th><th>Следующая проверка</th></tr></thead>
+      <tbody><tr><td>Охват</td><td>Отобранные ОКВЭД шире гражданской авиации. Часть записей относится к смежной деятельности.</td><td>Сверить отраслевой профиль и расширять выборку по проверенным правилам.</td></tr>
+        <tr><td>Данные по ИП</td><td>Для 24&nbsp;196 ИП нет финансовой отчётности в этом срезе. Финансовый индекс отсутствует.</td><td>Добавить подтверждённые сведения об обороте либо явно обозначенный сценарий по введённому объёму.</td></tr>
+        <tr><td>Разбор публикаций</td><td>Дословные дубли и неоднозначные адресаты обрабатываются отдельно. Пересказы и противоречия могут пройти дальше.</td><td>Собрать набор перепечаток и спорных сообщений, измерить долю ложных сигналов.</td></tr>
+        <tr><td>Банковские исходы</td><td>Есть бухгалтерский убыток следующего года. История погашений и фактический доход по сделкам отсутствуют.</td><td>На пилоте сравнить рекомендации с решениями менеджеров, а сценарные суммы с фактическими.</td></tr></tbody></table>
   </div>
-  <div class="foot">Ограничения перечислены в README и docs/risk-review.md.</div>
-  <aside class="notes">Список ограничений — честно и с планом закрытия каждого. Самые важные: индекс пока не вероятность дефолта, ИП не оцениваются, клиенты банка смоделированы.</aside>
+  <div class="foot">Ограничения данных и ретроспективы в docs/risk-review.md. Ограничения сбора и повторов в README.</div>
+  <aside class="notes">Исходы различны. Закрытие ИП, банкротство и просрочка по кредиту требуют отдельных определений, дат и контрольных групп. Исторический реестр должен включать и выбывшие компании.</aside>
 </section>
 
-<!-- ПРИЛОЖЕНИЕ A4 · СЦЕНАРИИ ДОХОДА -->
 <section class="slide appx">
-  <div class="rail"><span class="eyebrow">Приложение · сценарии дохода</span><span class="folio"></span></div>
-  <h2 class="title">Сценарии дохода банка: формулы и допущения</h2>
-  <div class="content" style="grid-template-columns:1fr 440px">
-    <table class="tbl">
-      <thead><tr><th>Продукт</th><th>Сумма сделки</th><th>Доход банка за 12 месяцев</th></tr></thead>
-      <tbody>
-        <tr><td><b>Оборотный кредит</b></td><td>Свободный ресурс S = max(0, R − E − D). Бюджет платежей S ⁄ 2. Выдача = бюджет ⁄ (1 + ставка × 13⁄24), но не больше E ⁄ 12</td><td>Средний остаток 13⁄24 выдачи × 7,5&nbsp;%</td></tr>
-        <tr><td><b>Лизинг</b></td><td>Тот же бюджет на платежи первого года трёхлетнего графика: выдача = бюджет ⁄ (1⁄3 + ставка × 61⁄72)</td><td>Средний остаток 61⁄72 × 5,5&nbsp;%</td></tr>
-        <tr><td><b>Депозит</b></td><td>Половина S поступает равномерно в течение года</td><td>Средний остаток S ⁄ 4 × 1,8&nbsp;%</td></tr>
-        <tr><td><b>Гарантия</b></td><td>Контракт = R ⁄ 12, гарантия 5&nbsp;% от контракта</td><td>Сумма гарантии × 2,8&nbsp;%</td></tr>
-        <tr><td><b>Эквайринг</b></td><td>Безналичные оплаты за год = R ⁄ 12</td><td>Оборот × 1,3&nbsp;% до расходов на обработку</td></tr>
-      </tbody>
-    </table>
-    <div class="stack" style="gap:14px">
-      <div class="card"><div class="k">Ставка клиенту</div><p class="t16 ink2" style="margin-top:6px">Маржа + 16&nbsp;% — ключевая ставка Банка России на конец 2025&nbsp;г. (решение от 19.12.2025). Стоимость ресурсов конкретного банка неизвестна.</p></div>
-      <div class="card"><div class="k">Принцип</div><p class="t16 ink2" style="margin-top:6px">Платёж ограничен способностью обслуживать долг из операционной деятельности — EBA GL/2020/06, п.&nbsp;5.2.5. Выдача округляется вниз до рубля.</p></div>
-      <div class="card"><div class="k">Чего нет в данных</div><p class="t16 ink2" style="margin-top:6px">Выписки, графика действующих кредитов, заявки и истории откликов. Поэтому суммы — сценарии «при заключении сделки».</p></div>
-    </div>
+  <div class="rail"><span class="eyebrow">Приложение · экономика</span><span class="folio"></span></div>
+  <h2 class="title">Формулы дохода по пяти продуктам</h2>
+  <p class="lede">Ставки и графики заданы в учебном каталоге. Период расчёта составляет 12 месяцев при условии заключения сделки.</p>
+  <div class="content story">
+    <table class="proof-table"><thead><tr><th>Продукт</th><th>База сценария</th><th>Доход первого года</th></tr></thead>
+      <tbody><tr><td>Оборотный кредит</td><td>Предельная выдача с проверкой максимального месячного платежа. Средний остаток при сроке 12 месяцев равен 13/24 выдачи.</td><td>Средний остаток × 7,5&nbsp;%</td></tr>
+        <tr><td>Лизинг</td><td>График на 36 месяцев. Средний остаток первого года равен 61/72 финансирования.</td><td>Средний остаток × 5,5&nbsp;%</td></tr>
+        <tr><td>Депозит</td><td>Введённый средний остаток или сценарий равномерного пополнения из свободного ресурса.</td><td>Средний остаток × 1,8&nbsp;%</td></tr>
+        <tr><td>Банковская гарантия</td><td>Вводится средняя годовая сумма действующего обеспечения с учётом срока гарантии.</td><td>Средняя сумма × 2,8&nbsp;%</td></tr>
+        <tr><td>Торговый эквайринг</td><td>Вводится объём платежей через банк за год. Для 1 млн ₽ платежей прогноз комиссии составляет 13 тыс. ₽.</td><td>Объём платежей × 1,3&nbsp;%</td></tr></tbody></table>
   </div>
-  <div class="foot">portfolio/registry_income.py · data/products.json · README.md, раздел «Потенциальный доход банка в реестре». R — доход, E — расходы, D — налоговый долг.</div>
-  <aside class="notes">Резервный слайд с формулами по каждому продукту — если спросят, откуда суммы дохода и почему именно такие допущения.</aside>
+  <div class="foot">Формулы и допущения в docs/product-income.md, portfolio/registry_income.py и data/products.json.</div>
+  <aside class="notes">Кредит, лизинг и депозит дают сценарную маржу. Для эквайринга и гарантии речь о комиссии до затрат. В реестре нет наблюдаемой фактической сделки.</aside>
 </section>
 
-<!-- ПРИЛОЖЕНИЕ A5 · ЗАПУСК -->
 <section class="slide appx">
-  <div class="rail"><span class="eyebrow">Приложение · запуск и API</span><span class="folio"></span></div>
-  <h2 class="title">Запуск, API и воспроизводимость</h2>
-  <div class="content" style="grid-template-columns:1fr 1fr;align-content:start">
-    <div class="stack" style="gap:14px">
-      <div class="card"><div class="k">Запуск</div><p class="t17 ink2" style="margin-top:8px">Windows: двойной щелчок по <span class="mono">start.cmd</span>. Любая ОС с Python 3.9+: <span class="mono">python main.py</span>. Браузер откроется сам, данные в проекте, сеть не нужна.</p></div>
-      <div class="card"><div class="k">Тесты и проверки</div><p class="mono t15" style="margin-top:8px;line-height:1.7">python -m unittest discover -s tests -v<br>python -m tests.test_registry_benchmark</p><p class="t16 ink2" style="margin-top:6px">29 тестов; бенчмарк печатает все таблицы со слайдов проверки.</p></div>
-      <div class="card"><div class="k">Обновление данных</div><p class="t16 ink2" style="margin-top:8px">Новая SQLite-выгрузка того же формата кладётся на место <span class="mono">data/drones.db</span>; архив ФНС собирается <span class="mono">import_fns_turnover.py</span>.</p></div>
-    </div>
-    <div class="card line">
-      <div class="k">JSON API</div>
-      <table class="tbl" style="margin-top:10px;font-size:15px">
-        <tbody>
-          <tr><td class="code" style="font-size:13.5px">/api/portfolio/potential?source=registry&amp;product=working_capital</td><td>Возможные клиенты: доход по продукту, коды продуктов</td></tr>
-          <tr><td class="code" style="font-size:13.5px">/api/portfolio/current?source=registry</td><td>Текущие клиенты: индекс, покрытие, факторы, сценарий убытка</td></tr>
-          <tr><td class="code" style="font-size:13.5px">/api/company?source=registry&amp;segment=potential&amp;inn=…</td><td>Карточка компании с расчётом</td></tr>
-          <tr><td class="code" style="font-size:13.5px">/api/portfolio/…?source=demo</td><td>Учебный портфель с новостной моделью</td></tr>
-        </tbody>
-      </table>
-      <p class="t15 ink2" style="margin-top:12px">Каждая запись содержит ИНН, факторы с вкладами (<span class="mono">risk_factors</span>), покрытие (<span class="mono">risk_coverage</span>) и шаги расчёта суммы — пригодно для дальнейшей обработки в системах банка.</p>
-    </div>
+  <div class="rail"><span class="eyebrow">Приложение · воспроизводимость</span><span class="folio"></span></div>
+  <h2 class="title">Как повторить показ на своей машине</h2>
+  <p class="lede">Портфель использует локальный реестр. Сбор новых публикаций требует сети. Парсер может обращаться к локальной Ollama или настроенному API.</p>
+  <div class="content story">
+    <table class="proof-table"><thead><tr><th>Что показать</th><th>Где запустить</th><th>Что проверить</th></tr></thead>
+      <tbody><tr><td>Рабочее место</td><td><span class="mono">python main.py</span> или <span class="mono">start.cmd</span></td><td>Открыть напечатанный локальный адрес, найти ИНН, раскрыть расчёт.</td></tr>
+        <tr><td>Учебный прогон</td><td><span class="mono">notebooks/news_mvp.ipynb</span>, режим demo</td><td>Три исходные публикации, два события после отбора, один прямой и два групповых адресата.</td></tr>
+        <tr><td>Новый материал</td><td>Админка новостей <span class="mono">/admin/news</span> либо команды <span class="mono">python -m news_mvp collect</span> и <span class="mono">python -m news_mvp parse</span></td><td>Указать доступную модель, проверить очередь, цитату, знак и адресата.</td></tr>
+        <tr><td>Ответ по ИНН</td><td><span class="mono">/api/company?source=registry&amp;segment=potential&amp;inn=5321199852&amp;product=working_capital</span></td><td>Индекс, покрытие факторов, расчёт суммы, сведения о новостях и применимых правилах.</td></tr>
+        <tr><td>Автоматические проверки</td><td><span class="mono">python -m unittest discover -s tests -q</span></td><td>Проверки реестра, финансовых сценариев, API, сбора и парсинга.</td></tr></tbody></table>
   </div>
-  <div class="foot">README.md — инструкция и описание файлов; docs/risk-review.md — методика и проверки.</div>
-  <aside class="notes">Резервный слайд: как запустить, как воспроизвести проверки и какие есть точки API.</aside>
+  <div class="foot">Инструкция проекта в README.md. Основные файлы запуска — main.py и news_mvp/__main__.py.</div>
+  <aside class="notes">Сеть требуется для новой статьи и удалённой модели. Для вопросов о разнице между режимами покажите исходники учебного примера и сведения о провайдере в результатах рабочего прогона.</aside>
 </section>
 
-<!-- ПРИЛОЖЕНИЕ A6 · ИСТОЧНИКИ -->
+<section class="slide appx">
+  <div class="rail"><span class="eyebrow">Приложение · архитектура</span><span class="folio"></span></div>
+  <h2 class="title">Как устроен новостной модуль</h2>
+  <figure class="pipeline-figure"><img src="assets/pipeline.png" alt="Сборщик сохраняет статьи в очередь. Парсер извлекает факт, сверяет адресата с реестром и оценивает влияние. Вес источника уточняет оценку в карточке."></figure>
+  <div class="foot">Схема команды. Три обозначения LLM соответствуют задачам извлечения, проверки охвата и оценки влияния. Их может выполнять одна модель.</div>
+  <aside class="notes">Проследите стрелки от каталога и сборщика к очереди. В нижней части схемы покажите проверку адресата и место, где учитывается ранг источника.</aside>
+</section>
+
 <section class="slide appx">
   <div class="rail"><span class="eyebrow">Приложение · источники</span><span class="folio"></span></div>
-  <h2 class="title">Источники</h2>
-  <div class="content">
-    <div class="src-list"><ul>
-      <li>Кейс ПСБ «Интеллектуальный движок событий»; презентация «Авиахакатон (ПСБ — МАИ)»; выступление А.&nbsp;Н.&nbsp;Ермолина на открытии<span>материалы организаторов</span></li>
-      <li>ФНС: Единый реестр субъектов МСП, открытые данные<span>nalog.gov.ru/opendata/7707329152-rsmp/</span></li>
-      <li>ФНС: сведения о доходах и расходах организаций<span>nalog.gov.ru/opendata/7707329152-revexp/</span></li>
-      <li>Архив открытых данных ФНС по МСП, обработка «Если быть точным»<span>tochno.st/datasets/sme</span></li>
-      <li>Фонд содействия инновациям — получатели грантов<span>fasie.ru</span></li>
-      <li>Промсвязьбанк будет обслуживать не менее 70&nbsp;% оборонзаказов (2018)<span>pravo.ru/news/209669/</span></li>
-      <li>ПСБ и ЦБСТ запустили инвестиционные фонды на 17 млрд ₽ (2026)<span>kommersant.ru/doc/9063351</span></li>
-      <li>Число МСП — производителей БАС выросло на 15&nbsp;%<span>incrussia.ru/news/v-rossii-na-15-uvelichilos-kolichestvo-msp-proizvodyashhih-bespilotniki/</span></li>
-      <li>«Аэронекст»: гражданский рынок БАС сократился на 33&nbsp;% (Ведомости, 07.03.2026)<span>vedomosti.ru/technology/articles/2026/03/07/1181395-aeronekst-soobschil-sokraschenii</span></li>
-      <li>Нацпроект «Беспилотные авиационные системы» утверждён<span>finance.mail.ru/article/nacproekt-bespilotnye-aviasistemy-utverzhden-na-nego-vydelyat-696-mlrd-rub-do-2030-59264533/</span></li>
-      <li>Реестр МСП: 6,6 млн субъектов на 10.07.2026 (Минтранс со ссылкой на ФНС)<span>mintrans.gov.ru/press-center/branch-news/9176</span></li>
-      <li>Постановление Правительства РФ от 28.03.2022 № 497 (мораторий на банкротство)<span>garant.ru/products/ipo/prime/doc/403706710/</span></li>
-      <li>Банк России: решение по ключевой ставке 19.12.2025<span>cbr.ru/rbr/dir_decisions/rsd_2025-12-19_20_01/</span></li>
-      <li>EBA Guidelines on loan origination and monitoring (EBA/GL/2020/06), п.&nbsp;5.2.5<span>eba.europa.eu</span></li>
-      <li>ПСБ: оборотный кредит; тарифы торгового эквайринга<span>psbank.ru/business/loans/oborotnyy-kredit · psbank.ru/business/acquiring/trade/tarify</span></li>
-    </ul></div>
+  <h2 class="title">Откуда взяты требования, данные и результаты</h2>
+  <p class="lede">Срез реестра и вычисления относятся к версии прототипа, представленной на втором чек-поинте 5 декабря 2026 года.</p>
+  <div class="content story">
+    <table class="proof-table"><thead><tr><th>Материал</th><th>Что подтверждает</th></tr></thead>
+      <tbody><tr><td>«Кейс ПСБ. Интеллектуальный движок событий», разделы 1–5. Презентация «Авиахакатон (ПСБ – МАИ)», слайды 3–14.</td><td>Назначение движка, открытые данные, примеры триггеров, формат ответа и пять критериев защиты.</td></tr>
+        <tr><td>Выступление А. Н. Ермолина, запись «Псб риск», 02:02–04:50. План разработки от 4 декабря.</td><td>Требование обосновать вывод масштабом компании, граница интеграции и контрольные сценарии.</td></tr>
+        <tr><td>Реестр МСП, отчётность и налоговые долги ФНС, гранты Фонда содействия инновациям. Архив отчётности «Если быть точным».</td><td>Профили и датированные наблюдения в data/drones.db и data/fns_turnover_history.sqlite3.</td></tr>
+        <tr><td>docs/risk-review.md, docs/product-income.md, tests/registry_audit.py.</td><td>Формулы, размер выборок, ограничения ретроспективы и пример маржи.</td></tr>
+        <tr><td>data/news_sources.json, news_mvp/demo.py, portfolio/workspace.py и notebooks/news_mvp.ipynb.</td><td>Каталог источников, фактический результат учебного прогона и примеры срабатывания правил.</td></tr></tbody></table>
   </div>
-  <div class="foot">Все расчёты на слайдах получены из данных репозитория: data/drones.db (срез 04.12.2026) и data/fns_turnover_history.sqlite3.</div>
-  <aside class="notes">Источники всех внешних цифр.</aside>
+  <div class="foot">Состав реализации и команды воспроизведения приведены в README.md репозитория.</div>
+  <aside class="notes">Для вопроса о конкретном правиле откройте его триггер и входной текст. Для численного результата вернитесь к соответствующему слайду и разделу методики.</aside>
 </section>
 
 </main>
@@ -1100,8 +945,7 @@ body.idle .hud-bar{opacity:0}
   function radar(root) {
     if (!root) return;
     const cx = 320, cy = 320, R = 262, r0 = 22;
-    const sectors = [["Фото и аэросъёмка", "74.20", 914], ["Обучение", "85.42.9", 1024], ["Метрология и сертификация", "71.12.6", 469],
-                     ["Производство ЛА", "30.30", 281], ["Приборы", "26.51.1", 109], ["Авиаперевозки", "51.21.2", 16]];
+    const sectors = ["Фото и аэросъёмка", "Обучение", "Метрология", "Производство ЛА", "Приборы", "Авиаперевозки"];
     const step = 2 * Math.PI / sectors.length, start = -Math.PI / 2;
     const radius = (risk) => r0 + (R - r0) * risk / 100;
     [25, 50, 75, 100].forEach((p) => E("circle", {cx, cy, r: radius(p), class: "rd-ring"}, root));
@@ -1126,31 +970,12 @@ body.idle .hud-bar{opacity:0}
       const color = risk >= 65 ? "#ffa26b" : risk >= 40 ? "#d8662f" : "#9a5333";
       E("circle", {cx: (cx + rr * Math.cos(a)).toFixed(1), cy: (cy + rr * Math.sin(a)).toFixed(1), r: risk >= 65 ? 2.8 : 2.2, fill: color}, dots);
     }
-    [25, 50, 75, 100].forEach((p) => T(root, cx - 6, cy - radius(p) + 13, p + " %", "rd-pct", "end"));
-    sectors.forEach(([name, code, count], k) => {
-      const a = start + (k + 0.5) * step, lr = R + 22;
-      const x = cx + lr * Math.cos(a), y = cy + lr * Math.sin(a);
+    [25, 50, 75, 100].forEach((p) => T(root, cx - 8, cy - radius(p) - 5, p + " %", "rd-pct", "end"));
+    sectors.forEach((name, k) => {
+      const a = start + (k + 0.5) * step;
+      const x = cx + (R + 12) * Math.cos(a), y = cy + (R + 22) * Math.sin(a);
       const anchor = Math.cos(a) > 0.25 ? "start" : Math.cos(a) < -0.25 ? "end" : "middle";
-      const dy = Math.sin(a) < -0.5 ? -8 : Math.sin(a) > 0.5 ? 12 : 0;
-      T(root, x, y + dy, name, "rd-lbl", anchor);
-      T(root, x, y + dy + 17, code + " · " + nf.format(count), "rd-code", anchor);
-    });
-  }
-
-  /* ---------- включения в реестр по годам ---------- */
-  function years(root) {
-    if (!root) return;
-    const data = D.years.filter(([y]) => y >= 2017);
-    const W = 500, H = 330, L = 50, Rm = 8, Tm = 26, B = 40, max = 7000;
-    const ph = H - Tm - B, band = (W - L - Rm) / data.length, bw = 24;
-    const y = (v) => H - B - ph * v / max;
-    [0, 2000, 4000, 6000].forEach((v) => { E("line", {x1: L, x2: W - Rm, y1: y(v), y2: y(v), class: v ? "grid-l" : "base-l"}, root); T(root, L - 8, y(v) + 5, nf.format(v), "ax", "end"); });
-    data.forEach(([yr, n], i) => {
-      const x = L + band * i + (band - bw) / 2, hl = yr >= 2024;
-      const bar = vbar(root, x, H - B, bw, ph * n / max, hl ? C.accent : C.muted);
-      tip(bar, `${yr}: ${nf.format(n)} компаний`);
-      T(root, x + bw / 2, H - B + 20, yr === 2026 ? "2026*" : String(yr), "ax", "middle");
-      if (hl || yr === 2017) T(root, x + bw / 2, H - B - ph * n / max - 8, nf.format(n), "val", "middle");
+      T(root, x, y, name, "rd-lbl", anchor);
     });
   }
 
@@ -1229,9 +1054,9 @@ body.idle .hud-bar{opacity:0}
   /* ---------- расчёт кредита: каскад ---------- */
   function cascade(root) {
     if (!root) return;
-    const rows = [["Доходы − расходы 2025", 136158000, "136,16"], ["Бюджет платежей (½)", 68079000, "68,08"], ["Выдача при ставке 23,5 %", 60391646, "60,39"],
-                  ["Средний остаток (13⁄24)", 32712142, "32,71"], ["Доход банка (× 7,5 %)", 2453411, "2,45"]];
-    const W = 600, H = 300, L = 214, Rm = 104, Tm = 22, rowH = 56, bw = 24, max = 136158000, pw = W - L - Rm;
+    const rows = [["Ресурс по двум годам", 71904500, "71,90"], ["Бюджет платежа в месяц", 2996021, "3,00"], ["Предельная выдача", 29111133, "29,11"],
+                  ["Средний остаток", 15768530, "15,77"], ["Маржа первого года", 1182640, "1,18"]];
+    const W = 600, H = 300, L = 214, Rm = 104, Tm = 22, rowH = 56, bw = 24, max = 71904500, pw = W - L - Rm;
     rows.forEach(([label, v, txt], i) => {
       const y = Tm + rowH * i, last = i === rows.length - 1;
       T(root, L - 14, y + bw / 2 + 6, label, last ? "lbl-b" : "lbl", "end");
@@ -1239,21 +1064,6 @@ body.idle .hud-bar{opacity:0}
       const bar = hbar(root, L, y, w, bw, last ? C.accent : C.blue);
       tip(bar, label + ": " + nf.format(v) + " ₽");
       T(root, L + w + 10, y + bw / 2 + 6, txt + " млн ₽", last ? "val-big" : "val", "start");
-    });
-    E("line", {x1: L, x2: L, y1: Tm - 8, y2: Tm + rowH * (rows.length - 1) + bw + 8, class: "base-l"}, root);
-  }
-
-  /* ---------- доход по продуктам ---------- */
-  function products(root) {
-    if (!root) return;
-    const rows = [["Лизинг оборудования", 187888667], ["Оборотный кредит", 39245664], ["Эквайринг", 28087127], ["Депозит", 18706847], ["Банковская гарантия", 3024765]];
-    const W = 620, H = 270, L = 200, Rm = 110, Tm = 14, rowH = 52, bw = 24, max = 190000000, pw = W - L - Rm;
-    rows.forEach(([label, v], i) => {
-      const y = Tm + rowH * i;
-      T(root, L - 14, y + bw / 2 + 6, label, "lbl", "end");
-      const w = Math.max(3, pw * v / max);
-      tip(hbar(root, L, y, w, bw, C.blue), label + ": " + nf.format(v) + " ₽");
-      T(root, L + w + 10, y + bw / 2 + 6, nf1.format(v / 1e6), "val", "start");
     });
     E("line", {x1: L, x2: L, y1: Tm - 8, y2: Tm + rowH * (rows.length - 1) + bw + 8, class: "base-l"}, root);
   }
@@ -1281,8 +1091,6 @@ body.idle .hud-bar{opacity:0}
   }
 
   radar(svg("radar"));
-  radar(svg("radar2"));
-  years(svg("ch-years"));
   curve(svg("ch-op"), {x: [-6, 6], ymax: 20, yt: [0, 10, 20], zero: 0, f: opF,
     xt: [[-6, "6"], [-3, "3"], [0, "0"], [3, "3"], [6, "6"]],
     xcap: [[-6, "← дефицит, мес. дохода", "start"], [6, "запас, мес. расходов →", "end"]],
@@ -1298,7 +1106,6 @@ body.idle .hud-bar{opacity:0}
   roc(svg("ch-roc"));
   quint(svg("ch-quint"));
   cascade(svg("ch-cascade"));
-  products(svg("ch-products"));
   pairBars();
   quintTable();
 })();
@@ -1309,7 +1116,7 @@ body.idle .hud-bar{opacity:0}
   const total = slides.length;
   const counter = document.getElementById("counter"), progress = document.getElementById("progress");
   const notes = document.getElementById("notes-panel"), help = document.getElementById("help");
-  slides.forEach((slide, i) => { const folio = slide.querySelector(".folio"); if (folio) folio.textContent = String(i + 1).padStart(2, "0") + " / " + total; });
+  slides.forEach((slide, i) => { slide.id = String(i + 1); const folio = slide.querySelector(".folio"); if (folio) folio.textContent = String(i + 1).padStart(2, "0") + " / " + total; });
   let current = -1, typed = "";
 
   function fit() { document.documentElement.style.setProperty("--s", Math.min(innerWidth / 1600, innerHeight / 900)); }

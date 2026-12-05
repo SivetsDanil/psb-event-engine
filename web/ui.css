@@ -39,7 +39,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px soli
 .sig.sales::before{content:"▲";font-size:.7em}
 .sig.risk::before{content:"▼";font-size:.7em}
 
-/* отметка «полезно / не полезно» */
+/* Ответ на вопрос «Совет полезен?» */
 .fb{display:inline-flex;gap:8px;flex-wrap:wrap}
 .fb button{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:8px;padding:9px 16px;border-radius:8px;font-size:.95rem;font-weight:700;
   border:1px solid #cfd8e3;color:#56677c;background:#fff;transition:background .15s,color .15s,border-color .15s}
@@ -87,8 +87,10 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px soli
 .calc summary{cursor:pointer;color:#325f91;font-weight:600}
 .calc p{margin:8px 0 0;line-height:1.5}
 .feedback-box{margin-top:18px;padding-top:16px;border-top:1px solid var(--line)}
-.feedback-box .q{font-weight:600;margin:0 0 10px}
-.feedback-box textarea{width:100%;min-height:64px;margin:10px 0 8px;font:inherit;font-size:.92rem;border:1px solid #bcc9d7;border-radius:8px;padding:8px 10px;resize:vertical}
+.feedback-box:not([hidden]){display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px}
+.feedback-box .q{font-weight:600;margin:0}
+.feedback-box .status{margin:0}
+.feedback-box .status:empty{display:none}
 .status{font-size:.88rem;color:var(--good);margin:8px 0 0;min-height:1.2em}
 .status.error{color:var(--bad)}
 .btn{font:inherit;font-weight:600;font-size:.92rem;cursor:pointer;border-radius:8px;padding:9px 16px;border:1px solid #152b48;background:#152b48;color:#fff}

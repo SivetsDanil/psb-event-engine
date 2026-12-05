@@ -2,7 +2,6 @@
 // Карточка компании для менеджера: без длинных финансовых пояснений, подробности — в админке.
 
 const inn = (query.get("inn") || "").trim();
-let feedbackId = null;
 
 function showRisk(company) {
   const score = company.risk_score;
@@ -74,29 +73,19 @@ function showAdvice(data) {
     $("secondary").textContent = tentative ? tentative.reasons.at(-1) : "Для расчёта дохода нужен объём операции.";
   }
 
-  const feedbackBox = $("feedback").closest(".feedback-box");
+  const feedbackBox = $("feedback-box");
   feedbackBox.hidden = !registry || !data.workspace_enabled || !advice;
-  if (!feedbackBox.hidden) showFeedback(data);
-}
-
-function showFeedback(data) {
-  const company = data.company;
-  feedbackId = company.feedback?.id ?? null;
-  if (company.feedback?.comment) $("comment").value = company.feedback.comment;
-  $("comment-box").hidden = !company.feedback;
-  $("feedback").append(feedbackButtons({
-    inn, segment, product: segment === "potential" ? data.product_code : null, state: company.feedback,
-    operationVolume: segment === "potential" && query.has("operation_volume") ? Number(query.get("operation_volume")) : null,
-    onSaved: (saved, error) => {
-      const status = $("feedback-status");
-      status.classList.toggle("error", Boolean(error));
-      if (error) { status.textContent = "Не сохранилось: " + error.message; return; }
-      feedbackId = saved.id;
-      $("comment").value = "";
-      $("comment-box").hidden = false;
-      status.textContent = saved.useful ? "Спасибо, отмечено как полезное." : "Спасибо, отмечено как неполезное. Расскажите, почему?";
-    },
-  }));
+  if (!feedbackBox.hidden) {
+    $("feedback").replaceChildren(feedbackButtons({
+      inn, segment, product: current ? null : data.product_code, state: company.feedback,
+      operationVolume: !current && query.has("operation_volume") ? Number(query.get("operation_volume")) : null,
+      onSaved: (_saved, error) => {
+        const status = $("feedback-status");
+        status.classList.toggle("error", Boolean(error));
+        status.textContent = error ? "Не удалось сохранить ответ: " + error.message : "Ответ сохранён.";
+      },
+    }));
+  }
 }
 
 function newsDetails(item) {
@@ -181,16 +170,4 @@ async function load() {
   }
 }
 
-$("comment-save").addEventListener("click", async () => {
-  const status = $("feedback-status");
-  if (feedbackId === null) return;
-  try {
-    await postJSON("/api/feedback", {id: feedbackId, comment: $("comment").value});
-    status.classList.remove("error");
-    status.textContent = "Комментарий сохранён.";
-  } catch (error) {
-    status.classList.add("error");
-    status.textContent = "Не сохранилось: " + error.message;
-  }
-});
 load();
