@@ -7,7 +7,7 @@ from http.client import HTTPException
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
-from .models import _StructuredModels, _check_event, _event_quotes, _grounded, _json, _validate
+from .models import _StructuredModels, _UnmatchedQuote, _check_event, _event_quotes, _grounded, _json, _validate
 
 
 SPACE_URL = "https://qwen-qwen3-5-omni-offline-demo.hf.space"
@@ -15,6 +15,10 @@ MODEL_ID = "qwen3.5-omni-plus"
 _CALL = "/gradio_api/call/chat_predict"
 _MAX_LINE = 1024 * 1024
 _TEMPERATURE = 0.1  # Minimum admitted by this Space's parameter control.
+
+
+class QwenRequestRejected(RuntimeError):
+    """The queue accepted this request, then returned an error without a cause."""
 
 
 def _read_answer(stream, deadline):
@@ -31,6 +35,8 @@ def _read_answer(stream, deadline):
             continue
         if event == b"error":
             detail = line[5:].decode(errors="replace").strip()[:300]
+            if detail in ("", "null"):
+                raise QwenRequestRejected("Публичный сервис Qwen отклонил запрос без указания причины")
             raise RuntimeError(f"Qwen Space не выполнил запрос: {detail}")
         if event == b"complete":
             data = json.loads(line[5:])
@@ -43,6 +49,29 @@ def _read_answer(stream, deadline):
                         return content
             raise RuntimeError("Qwen Space не вернул итоговый текст ассистента")
     raise TimeoutError("истекло время ожидания ответа Qwen Space")
+
+
+def _quote_feedback(error, role, payload):
+    sources = ([payload["article"]["title"], payload["article"]["text"]] if role == "extract"
+               else _event_quotes(payload["event"]))
+    feedback = {"поле": error.path, "начало_ошибочной_цитаты": error.sample,
+                "задача": "Проверь этот фрагмент прошлого ответа. Скопируй короткую непрерывную "
+                          "цитату из допустимого источника дословно, включая знаки и пробелы. "
+                          "Если доказательства нет, пропусти неподтверждённое событие или "
+                          "верни пустую оценку по схеме роли. Верни полный JSON."}
+    # A unique literal phrase can locate the passage. It is only a reading
+    # aid for the second model call; it never replaces or validates a quote.
+    for match in re.finditer(r"\w+(?:\s+\w+){2}", error.sample):
+        anchor = match.group()
+        if len(anchor) < 14:
+            continue
+        locations = [(source, source.find(anchor)) for source in dict.fromkeys(sources) if anchor in source]
+        if len(locations) == 1:
+            source, pos = locations[0]
+            if source.find(anchor, pos + 1) < 0:
+                feedback["отрывок_источника_для_сверки"] = source[max(0, pos - 60):pos + 140]
+                break
+    return feedback
 
 
 class GradioQwenModels(_StructuredModels):
@@ -69,15 +98,16 @@ class GradioQwenModels(_StructuredModels):
                 result = json.loads(fenced.group(1) if fenced else answer)
                 _validate(result, self.schemas[role])
                 if role == "extract":
-                    for event in result["events"]:
-                        _check_event(event, payload["article"])
+                    for i, event in enumerate(result["events"]):
+                        _check_event(event, payload["article"], path=f"$.events[{i}]")
                 elif result["quote"] is not None:
                     _grounded(result["quote"], _event_quotes(payload["event"]))
                 return result
             except ValueError as exc:
                 if attempt:
                     raise
-                feedback = f"Исправь ошибку {str(exc)[:300]} и верни полный JSON по исходной схеме."
+                feedback = (_quote_feedback(exc, role, payload) if isinstance(exc, _UnmatchedQuote)
+                            else f"Исправь ошибку {str(exc)[:300]} и верни полный JSON по исходной схеме.")
                 messages = self._messages(role, {**payload, "проверка_предыдущего_ответа": feedback})
 
     def _generate(self, role, messages):

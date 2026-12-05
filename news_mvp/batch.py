@@ -59,14 +59,18 @@ def _connect(path, mode):
 
 def _evaluate(article, registry, models, as_of, keep_trace, *, heartbeat=None):
     scores, trace = [], []
-    for event_no, event in enumerate(models.extract(article), start=1):
+    if hasattr(models, "extract_with_context"):
+        events = models.extract_with_context(article, heartbeat=heartbeat)
+    else:
+        events = ((article, event) for event in models.extract(article))
+    for event_no, (passage, event) in enumerate(events, start=1):
         targets = registry.match(event)
         if heartbeat:
             heartbeat()
         # Membership can contain thousands of INNs. A model sees only the
         # verified common profile and an opaque key for each proposed target.
         candidates = [{k: t[k] for k in ("key", "kind", "role", "profile")} for t in targets]
-        scope = (models.scope(article, event, candidates, as_of) if candidates else
+        scope = (models.scope(passage, event, candidates, as_of) if candidates else
                  {"scope": "none", "is_global": False, "keys": [], "quote": None})
         if keep_trace:
             trace.append({"event": event, "scope": scope})
@@ -78,7 +82,7 @@ def _evaluate(article, registry, models, as_of, keep_trace, *, heartbeat=None):
                 continue
             if heartbeat:
                 heartbeat()
-            result = models.impact(article, event, candidate, as_of)
+            result = models.impact(passage, event, candidate, as_of)
             impact = result["impact"]
             if impact is not None and (type(impact) not in (int, float) or
                                        impact not in (-1, -0.5, 0, 0.5, 1)):

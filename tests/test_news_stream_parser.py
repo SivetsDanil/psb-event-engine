@@ -11,6 +11,7 @@ from news_mvp.batch import company_news
 from news_mvp.collector import init_stream
 from news_mvp.corpus import _article
 from news_mvp.demo import DIRECT, GROUP, INN, FixtureModels, prepare
+from news_mvp.gradio_qwen import QwenRequestRejected
 from news_mvp.parser import parse_pending, read_company_news, read_latest_news_estimate
 
 
@@ -49,6 +50,38 @@ class StreamParserTests(unittest.TestCase):
 
     def process(self, *, as_of="2026-12-02", limit=20):
         return parse_pending(self.news, self.registry, self.models, as_of=as_of, limit=limit)
+
+    def test_prefers_categorized_news_and_leaves_capacity_for_general_queue(self):
+        general = self.insert(DIRECT, day="2026-11-01")
+        for day in ("10", "11", "12", "13", "14"):
+            article = self.insert(GROUP, day="2026-11-" + day)
+            with closing(sqlite3.connect(self.news)) as db, db:
+                db.execute("INSERT INTO article_triggers VALUES (?, 'tax', ?)", (article, '["налог"]'))
+        self.assertEqual(self.process(limit=5)["processed_now"], 5)
+        self.assertEqual(self.models.calls.index(general), 4)
+
+    def test_single_queue_rejection_does_not_block_other_articles(self):
+        first = self.insert(DIRECT, day="2026-11-30")
+        self.insert(GROUP)
+        extract = self.models.extract
+
+        def sometimes(article):
+            if article["id"] == first:
+                raise QwenRequestRejected("причина не указана")
+            return extract(article)
+
+        with patch.object(self.models, "extract", side_effect=sometimes):
+            report = self.process()
+        self.assertEqual((report["processed_now"], report["failed_attempts"], report["remaining"]), (1, 1, 1))
+        self.assertFalse(report["provider_unavailable"])
+
+    def test_repeated_queue_rejections_stop_calls_and_keep_articles_in_queue(self):
+        for day in ("01", "02", "03"):
+            self.insert(DIRECT, day="2026-11-" + day)
+        with patch.object(self.models, "extract", side_effect=QwenRequestRejected("без причины")) as extract:
+            report = self.process()
+        self.assertEqual((extract.call_count, report["remaining"]), (2, 3))
+        self.assertTrue(report["provider_unavailable"])
 
     def test_admin_example_respects_direct_override_and_card_horizon(self):
         article = self.insert(GROUP, rank=2)

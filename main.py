@@ -17,6 +17,7 @@ from news_mvp.jobs import NewsJobs
 from news_mvp.model_profile import InvalidProfile, profile_status
 from news_mvp.parser import read_company_news, read_latest_news_estimate
 from news_mvp.sources import DEFAULT_SOURCES
+from news_mvp.trigger_signals import read_trigger_progress
 from portfolio import workspace
 from portfolio.database import DATABASE, ROOT, SEGMENTS, read_portfolio
 from portfolio.registry import REGISTRY, SORTS, UnknownProduct, company_names, read_registry_portfolio, simulated_clients
@@ -101,8 +102,7 @@ class PortfolioHandler(BaseHTTPRequestHandler):
             elif path.startswith("/api/portfolio/") and path.rsplit("/", 1)[-1] in SEGMENTS:
                 self.portfolio(path.rsplit("/", 1)[-1], params)
             elif self.workspace_path is not None and path == "/api/admin/triggers":
-                self.json({"triggers": workspace.list_triggers(self.workspace_path, with_counts=True),
-                           "feedback": workspace.stats(self.workspace_path)["feedback"]})
+                self.trigger_status()
             elif self.workspace_path is not None and path == "/api/admin/feedback.csv":
                 body = workspace.feedback_csv(self.workspace_path)
                 self.reply(HTTPStatus.OK, "text/csv", body, {"Content-Disposition": 'attachment; filename="feedback.csv"'})
@@ -114,6 +114,18 @@ class PortfolioHandler(BaseHTTPRequestHandler):
             self.log_error("Ошибка чтения данных: %s", error)
             self.json({"error": "Не удалось прочитать данные. Подробности — в консоли сервера."},
                       HTTPStatus.INTERNAL_SERVER_ERROR)
+
+    def trigger_status(self):
+        triggers = workspace.list_triggers(self.workspace_path, with_counts=True)
+        try:
+            progress = read_trigger_progress(getattr(self.server, "news_db", None))
+        except (sqlite3.Error, OSError) as exc:
+            self.log_error("Не удалось прочитать статистику публикаций: %s", exc)
+            progress = None
+        for trigger in triggers:
+            counts = progress.get(trigger["code"], (0, 0)) if progress is not None else (None, None)
+            trigger["collected_articles"], trigger["processed_articles"] = counts
+        self.json({"triggers": triggers, "feedback": workspace.stats(self.workspace_path)["feedback"]})
 
     def redirect_company(self, inn):
         if not re.fullmatch(r"[0-9]{10}|[0-9]{12}", inn):

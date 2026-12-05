@@ -6,7 +6,7 @@ from urllib.error import HTTPError
 
 from news_mvp.batch import _evaluate
 from news_mvp.funnel import Registry, REGISTRY_FIELDS
-from news_mvp.gradio_qwen import GradioQwenModels
+from news_mvp.gradio_qwen import GradioQwenModels, QwenRequestRejected
 
 
 def responses(content):
@@ -67,3 +67,29 @@ class QwenSpaceTest(unittest.TestCase):
                 GradioQwenModels().extract(self.article)
         self.assertEqual(exchange.call_count, 4)
         self.assertIn("проверка_предыдущего_ответа", json.loads(exchange.call_args_list[2].args[0].data)["data"][0])
+
+    def test_bad_subject_quote_gets_targeted_feedback_and_requires_verbatim_correction(self):
+        source = self.article["text"]
+        incorrect = "ООО Вектор получило государственный грант."
+        row = dict.fromkeys(REGISTRY_FIELDS)
+        event = {"fact": "Получен грант", "quote": source, "stage": "occurred", "scope": None,
+                 "subjects": [{"role": "получатель", "fields": row, "quote": incorrect}]}
+        bad = json.dumps({"events": [event]})
+        fixed = {**event, "subjects": [{**event["subjects"][0], "quote": source}]}
+        model = GradioQwenModels()
+        with patch.object(model, "_generate", side_effect=[bad, json.dumps({"events": [fixed]})]) as generate:
+            self.assertEqual(model.extract(self.article), [fixed])
+        payload = json.loads(generate.call_args.args[1][1]["content"])
+        feedback = payload["проверка_предыдущего_ответа"]
+        self.assertEqual(feedback["поле"], "$.events[0].subjects[0].quote")
+        self.assertEqual(feedback["начало_ошибочной_цитаты"], incorrect)
+        self.assertIn(feedback["отрывок_источника_для_сверки"], source)
+        with patch.object(model, "_generate", side_effect=[bad, bad]), self.assertRaises(ValueError) as failed:
+            model.extract(self.article)
+        self.assertIn("subjects[0].quote", str(failed.exception))
+        self.assertNotIn(incorrect, str(failed.exception))
+
+    def test_queue_rejection_without_detail_is_reported_separately(self):
+        network = [io.BytesIO(b'{"event_id":"ticket-1"}'), io.BytesIO(b'event: error\ndata: null\n\n')]
+        with patch("news_mvp.gradio_qwen.urlopen", side_effect=network), self.assertRaises(QwenRequestRejected):
+            GradioQwenModels().extract(self.article)

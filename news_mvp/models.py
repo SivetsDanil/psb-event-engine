@@ -91,11 +91,16 @@ def _target(target):
     return {name: target[name] for name in ("key", "kind", "role", "profile")}
 
 
-def _event_quotes(event):
-    quotes = [event["quote"]] + [item["quote"] for item in event["subjects"]]
+def _quote_fields(event):
+    yield "quote", event["quote"]
+    for i, subject in enumerate(event["subjects"]):
+        yield f"subjects[{i}].quote", subject["quote"]
     if event["scope"]:
-        quotes.append(event["scope"]["quote"])
-    return quotes
+        yield "scope.quote", event["scope"]["quote"]
+
+
+def _event_quotes(event):
+    return [quote for _, quote in _quote_fields(event)]
 
 
 def _event_for_scoring(event):
@@ -105,9 +110,16 @@ def _event_for_scoring(event):
                                   for s in event["subjects"]]}
 
 
-def _grounded(quote, texts):
+class _UnmatchedQuote(ValueError):
+    def __init__(self, path, quote):
+        super().__init__(f"Цитата модели отсутствует в источнике (поле {path})")
+        self.path = path
+        self.sample = (quote or "")[:160]
+
+
+def _grounded(quote, texts, path="$.quote"):
     if not quote or not any(quote in text for text in texts):
-        raise ValueError("Цитата модели отсутствует в источнике")
+        raise _UnmatchedQuote(path, quote)
 
 
 def _number_mentioned(value, quote):
@@ -127,9 +139,9 @@ def _unscaled_amount(result):
     return not (operations or (scale and baseline))
 
 
-def _check_event(event, article):
-    for quote in _event_quotes(event):
-        _grounded(quote, (article["title"], article["text"]))
+def _check_event(event, article, path="$.event"):
+    for field, quote in _quote_fields(event):
+        _grounded(quote, (article["title"], article["text"]), f"{path}.{field}")
     for subject in event["subjects"]:
         fields = subject["fields"]
         for key, sizes in (("inn", (10, 12)), ("ogrn", (13, 15))):
@@ -153,6 +165,24 @@ def _not_yet_published(article, as_of):
 
 def _json(obj):
     return json.dumps(obj, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
+
+
+class _ContextLimit(ValueError):
+    """The local adapter rejected an input before submitting it to the provider."""
+
+
+def _split_text(text):
+    # Split near the middle, preferring intact paragraphs, then sentences, then
+    # words. A short overlap keeps names and conditions close to the boundary.
+    low, high = len(text) // 3, 2 * len(text) // 3
+    middle = len(text) // 2
+    for boundary in (r"\n+", r"(?<=[.!?…])\s+", r"\s+"):
+        cuts = [m.end() for m in re.finditer(boundary, text[low:high])]
+        if cuts:
+            middle = low + min(cuts, key=lambda offset: abs(low + offset - middle))
+            break
+    overlap = min(512, middle // 4)
+    return text[:middle], text[middle - overlap:]
 
 
 class _StructuredModels:
@@ -185,22 +215,66 @@ class _StructuredModels:
         # Byte-level upper bound for the default Qwen tokenizer, plus chat-template overhead.
         # Avoid Ollama silently dropping the article or the beginning of a long instruction.
         if len(system.encode()) + len(data.encode()) + 256 + self.output_tokens[role] > self.num_ctx:
-            raise ValueError(f"{role}: превышен консервативный бюджет контекста {self.num_ctx}; "
-                             "разделите исходный материал на самостоятельные события или "
-                             "укажите больший контекст, поддерживаемый моделью")
+            raise _ContextLimit(f"{role}: запрос не помещается в консервативный бюджет контекста "
+                                f"{self.num_ctx} с учётом инструкции, схемы и места для ответа")
         return [{"role": "system", "content": system}, {"role": "user", "content": data}]
 
     def extract(self, article):
-        result = self._call("extract", {"article": _article(article)})
-        for event in result["events"]:
-            _check_event(event, article)
-        return result["events"]
+        return [event for _, event in self.extract_with_context(article)]
+
+    def extract_with_context(self, article, *, heartbeat=None):
+        """Return verified events alongside the source passage visible to the model."""
+        parts = [_article(article)]
+        seen = set()
+        while parts:
+            part = parts.pop()
+            if heartbeat:
+                heartbeat()
+            try:
+                result = self._call("extract", {"article": part})
+            except _ContextLimit:
+                # If even an empty body cannot fit, splitting the body cannot help.
+                # Oversized headlines are processed as their own source text.
+                try:
+                    self._messages("extract", {"article": {**part, "text": ""}})
+                except _ContextLimit:
+                    if not part["title"]:
+                        raise
+                    parts.extend(({**part, "title": ""}, {**part, "title": "", "text": part["title"]}))
+                    continue
+                if len(part["text"]) < 2:
+                    raise
+                left, right = _split_text(part["text"])
+                parts.extend(({**part, "text": right}, {**part, "text": left}))
+                continue
+            current = set()
+            for event in result["events"]:
+                _check_event(event, part)
+                # Key on grounded evidence, not the model's paraphrase of a fact.
+                participants = tuple(sorted((s["quote"], s["fields"]["inn"] or s["fields"]["ogrn"]
+                                             or s["fields"]["name"] or "") for s in event["subjects"]))
+                key = (event["stage"], event["quote"], participants,
+                       event["scope"]["quote"] if event["scope"] else None)
+                if key not in seen:
+                    yield part, event
+                current.add(key)
+            seen.update(current)
+
+    def _call_event(self, role, payload):
+        try:
+            return self._call(role, payload)
+        except _ContextLimit:
+            # Candidate profiles and verification feedback also take space. All
+            # permissible evidence for these two roles is already in the event.
+            quotes = dict.fromkeys(_event_quotes(payload["event"]))
+            article = {**payload["article"], "text": "\n\n".join(quotes)}
+            return self._call(role, {**payload, "article": article})
 
     def scope(self, article, event, targets, as_of):
         if not targets or _not_yet_published(article, as_of):
             return {"scope": "none", "is_global": False, "keys": [], "quote": None}
         available = {target["key"]: target["kind"] for target in targets}
-        result = self._call("scope", {"as_of": as_of, "article": _article(article), "event": _event_for_scoring(event),
+        result = self._call_event("scope", {"as_of": as_of, "article": _article(article), "event": _event_for_scoring(event),
                                       "targets": [_target(target) for target in targets]})
         keys = result["keys"]
         if len(set(keys)) != len(keys) or not set(keys).issubset(available):
@@ -233,10 +307,10 @@ class _StructuredModels:
             return {"impact": None, "quote": None}
         payload = {"as_of": as_of, "article": _article(article),
                    "event": _event_for_scoring(event), "target": _target(target)}
-        result = self._call("impact", payload)
+        result = self._call_event("impact", payload)
         if _unscaled_amount(result):
             _grounded(result["quote"], _event_quotes(event))
-            result = self._call("impact", {**payload, "previous_assessment": result,
+            result = self._call_event("impact", {**payload, "previous_assessment": result,
                 "verification": "Перепроверь масштаб для этого адресата. В предыдущей цитате указана "
                                 "только абсолютная денежная сумма. При максимальном балле приведи "
                                 "дословную цитату о её масштабе для самого предприятия или о решающем "

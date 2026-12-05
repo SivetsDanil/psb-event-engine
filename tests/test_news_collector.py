@@ -5,10 +5,12 @@ from concurrent.futures import ThreadPoolExecutor
 from threading import Barrier
 import tempfile
 import unittest
+from unittest.mock import patch
+from urllib.error import URLError
 import zipfile
 from pathlib import Path
 
-from news_mvp.collector import init_stream, poll_sources
+from news_mvp.collector import _fetch, init_stream, poll_sources
 from news_mvp.publisher import article_from_page, discover
 from news_mvp.sources import load_sources
 
@@ -76,6 +78,59 @@ class PublisherTests(unittest.TestCase):
         with closing(sqlite3.connect(self.db)) as db, db:
             self.assertEqual(db.execute("SELECT count(*) FROM publisher_links").fetchone()[0], 1)
 
+    def test_connection_timeout_defers_same_host_without_losing_backlog(self):
+        source = self.primary["url"]
+        entries = "".join(f'<entry><link href="/story-{i}"/><title>Налог {i}</title>'
+                          '<published>2026-07-12</published></entry>' for i in range(3))
+        feed = ("<feed>" + entries + "</feed>").encode()
+        calls = []
+
+        def disconnected(url, *_):
+            calls.append(url)
+            if url == source and len(calls) == 1:
+                return feed, None, url, {}
+            raise URLError(TimeoutError("TLS handshake timed out"))
+
+        first = poll_sources(self.db, [self.primary], fetch=disconnected, now=100)
+        self.assertEqual(len(calls), 2)
+        self.assertEqual((first["article_failures"], first["listing_failures"], first["failed_publishers"],
+                          first["pending_urls"]), (1, 0, 1, 3))
+        second = poll_sources(self.db, [self.primary], fetch=disconnected, now=131)
+        self.assertEqual(calls[-1], source)
+        self.assertEqual(len(calls), 3)
+        self.assertEqual((second["failures"], second["listing_failures"], second["pending_urls"]), (1, 1, 3))
+        page = "<article><p>МСП получили налоговую льготу.</p></article>".encode()
+        def recovered(url, *_):
+            return (feed if url == source else page), None, url, {}
+        third = poll_sources(self.db, [self.primary], fetch=recovered, now=162)
+        self.assertEqual((third["articles"], third["pending_urls"], third["failures"]), (3, 0, 0))
+
+    def test_aviaport_directory_is_skipped_in_listing_and_older_queue(self):
+        source = {"name": "АвиаПорт", "url": "https://www.aviaport.ru/news/", "rank": 3}
+        section = source["url"] + "press-releases/"
+        story = source["url"] + "novaya-liniya/"
+        listing = f'<a href="{section}">Рубрика</a><a href="{story}">Новость</a>'.encode()
+        self.assertEqual(discover(listing, None, source["url"]), [{"url": story}])
+        init_stream(self.db)
+        with closing(sqlite3.connect(self.db)) as db, db:
+            db.execute("INSERT INTO publisher_state(url,name,rank) VALUES(?,?,?)",
+                       (source["url"], source["name"], 3))
+            db.execute("INSERT INTO publisher_links(source_url,url) VALUES(?,?)", (source["url"],section))
+        def fetch(url, *_):
+            self.assertNotEqual(url, section)
+            page = '<article><p>Налог для МСП</p></article><time datetime="2026-07-12"></time><h1>Налог</h1>'
+            return (listing if url == source["url"] else page.encode()), None, url, {}
+        result = poll_sources(self.db, [source], fetch=fetch)
+        self.assertEqual((result["articles"],result["failures"],result["pending_urls"]), (1,0,0))
+
+    def test_empty_http_200_reports_publisher_response(self):
+        with patch("news_mvp.collector.build_opener") as opener:
+            response = opener.return_value.open.return_value
+            response.status = 200
+            response.read.return_value = b""
+            with self.assertRaisesRegex(ValueError, "пустой ответ"):
+                _fetch(self.url, self.primary["url"], {})
+
     def test_trigger_only_admits_new_content_and_freezes_categories(self):
         triggers = [{"code": "sofas", "keywords": ["диван", "мебель"]},
                     {"code": "fabric", "keywords": ["шелк"]}]
@@ -130,6 +185,14 @@ class PublisherTests(unittest.TestCase):
                          ("Заголовок","2026-11-04","Тело\nВторой абзац"))
         with self.assertRaisesRegex(ValueError,"дата выпуска"):
             article_from_page(b"<article><p>Story</p></article>",None,entries[0]["url"],{})
+
+    def test_related_news_block_is_not_part_of_the_publication(self):
+        page = ('<h1>История компании</h1><time datetime="2026-07-12"></time>'
+                '<div class="news__detail inner">Открыт новый магазин.'
+                '<div class="related_plot__block">Другие публикации '
+                '<div class="news__detail__share">Поделиться</div> Банкротство другой компании</div></div>')
+        article = article_from_page(page.encode(), None, self.url, {})
+        self.assertEqual(article["text"], "Открыт новый магазин.")
 
     def test_xlsx_hyperlink_columns_and_default_catalogue(self):
         path = self.root / "sources.xlsx"

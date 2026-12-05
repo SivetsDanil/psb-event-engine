@@ -48,6 +48,10 @@ def _site(url):
     return urlsplit(url).hostname.lower().removeprefix("www.")
 
 
+def is_section_link(url):
+    return _site(url) == "aviaport.ru" and urlsplit(url).path.rstrip("/") == "/news/press-releases"
+
+
 def owned_url(value, source_url):
     full = canonical_url(urljoin(source_url, value))
     host, site = _site(full), _site(source_url)
@@ -94,7 +98,8 @@ class PublisherHTML(HTMLParser):
             self.script = [len(self.stack), []]
         if hidden:
             return
-        if cls.intersection({"news__detail__top", "news__detail__share", "inner__comment"}):
+        if not self.excluded_depth and cls.intersection(
+                {"news__detail__top", "news__detail__share", "inner__comment", "related_plot__block"}):
             self.excluded_depth = len(self.stack)
         if tag == "p" and "article" in self.active and (not cls or "paragraph" in cls):
             self.paragraphs.append([])
@@ -183,7 +188,7 @@ def _rss_entries(root, source_url):
                       if l.get("rel", "alternate") == "alternate" and l.get("href")), "")
         if href:
             url = owned_url(href, source_url)
-            if url:
+            if url and not is_section_link(url):
                 yield {"url": url, "title": _first(item, "title"),
                        "text": _first(item, "encoded", "content"),
                        "published_at": _first(item, "published", "pubdate", "date")}
@@ -198,15 +203,16 @@ def discover(data, charset, source_url):
         return list(_rss_entries(root, source_url))
     page = PublisherHTML()
     page.feed(_decode(data, charset))
-    pattern = _PATTERNS.get(_site(source_url))
+    site = _site(source_url)
+    pattern = _PATTERNS.get(site)
     links = {}
     for href, in_article in page.links:
         try:
             url = owned_url(href, source_url)
-            if not url or url == canonical_url(source_url):
+            if not url or url == canonical_url(source_url) or is_section_link(url):
                 continue
             parsed = urlsplit(url)
-            path = parsed.path + ("?" + parsed.query if _site(source_url) == "favt.gov.ru" else "")
+            path = parsed.path + ("?" + parsed.query if site == "favt.gov.ru" else "")
             is_article = bool(re.search(pattern, path)) if pattern else in_article
             if is_article:
                 links[url] = {"url": url}

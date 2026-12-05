@@ -121,10 +121,12 @@ function render(value) {
   status.className = job?.status === "success" ? "up" : job?.status === "failed" ? "down" : "flat";
   byId("job-counts").hidden = !job;
   const issue = byId("job-error");
-  issue.textContent = job?.error || "";
+  // Older runs stored the number of failed requests without a separate count of affected sites.
+  issue.textContent = (job?.error || "").replace(/^Ошибок загрузки у источников: /, "Неудачных загрузок: ");
   issue.hidden = !job?.error;
-  const errors = job?.collection?.errors || [];
-  byId("source-errors").hidden = !errors.length;
+  const loadErrors = job?.collection?.errors || [];
+  const parseErrors = job?.parsing?.errors || [];
+  byId("source-errors").hidden = !loadErrors.length && !parseErrors.length;
   if (!job) {
     byId("job-info").textContent = "Запусков ещё не было.";
     return;
@@ -141,12 +143,14 @@ function render(value) {
   count("scored", job.parsing?.scored_articles);
   count("estimates", job.parsing?.estimates);
   count("remaining", job.parsing?.remaining);
-  if (errors.length) {
-    byId("source-summary").textContent = "Подробности ошибок сбора";
+  if (loadErrors.length || parseErrors.length) {
+    byId("source-summary").textContent = "Подробности ошибок запуска";
     const list = byId("source-errors-list");
-    list.replaceChildren(...errors.map(entry => {
+    const messages = loadErrors.map(entry => [entry.url, entry.message]);
+    messages.push(...parseErrors.map(entry => [entry.title || entry.article_id, entry.message]));
+    list.replaceChildren(...messages.map(parts => {
       const row = document.createElement("li");
-      row.textContent = [entry.url, entry.message].filter(Boolean).join(" — ");
+      row.textContent = parts.filter(Boolean).join(" — ");
       return row;
     }));
   }

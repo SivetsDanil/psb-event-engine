@@ -2,17 +2,20 @@
 
 import json
 import re
+import socket
 import sqlite3
+import ssl
 import time
 from concurrent.futures import ThreadPoolExecutor
 from http.client import HTTPException
 from contextlib import closing
 from pathlib import Path
-from urllib.error import HTTPError
+from urllib.error import HTTPError, URLError
+from urllib.parse import urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 from .corpus import _article, _matches, _normalized, _words
-from .publisher import article_from_page, discover, owned_url
+from .publisher import article_from_page, discover, is_section_link, owned_url
 from .sources import validate_sources
 
 
@@ -106,6 +109,8 @@ def _fetch(url, source_url, headers):
         data = rsp.read(_LIMIT + 1)
         if len(data) > _LIMIT:
             raise ValueError(f"Публикация или лента больше {_LIMIT} байт")
+        if not data.strip():
+            raise ValueError("Сайт вернул пустой ответ (HTTP 200)")
         return data, rsp.headers.get_content_charset(), rsp.geturl(), rsp.headers
 
 
@@ -167,10 +172,29 @@ def _retry(attempts, now):
     return now + min(86400, 30 * 2 ** min(attempts, 12))
 
 
-def _log_error(stats, url, exc):
+def _log_error(stats, url, exc, phase):
     stats["failures"] += 1
+    stats[phase + "_failures"] += 1
     if len(stats["errors"]) < 30:
-        stats["errors"].append({"url": url, "message": str(exc)[:500]})
+        stats["errors"].append({"url": url, "phase": phase, "message": str(exc)[:500]})
+
+
+def _connection_failed(exc):
+    reason = exc.reason if isinstance(exc, URLError) else exc
+    return isinstance(reason, (TimeoutError, ConnectionError, socket.gaierror, ssl.SSLError))
+
+
+def _origin(url):
+    parts = urlsplit(url)
+    return parts.scheme + "://" + parts.netloc + "/"
+
+
+def _defer_host(db, source_url, origin, retry):
+    # Keep pending articles on the unavailable origin. Regional editions on
+    # other hosts and other publishers remain independently accessible.
+    db.execute("""UPDATE publisher_links SET next_try=max(next_try,?)
+                  WHERE source_url=? AND status='pending' AND substr(url,1,length(?))=?""",
+               (retry, source_url, origin, origin))
 
 
 def _refresh_listing(db, source, state, now, options, stats, fetch):
@@ -200,9 +224,9 @@ def _refresh_listing(db, source, state, now, options, stats, fetch):
                 if row["status"] == "pending":
                     try:
                         stats[_accept(db, source, row["id"], item, *options)] += 1
-                    except ValueError as exc:
+                    except ValueError:
                         # Keep candidate for recovery by loading its publication page.
-                        _log_error(stats, item["url"], exc)
+                        pass
         db.execute("""
             UPDATE publisher_state SET etag=?,modified=?,attempts=0,next_try=0,last_error=NULL WHERE url=?
         """, (reply_headers.get("ETag"), reply_headers.get("Last-Modified"), source["url"]))
@@ -213,7 +237,17 @@ def _drain_links(db, source, per_source, now, options, stats, fetch):
         SELECT * FROM publisher_links WHERE source_url=? AND status='pending' AND next_try<=?
         ORDER BY next_try,id LIMIT ?
     """, (source["url"], now, per_source)).fetchall()
+    unavailable = set()
     for row in pending:
+        origin = _origin(row["url"])
+        if origin in unavailable:
+            continue
+        if is_section_link(row["url"]):
+            # A directory saved by an earlier version of HTML discovery.
+            with db:
+                db.execute("UPDATE publisher_links SET status='filtered',last_error=NULL "
+                           "WHERE id=? AND status='pending'", (row["id"],))
+            continue
         try:
             response = fetch(row["url"], source["url"], {})
             if response is None:
@@ -227,16 +261,21 @@ def _drain_links(db, source, per_source, now, options, stats, fetch):
                 if current["status"] == "pending":
                     stats[_accept(db, source, row["id"], data, *options)] += 1
         except _ERRORS as exc:
+            retry = _retry(row["attempts"], now)
             with db:
                 db.execute("""
                     UPDATE publisher_links SET attempts=attempts+1,next_try=?,last_error=?
                     WHERE id=? AND status='pending'
-                """, (_retry(row["attempts"], now), str(exc)[:500], row["id"]))
-            _log_error(stats, row["url"], exc)
+                """, (retry, str(exc)[:500], row["id"]))
+                if _connection_failed(exc):
+                    unavailable.add(origin)
+                    _defer_host(db, source["url"], origin, retry)
+            _log_error(stats, row["url"], exc, "article")
 
 
 def _poll_publisher(news_db, source, options, per_source, fetch, now):
-    stats = dict(polled=0, discovered=0, articles=0, duplicates=0, filtered=0, failures=0, errors=[])
+    stats = dict(polled=0, discovered=0, articles=0, duplicates=0, filtered=0, failures=0,
+                 listing_failures=0, article_failures=0, errors=[])
     with closing(sqlite3.connect(news_db, timeout=30)) as db:
         db.row_factory = sqlite3.Row
         db.execute("PRAGMA foreign_keys=ON")
@@ -246,12 +285,16 @@ def _poll_publisher(news_db, source, options, per_source, fetch, now):
                 stats["polled"] = 1
                 _refresh_listing(db, source, state, now, options, stats, fetch)
             except _ERRORS as exc:
+                retry = _retry(state["attempts"], now)
                 with db:
                     db.execute("""
                         UPDATE publisher_state SET attempts=attempts+1,next_try=?,last_error=? WHERE url=?
-                    """, (_retry(state["attempts"], now), str(exc)[:500], source["url"]))
-                _log_error(stats, source["url"], exc)
+                    """, (retry, str(exc)[:500], source["url"]))
+                    if _connection_failed(exc):
+                        _defer_host(db, source["url"], _origin(source["url"]), retry)
+                _log_error(stats, source["url"], exc, "listing")
         _drain_links(db, source, per_source, now, options, stats, fetch)
+    stats["failed_publishers"] = int(stats["failures"] > 0)
     return stats
 
 
@@ -273,7 +316,8 @@ def poll_sources(news_db, sources, *, registry=None, extra_keywords=(), triggers
     values = [re.escape(_normalized(word)) for word in extra_keywords if word.strip()]
     options = registry, _words("|".join(values)) if values else None, keep_all, tuple(triggers)
     stats = dict(sources=len(sources), polled=0, discovered=0, articles=0,
-                 duplicates=0, filtered=0, failures=0, errors=[])
+                 duplicates=0, filtered=0, failures=0, failed_publishers=0,
+                 listing_failures=0, article_failures=0, errors=[])
     fetch = fetch or _fetch
     init_stream(news_db)
     with closing(sqlite3.connect(news_db, timeout=30)) as db:

@@ -218,27 +218,32 @@ class NewsJobs:
         # Bound this job to the initial backlog. A concurrently running standalone
         # collector can continue feeding the queue for the next job.
         budget = None
-        first_error = None
+        eligible_at = int(time.time())
+        previous_rejection = False
         while not self._closed.is_set():
             limit = self.batch_size if budget is None else min(budget, self.batch_size)
             report = parse_pending(self.news_db, self.registry_db, models, limit=limit,
-                                   workspace_path=self.workspace_path)
+                                   workspace_path=self.workspace_path, eligible_at=eligible_at,
+                                   previous_rejection=previous_rejection)
+            previous_rejection = report.get("ended_on_rejection", False)
             count = report["processed_now"]
             attempted = count + report["failed_attempts"]
             stat["processed"] += count
             stat["scored_articles"] += report["scored_articles_now"]
             stat["estimates"] += report["estimates_now"]
             stat["remaining"] = report["remaining"]
-            if report["error"] and first_error is None:
-                first_error = report["error"]["message"]
+            if report["failed_attempts"]:
+                stat["failed_attempts"] = stat.get("failed_attempts", 0) + report["failed_attempts"]
+                errors = stat.setdefault("errors", [])
+                errors.extend(report["errors"][:30 - len(errors)])
             self._publish(job)
             if budget is None:
                 budget = report["remaining"] + count
             budget -= attempted
-            if not stat["remaining"] or attempted < limit or budget <= 0:
+            if report.get("provider_unavailable") or not stat["remaining"] or attempted < limit or budget <= 0:
                 break
-        if first_error:
-            return first_error
+        if stat.get("failed_attempts"):
+            return f"Не удалось оценить публикаций: {stat['failed_attempts']}. Подробности приведены ниже."
         if stat["remaining"]:
             return "В очереди остаются статьи для следующей попытки."
         return None
@@ -251,7 +256,8 @@ class NewsJobs:
                     collection = self._collect()
                     job["collection"] = collection
                     if collection["failures"]:
-                        problems.append(f"Ошибок загрузки у источников: {collection['failures']}.")
+                        problems.append(f"Неудачных загрузок: {collection['failures']}. "
+                                        f"Сайтов с ошибками: {collection['failed_publishers']} из {collection['sources']}.")
                     deferred = collection.get("sources", 0) - collection.get("polled", 0)
                     if deferred > 0:
                         problems.append(f"Источники с отложенным опросом: {deferred}.")

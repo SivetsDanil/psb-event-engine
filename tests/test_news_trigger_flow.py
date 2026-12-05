@@ -1,8 +1,15 @@
+import json
+import sqlite3
 import tempfile
+import threading
 import unittest
+from contextlib import closing
+from http.server import ThreadingHTTPServer
 from pathlib import Path
 from unittest.mock import patch
+from urllib.request import urlopen
 
+from main import PortfolioHandler
 from news_mvp.collector import poll_sources
 from news_mvp.demo import FixtureModels, INN, prepare
 from news_mvp.funnel import load_registry
@@ -128,3 +135,36 @@ class NewsTriggerFlowTests(unittest.TestCase):
                          (0.5, "https://primary.test/sales"))
         self.assertEqual(workspace.list_triggers(self.app, with_counts=True)[0]["filled"], 1)
         self.assertEqual(len(self.models.calls), 1)
+
+    def test_api_distinguishes_collected_processed_and_confirmed(self):
+        self.add_category()
+        handler = type("Handler", (PortfolioHandler,), {"workspace_path": self.app, "log_message": lambda *args: None})
+        with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server:
+            server.news_db = self.news
+            threading.Thread(target=server.serve_forever, daemon=True).start()
+
+            def counts():
+                with urlopen(f"http://127.0.0.1:{server.server_port}/api/admin/triggers", timeout=5) as reply:
+                    trigger, = json.load(reply)["triggers"]
+                return trigger["collected_articles"], trigger["processed_articles"], trigger["filled"]
+
+            try:
+                self.assertEqual(counts(), (0, 0, 0))
+                self.assertFalse(self.news.exists())
+                self.entries.update({"sale": SALE, "unrelated": UNRELATED})
+                self.collect()
+                self.assertEqual(counts(), (2, 0, 0))
+                self.parse()
+                self.assertEqual(counts(), (2, 2, 1))
+                with closing(sqlite3.connect(self.news)) as db, db:
+                    db.execute("INSERT INTO news_runs (id,settings) VALUES ('new-profile','{}')")
+                    db.execute("UPDATE news_stream_requested SET run_id='new-profile' WHERE slot='live'")
+                self.assertEqual(counts(), (2, 0, 1))
+                with closing(sqlite3.connect(self.news)) as db, db:
+                    db.execute("UPDATE news_stream_requested SET slot='fixture'")
+                    db.execute("UPDATE news_stream_active SET slot='fixture'")
+                self.assertEqual(counts(), (2, 0, 1))
+                server.news_db = self.news.parent
+                self.assertEqual(counts(), (None, None, 1))
+            finally:
+                server.shutdown()

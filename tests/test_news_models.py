@@ -80,9 +80,44 @@ class ModelContractsTest(unittest.TestCase):
     def test_budget_and_incomplete_generation(self):
         with self.mock_chat({"events": []}, reason="length"), self.assertRaisesRegex(ValueError, "неполный"):
             self.models.extract(self.article)
+        small = OllamaModels(num_ctx=4200)
         with patch("news_mvp.models.urlopen") as urlopen, self.assertRaisesRegex(ValueError, "контекста"):
-            self.models.extract(dict(self.article, text="ф" * 32768))
+            small.extract(self.article)
         urlopen.assert_not_called()
+
+    def test_long_article_keeps_end_and_deduplicates_grounded_events(self):
+        headline = self.quote
+        last = "Поставщик получил новый заказ."
+        article = {**self.article, "title": headline, "text": "Материалы обзора.\n" * 2500 + last}
+        parts = []
+
+        def fake_server(req, timeout):
+            part = json.loads(json.loads(req.data)["messages"][1]["content"])["article"]
+            parts.append(part["text"])
+            events = [self.event]
+            if last in part["text"]:
+                events.append({**self.event, "fact": last, "quote": last, "subjects": []})
+            result = {"events": events}
+            env = {"done": True, "done_reason": "stop", "message": {"content": json.dumps(result)}}
+            return io.BytesIO(json.dumps(env).encode())
+
+        with patch("news_mvp.models.urlopen", side_effect=fake_server):
+            output = list(self.models.extract_with_context(article))
+        self.assertGreater(len(parts), 1)
+        self.assertEqual([event["quote"] for _, event in output], [headline, last])
+        self.assertIn(last, output[-1][0]["text"])
+        self.assertTrue(all(part in article["text"] for part in parts))
+
+    def test_scoring_large_article_uses_grounded_event_evidence(self):
+        article = {**self.article, "text": "Длинный обзор. " * 9000 + self.quote}
+        scope = {"scope": "direct", "keys": ["c1"], "is_global": False, "quote": self.quote}
+        impact = {"impact": 0.5, "quote": self.quote}
+        with self.mock_chat(scope) as call:
+            self.assertEqual(self.models.scope(article, self.event, [self.target], "2026-12-01"), scope)
+            self.assertEqual(json.loads(json.loads(call.call_args.args[0].data)["messages"][1]["content"])
+                             ["article"]["text"], self.quote)
+        with self.mock_chat(impact):
+            self.assertEqual(self.models.impact(article, self.event, self.target, "2026-12-01"), impact)
 
     def test_global_scope_requires_confirmed_unrestricted_group(self):
         quote = "Всем МСП России разрешена отсрочка."

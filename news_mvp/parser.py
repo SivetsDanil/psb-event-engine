@@ -11,6 +11,7 @@ from pathlib import Path
 
 from .batch import SCHEMA, _connect, _evaluate, _json, _persist_article
 from .funnel import load_registry
+from .gradio_qwen import QwenRequestRejected
 from . import trigger_signals
 
 
@@ -71,19 +72,23 @@ _UNFINISHED = """
 """
 
 
-def _claim(db, run_id, through, token, lease, article_id=None):
+def _claim(db, run_id, through, token, lease, eligible_at, article_id=None, *, prefer_triggers=True):
     now = int(time.time())
     specific = " AND a.id=?" if article_id is not None else ""
-    params = (run_id, through, run_id, now)
+    params = (run_id, through, run_id, eligible_at)
     if article_id is not None:
         params += (article_id,)
+    params += (prefer_triggers,)
     with db:
         db.execute("BEGIN IMMEDIATE")
         row = db.execute("""
             SELECT a.* FROM articles a
             LEFT JOIN news_stream_work w ON w.run_id=? AND w.article_id=a.id
             WHERE """ + _UNFINISHED + """ AND (w.available_at IS NULL OR w.available_at<=?)
-        """ + specific + " ORDER BY a.published_at, a.id LIMIT 1", params).fetchone()
+        """ + specific + """
+            ORDER BY (? AND EXISTS (SELECT 1 FROM article_triggers t WHERE t.article_id=a.id)) DESC,
+                     coalesce(w.attempts,0), a.published_at, a.id LIMIT 1
+        """, params).fetchone()
         if row is not None:
             db.execute("""
                 INSERT INTO news_stream_work (run_id,article_id,token,available_at,attempts)
@@ -131,7 +136,8 @@ def _activate(db, slot, run_id, through):
     """, (through, slot, run_id))
 
 
-def parse_pending(news_db, registry_db, models, *, as_of=None, limit=50, article_id=None, workspace_path=None):
+def parse_pending(news_db, registry_db, models, *, as_of=None, limit=50, article_id=None, workspace_path=None,
+                  eligible_at=None, previous_rejection=False):
     """Process at most limit due articles. The model's horizon starts at publication.
 
     The cutoff controls admission of future articles. Advancing it does not
@@ -156,6 +162,9 @@ def parse_pending(news_db, registry_db, models, *, as_of=None, limit=50, article
     slot = "fixture" if config.get("provider") == "synthetic-fixtures" else "live"
     lease = max(600, int(2 * getattr(models, "timeout", 180)) + 60)
     processed, scored_articles, estimates = 0, 0, 0
+    eligible_at = int(time.time()) if eligible_at is None else eligible_at
+    consecutive_rejections = int(previous_rejection)
+    provider_unavailable = False
     errors = []
     with closing(_connect(news_db, "rw")) as db:
         db.executescript(SCHEMA + STREAM_SCHEMA + trigger_signals.SCHEMA)
@@ -171,9 +180,12 @@ def parse_pending(news_db, registry_db, models, *, as_of=None, limit=50, article
                 db.execute("SELECT 1 FROM news_scores WHERE run_id=? AND impact IS NOT NULL LIMIT 1",
                            (run_id,)).fetchone()):
                 _activate(db, slot, run_id, through)
-        for _ in range(1 if article_id is not None else limit):
+        for position in range(1 if article_id is not None else limit):
             token = uuid.uuid4().hex
-            article = _claim(db, run_id, through, token, lease, article_id)
+            # Give near-term visibility to subscribed topics while reserving
+            # every fifth slot of a regular batch for the general queue.
+            article = _claim(db, run_id, through, token, lease, eligible_at, article_id,
+                             prefer_triggers=(position + 1) % 5 != 0)
             if article is None:
                 break
             key = (run_id, article["id"], token)
@@ -200,13 +212,17 @@ def parse_pending(news_db, registry_db, models, *, as_of=None, limit=50, article
                         processed += 1
                         scored_articles += int(numeric > 0)
                         estimates += numeric
+                consecutive_rejections = 0
             except _LeaseExpired:
                 continue
             except (ValueError, RuntimeError, OSError) as exc:
                 _release_failed(db, key, exc)
-                errors.append({"article_id": article["id"], "message": str(exc)[:500]})
-                # Provider failures affect other articles too. Retry on the next poll.
-                if not isinstance(exc, ValueError):
+                errors.append({"article_id": article["id"], "title": article["title"][:160], "message": str(exc)[:500]})
+                # An unexplained rejection may be specific to the material.
+                # A second consecutive rejection, quota or transport error stops this poll.
+                consecutive_rejections = consecutive_rejections + 1 if isinstance(exc, QwenRequestRejected) else 0
+                if consecutive_rejections >= 2 or not isinstance(exc, (ValueError, QwenRequestRejected)):
+                    provider_unavailable = True
                     break
         total = db.execute("SELECT count(*) FROM articles WHERE published_at<=? "
                            "AND source_rank>=1", (through,)).fetchone()[0]
@@ -222,7 +238,8 @@ def parse_pending(news_db, registry_db, models, *, as_of=None, limit=50, article
     return {"run_id": run_id, "total": total, "done": total-remaining, "remaining": remaining,
             "processed_now": processed, "scored_articles_now": scored_articles,
             "estimates_now": estimates, "failed_attempts": len(errors), "errors": errors,
-            "error": errors[0] if errors else None}
+            "error": errors[0] if errors else None, "provider_unavailable": provider_unavailable,
+            "ended_on_rejection": bool(consecutive_rejections)}
 
 
 def read_latest_news_estimate(news_db):

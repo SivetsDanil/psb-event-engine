@@ -25,6 +25,12 @@ async function loadTriggers() {
       const filled = row.insertCell();
       filled.className = "r";
       filled.textContent = intFormat.format(trigger.filled) + " из " + intFormat.format(trigger.rows);
+      const progress = Number.isInteger(trigger.collected_articles) && Number.isInteger(trigger.processed_articles)
+        ? "Публикаций по ключевым словам категории — " + intFormat.format(trigger.collected_articles)
+          + ". Из них обработано моделью — " + intFormat.format(trigger.processed_articles) + "."
+        : "Статистика обработки публикаций временно недоступна.";
+      filled.title = progress + " Счётчик показывает число компаний с подтверждённой оценкой по категории, включая нулевую.";
+      filled.setAttribute("aria-description", filled.title);
       return row;
     }));
     const marks = data.feedback;

@@ -1,8 +1,12 @@
 """Publish confirmed stream events to the workspace without replaying the corpus."""
 
 import json
+from contextlib import closing
+from pathlib import Path
 
 from portfolio import workspace
+
+from .batch import _connect
 
 
 SCHEMA = """
@@ -17,6 +21,32 @@ BEGIN
     UPDATE news_trigger_delivery SET pending=1 WHERE article_id=NEW.id;
 END;
 """
+
+
+def read_trigger_progress(news_db):
+    """Articles admitted by each category and articles completed by the requested live run."""
+    if news_db is None or not Path(news_db).exists():
+        return {}
+    with closing(_connect(news_db, "ro")) as db:
+        db.execute("BEGIN")
+        tables = {r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+        if "article_triggers" not in tables:
+            return {}
+        run = None
+        for table in ("news_stream_requested", "news_stream_active"):
+            if table in tables:
+                run = db.execute(f"SELECT run_id FROM {table} WHERE slot='live'").fetchone()
+                if run:
+                    break
+        if run and "news_done" in tables:
+            rows = db.execute("""
+                SELECT t.code, COUNT(*), COUNT(d.article_id)
+                FROM article_triggers t LEFT JOIN news_done d ON d.article_id=t.article_id AND d.run_id=?
+                GROUP BY t.code
+            """, (run[0],))
+        else:
+            rows = db.execute("SELECT code,COUNT(*),0 FROM article_triggers GROUP BY code")
+        return {code: (collected, processed) for code, collected, processed in rows}
 
 
 def queue_signals(db, article, run_id, triggers, trace, scores):

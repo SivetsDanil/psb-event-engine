@@ -66,6 +66,22 @@ class NewsJobsTests(unittest.TestCase):
         self.assertIsNone(job["parsing"])
         self.assertIn("NEWS_LLM_BASE_URL", job["error"])
 
+    def test_partial_run_keeps_article_errors_and_distinguishes_sites_from_requests(self):
+        errors = [{"article_id": "a", "message": "Слишком длинная инструкция"},
+                  {"article_id": "b", "message": "Модель недоступна"}]
+        report = {"processed_now": 0, "scored_articles_now": 0, "estimates_now": 0, "remaining": 10,
+                  "failed_attempts": 2, "errors": errors, "error": errors[0], "provider_unavailable": True}
+        collection = dict(self.collection, sources=10, polled=10, failures=24, failed_publishers=6)
+        with patch.object(self.jobs, "_collect", return_value=collection), \
+             patch("news_mvp.__main__.configured_models"), \
+             patch("news_mvp.jobs.parse_pending", return_value=report) as parse:
+            self.jobs.run_now()
+            job = self.finished()["last_job"]
+        self.assertEqual(job["status"], "partial")
+        self.assertIn("Сайтов с ошибками: 6 из 10", job["error"])
+        self.assertEqual(job["parsing"]["errors"], errors)
+        parse.assert_called_once()
+
     def test_running_job_keeps_selected_model_after_switch(self):
         first = {"provider": "ollama", "base_url": "http://localhost:11434", "model": "qwen:first"}
         self.jobs.set_model_profile(first)
