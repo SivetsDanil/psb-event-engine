@@ -1,10 +1,11 @@
-"""Собрать презентацию в один независимый HTML и, по желанию, в PDF.
+"""Собрать презентацию финальной защиты в самостоятельный файл.
 
-    python presentation/build.py         пересобрать psb-msp-defense.html
-    python presentation/build.py --pdf   ещё и psb-msp-defense.pdf (Edge или Chrome без окна)
+    python presentation/build.py         пересобрать HTML
+    python presentation/build.py --pdf   дополнительно сохранить PDF
 
-Править нужно deck.src.html: скриншоты и данные графиков подключаются из assets/
-и при сборке встраиваются в итоговый файл, который открывается без сети и без папки assets.
+Исходник — deck.src.html. Второй чек-поинт заморожен в checkpoint-2/ в том виде, в котором его показали;
+его не пересобираем: pitch.src.html с показанной версией не совпадает.
+При сборке скриншоты и данные графиков из assets/ встраиваются в каждый HTML.
 """
 
 import argparse
@@ -20,9 +21,7 @@ HERE = Path(__file__).resolve().parent
 SOURCE = HERE / "deck.src.html"
 OUTPUT = HERE / "psb-msp-defense.html"
 PDF = HERE / "psb-msp-defense.pdf"
-# Короткая колода для питча — та же обложка, шесть слайдов.
-DECKS = ((SOURCE, OUTPUT, PDF),
-         (HERE / "pitch.src.html", HERE / "psb-msp-pitch.html", HERE / "psb-msp-pitch.pdf"))
+DECKS = ((SOURCE, OUTPUT, PDF),)
 MIME = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp", ".svg": "image/svg+xml"}
 BROWSERS = (
     r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",

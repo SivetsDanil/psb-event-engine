@@ -46,14 +46,9 @@
           <div class="advice-amount"><strong id="amount"></strong><span id="amount-label"></span></div>
           <p class="hint" id="secondary"></p>
           <details class="calc" id="calc-box"><summary>Как посчитано</summary><p id="calc"></p></details>
-          <div class="feedback-box">
+          <div class="feedback-box" id="feedback-box" hidden>
             <p class="q">Совет полезен?</p>
             <div id="feedback"></div>
-            <div id="comment-box" hidden>
-              <label class="sr-only" for="comment">Комментарий к отметке</label>
-              <textarea id="comment" maxlength="1000" placeholder="Что стоит учесть? Например: клиент уже обслуживается, продукт не подходит"></textarea>
-              <button class="btn ghost" id="comment-save" type="button">Сохранить комментарий</button>
-            </div>
             <p class="status" id="feedback-status" role="status"></p>
           </div>
         </section>

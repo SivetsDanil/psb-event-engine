@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Портфель МСП · коротко</title>
+<title>Портфель МСП · второй чек-поинт</title>
 <style>
 /* Короткая колода: слайд 1600×900, один главный объект на слайд, много воздуха.
    Токены и обложка-радар — из защитной колоды deck.src.html. */
@@ -43,7 +43,7 @@ p,h1,h2,h3,ol,ul{margin:0;padding:0;list-style:none}
 .brandline{display:flex;align-items:center;gap:28px}
 .brandline img{height:34px;width:auto;display:block;padding-right:28px;border-right:1px solid rgba(255,255,255,.18)}
 .dark .folio{color:#6670a8}
-.cover-grid{flex:1;min-height:0;display:grid;grid-template-columns:1fr 640px;gap:40px;align-items:center}
+.cover-grid{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 800px;gap:24px;align-items:center}
 .cover h1{font:600 136px/.92 var(--font-display);letter-spacing:-.03em;color:#fff}
 .cover .sub{margin-top:30px;font-size:30px;line-height:1.3;color:#cdd3ee;max-width:640px;text-wrap:balance}
 .cover .sub b{font-weight:600;color:#fff}
@@ -51,11 +51,12 @@ p,h1,h2,h3,ol,ul{margin:0;padding:0;list-style:none}
 .stats{display:flex;gap:56px;margin-top:64px}
 .stat b{display:block;font:600 46px/1 var(--font-display);color:#fff;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
 .stat span{display:block;margin-top:10px;font-size:17px;color:#9aa3d4}
-.radar svg{width:640px;height:auto;display:block}
-.rd-ring{fill:none;stroke:rgba(255,255,255,.13)}
+.radar svg{width:100%;height:auto;display:block}
+.rd-ring{fill:none;stroke:rgba(255,255,255,.2)}
 .rd-axis{stroke:rgba(255,255,255,.10)}
-.rd-lbl{font-size:14px;fill:#cdd3ee}
-.rd-pct{font-size:11.5px;fill:#7079b0}
+.rd-lbl{font-size:20px;font-weight:600;fill:currentColor;dominant-baseline:central}
+.rd-pct{font-size:17px;font-weight:600;font-variant-numeric:tabular-nums;fill:#cdd3ee;
+  paint-order:stroke;stroke:var(--night);stroke-width:3px;stroke-linejoin:round}
 
 /* ---------- 2 · что даёт ---------- */
 .duo{display:grid;grid-template-columns:1fr 1fr;gap:28px}
@@ -154,6 +155,47 @@ p,h1,h2,h3,ol,ul{margin:0;padding:0;list-style:none}
 .closing h2{font:600 120px/.95 var(--font-display);letter-spacing:-.03em;color:#fff}
 .closing p{margin-top:28px;font-size:28px;color:#cdd3ee}
 
+/* Материалы второго чек-поинта */
+.intro-line{margin-top:18px;max-width:1260px;color:var(--ink-2);font-size:24px;line-height:1.42}
+.side{min-height:280px;padding:32px 40px}
+.side h3{font-size:46px}
+.side p{margin-top:14px}
+.why{font-size:23px;line-height:1.4}
+.why b,.strip b{font-weight:650}
+.sequence{display:grid;grid-template-columns:repeat(3,1fr);gap:40px}
+.sequence>div,.metric-pair>div{border-top:2px solid var(--rule);padding-top:20px}
+.sequence>div:last-child,.metric-pair>div:first-child{border-color:var(--signal)}
+.over{display:block;font:600 17px/1.25 var(--font-display);letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2)}
+.sequence h3{font:600 38px/1.08 var(--font-display);margin:18px 0 14px}
+.sequence p,.progress-list p,.demo-reading p,.metric-pair p{font-size:23px;line-height:1.45;color:var(--ink-2);text-wrap:pretty}
+.strip{margin-top:40px;padding:20px 24px;background:var(--panel);font-size:22px;line-height:1.45;color:var(--ink-2)}
+.strip b{display:block;font-family:var(--font-display);color:var(--ink);margin-bottom:3px}
+.progress-list{display:grid;grid-template-columns:1fr 1fr;gap:32px 56px}
+.progress-list>div{border-top:2px solid var(--rule);padding:22px 0}
+.progress-list b{display:block;font:600 34px/1.1 var(--font-display);margin-bottom:12px}
+.mod span{font-size:18px;color:var(--ink-2);line-height:1.32}
+.mod.out span{color:#cdd3ee}
+.evidence-table{width:100%;border-collapse:collapse;font-size:24px;line-height:1.38}
+.evidence-table th,.evidence-table td{padding:20px 24px 20px 0;text-align:left;vertical-align:top;border-bottom:1px solid var(--rule)}
+.evidence-table th{font:600 16px/1.2 var(--font-display);color:var(--muted);text-transform:uppercase;letter-spacing:.07em}
+.evidence-table td{width:32%;color:var(--ink-2)}
+.evidence-table td:first-child{width:36%;font-weight:600;color:var(--ink)}
+.evidence-table td b{color:var(--ink);display:block;font:600 32px/1.1 var(--font-display)}
+.evidence-table .mono{font:18px/1.4 var(--font-mono)}
+.card-demo{display:grid;grid-template-columns:1.7fr 1fr;align-items:center;gap:48px}
+.demo-reading h3,.metric-pair strong{display:block;font:600 58px/1.08 var(--font-display);color:var(--ink);letter-spacing:-.025em;margin:16px 0}
+.demo-reading .demo-formula{border-left:4px solid var(--signal);padding-left:16px;margin:22px 0;font-weight:600;color:var(--ink)}
+.metric-pair{display:grid;grid-template-columns:1fr 1fr;gap:56px}
+.metric-pair strong{font-size:84px}
+.task{grid-template-columns:182px 1fr 1.55fr 180px;align-items:start;gap:20px}
+.task .i{font:600 19px/1.3 var(--font-display);color:var(--ink-2)}
+.task p{font-size:21px}
+.closing .close-body{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:flex-start}
+.closing h2{font-size:76px;line-height:1.02;max-width:1150px;text-wrap:balance}
+.closing p{max-width:1040px}
+.print-draft{display:none}
+.draft-link{margin-top:42px;color:var(--signal-glow);font:600 24px/1.3 var(--font-display);text-underline-offset:6px}
+
 /* ---------- навигация ---------- */
 .hud{position:fixed;right:18px;bottom:14px;display:flex;gap:6px;align-items:center;font:13px/1 var(--font-mono);color:#7f95b0;transition:opacity .2s}
 .hud button{width:40px;height:40px;border:0;border-radius:8px;background:rgba(255,255,255,.08);color:#cdd3ee;font-size:18px;cursor:pointer;transition:background .15s,transform .12s}
@@ -166,8 +208,9 @@ body.idle .hud{opacity:0}
 @page{size:1600px 900px;margin:0}
 @media print{
   html,body{height:auto;overflow:visible;background:none}
-  .slide{position:relative;left:auto;top:auto;transform:none;display:flex!important;page-break-after:always;break-after:page;animation:none}
-  .hud,#progress{display:none!important}
+  .slide{position:relative;left:auto;top:auto;transform:none;display:flex!important;page-break-after:always;break-after:page;animation:none!important}
+  .hud,#progress,.draft-link{display:none!important}
+  .print-draft{display:block;margin-top:42px;font-size:22px;color:var(--signal-glow)}
 }
 </style>
 </head>
@@ -181,150 +224,183 @@ body.idle .hud{opacity:0}
       <h1>Портфель<br>МСП</h1>
       <p class="sub"><b>Кому из&nbsp;малого бизнеса предложить продукт</b> и&nbsp;<span class="hot">у&nbsp;кого растёт риск</span></p>
       <div class="stats">
-        <div class="stat"><b>27&nbsp;291</b><span>компаний в&nbsp;периметре</span></div>
+        <div class="stat"><b>27&nbsp;291</b><span>ИНН в&nbsp;выборке</span></div>
         <div class="stat"><b>2&nbsp;813</b><span>с&nbsp;индексом риска</span></div>
-        <div class="stat"><b>0,3&nbsp;с</b><span>на&nbsp;весь портфель</span></div>
+        <div class="stat"><b>10</b><span>источников новостей</span></div>
       </div>
     </div>
-    <figure class="radar" style="margin:0"><svg id="radar" viewBox="-80 -30 800 700" role="img" aria-label="Компании периметра на радаре риска"></svg></figure>
+    <figure class="radar" style="margin:0"><svg id="radar" viewBox="-48 0 744 640" role="img" aria-label="Компании периметра на радаре риска"></svg></figure>
   </div>
 </section>
 
-<!-- 2 · ЧТО ДАЁТ -->
 <section class="slide">
-  <div class="rail"><span class="eyebrow">Продукт</span><span class="folio"></span></div>
-  <h2 class="title">Один экран, два взгляда на&nbsp;каждую компанию</h2>
+  <div class="rail"><span class="eyebrow">Кейс ПСБ</span><span class="folio"></span></div>
+  <h2 class="title">Как банк узнаёт, что у компании изменился бизнес</h2>
+  <p class="intro-line">ПСБ предложил автоматизировать мониторинг открытых источников. Одну публикацию можно прочитать вручную. Для тысяч МСП нужно найти адресата и понять, какое действие оправдано.</p>
   <div class="body">
     <div class="duo">
-      <div class="side"><div class="k">Продажи</div><h3>Потенциал</h3><p>Какой продукт банка нужен компании сейчас и&nbsp;сколько он&nbsp;принесёт</p></div>
-      <div class="side risk"><div class="k">Риски</div><h3>Сигнал риска</h3><p>Долги, убытки и&nbsp;события в&nbsp;новостях&nbsp;— раньше, чем просрочка</p></div>
+      <div class="side"><div class="k">Продажи</div><h3>Новый контракт</h3><p>Компания выиграла тендер. Менеджер уточняет, нужны ли ей оборотные средства для исполнения контракта.</p></div>
+      <div class="side risk"><div class="k">Риски</div><h3>Взыскание</h3><p>Суд подтвердил взыскание с компании. Риск-менеджер сверяет сумму с масштабом бизнеса и проверяет долговую нагрузку.</p></div>
     </div>
-    <p class="why">Каждое число объяснено <span>и&nbsp;ведёт к&nbsp;первоисточнику</span></p>
+    <p class="why">Что получает банк <span>ИНН компании, описание события, подходящие триггеры и источник.</span></p>
   </div>
 </section>
 
-<!-- 3 · МОДУЛИ -->
 <section class="slide">
-  <div class="rail"><span class="eyebrow">Как устроено</span><span class="folio"></span></div>
-  <h2 class="title">От&nbsp;новости до&nbsp;оценки в&nbsp;карточке компании</h2>
+  <div class="rail"><span class="eyebrow">Цель и границы проекта</span><span class="folio"></span></div>
+  <h2 class="title">На финале покажем путь одной новой публикации</h2>
+  <div class="body">
+    <div class="sequence">
+      <div><span class="over">Открытый источник</span><h3>Получить событие</h3><p>Сборщик сам находит публикацию. Из текста извлекаем факт и цитату, сохраняем дату и ссылку.</p></div>
+      <div><span class="over">Проверка</span><h3>Найти адресата</h3><p>Сверяем роль компании и ИНН. Для отраслевой меры проверяем ОКВЭД, регион и условия участия.</p></div>
+      <div><span class="over">Результат для банка</span><h3>Передать сигнал</h3><p>Покажем запись о продаже или риске и приём уведомления. Повтор той же публикации проверим вторым запуском.</p></div>
+    </div>
+    <p class="strip"><b>Границы хакатона</b> Работаем с открытыми данными. Подключение к CRM, решение о выдаче кредита и персональные коммерческие письма остаются за рамками проекта.</p>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="rail"><span class="eyebrow">Второй чек-поинт</span><span class="folio"></span></div>
+  <h2 class="title">Что команда собрала за 5 декабря</h2>
+  <div class="body">
+    <div class="progress-list">
+      <div><b>Реестр</b><p>Объединили по ИНН реестр МСП, годовую отчётность и налоговую задолженность. В отраслевой выборке 27&nbsp;291 ИНН.</p></div>
+      <div><b>Поток новостей</b><p>Связали сборщик с очередью статей, парсером и карточкой компании. Админка запускает цикл вручную или по расписанию.</p></div>
+      <div><b>Рабочее место</b><p>Менеджер видит основания продуктовой гипотезы, факторы риска и расчёт суммы. В админке доступны источники и настройки новостей.</p></div>
+      <div><b>Проверка</b><p>Сопоставили индекс с убытком следующего года. На учебных публикациях воспроизвели адресный сигнал, отраслевой сигнал и отсев шума.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="rail"><span class="eyebrow">Как работает прототип</span><span class="folio"></span></div>
+  <h2 class="title">Как публикация попадает к нужной компании</h2>
   <div class="body">
     <div class="flow">
       <div class="stage">
-        <div class="stage-h"><b>01</b><span>Сбор</span></div>
-        <div class="mod ext"><b>Каталог источников</b><span>URL и&nbsp;ранг доверия</span></div>
-        <div class="mod"><b>Сборщик новостей</b><span>поиск и&nbsp;отбор статей</span></div>
-        <div class="mod"><b>Очередь публикаций</b><span>тексты и&nbsp;ссылки</span></div>
-        <div class="mod ext"><b>Реестр МСП</b><span>ИНН, регион, ОКВЭД</span></div>
+        <div class="stage-h"><b>01</b><span>Источники</span></div>
+        <div class="mod ext"><b>Каталог из 10 разделов</b><span>Деловые издания и ведомственные публикации</span></div>
+        <div class="mod"><b>Очередь статей</b><span>Текст, дата, URL и ранг источника</span></div>
+        <div class="mod ext"><b>Реестр МСП</b><span>ИНН, название, ОКВЭД и регион</span></div>
       </div>
       <div class="arrow" aria-hidden="true">→</div>
       <div class="stage">
-        <div class="stage-h"><b>02</b><span>Парсер новостей</span></div>
+        <div class="stage-h"><b>02</b><span>Три задачи языковой модели</span></div>
         <div class="lane stage">
-          <div class="mod"><i>LLM 1</i><b>Извлечение фактов</b><span>что произошло и&nbsp;с&nbsp;кем</span></div>
-          <div class="mod"><b>Воронка</b><span>подбор компаний из&nbsp;реестра</span></div>
-          <div class="mod"><i>LLM 2</i><b>Проверка охвата</b><span>касается ли&nbsp;событие компании</span></div>
-          <div class="mod"><i>LLM 3</i><b>Оценка влияния</b><span>плюс или минус и&nbsp;насколько</span></div>
+          <div class="mod"><b>Извлечь факт</b><span>Кто участвовал, что произошло, где цитата</span></div>
+          <div class="mod"><b>Проверить адресата</b><span>Сначала реестр отбирает кандидатов, затем модель проверяет применимость события</span></div>
+          <div class="mod"><b>Оценить влияние</b><span>Знак и масштаб события для компании</span></div>
         </div>
       </div>
       <div class="arrow" aria-hidden="true">→</div>
       <div class="stage">
-        <div class="stage-h"><b>03</b><span>Оценка</span></div>
-        <div class="mod"><b>Оценки и&nbsp;цитаты</b><span>по&nbsp;каждой компании</span></div>
-        <div class="mod key"><b>Учёт доверия</b><span>оценка × вес источника</span></div>
-        <div class="mod out"><b>Карточка компании</b><span>новость и&nbsp;итоговая оценка</span></div>
+        <div class="stage-h"><b>03</b><span>Карточка и API</span></div>
+        <div class="mod key"><b>Поправка на источник</b><span>Ранг определяет вес оценки</span></div>
+        <div class="mod out"><b>Оценка по ИНН</b><span>В карточке видны публикация, цитата и ссылка</span></div>
       </div>
     </div>
+    <p class="strip"><b>По замечанию эксперта</b> Для сильной оценки важен масштаб события для конкретного бизнеса. Одной суммы в заголовке недостаточно.</p>
   </div>
 </section>
 
-<!-- 4 · СХЕМА -->
 <section class="slide">
-  <div class="rail"><span class="eyebrow">Архитектура</span><span class="folio"></span></div>
-  <figure class="scheme"><img src="assets/pipeline.png" alt="Схема движка: сбор новостей, парсер на трёх LLM, учёт доверия и карточка компании"></figure>
+  <div class="rail"><span class="eyebrow">Промежуточное демо · события</span><span class="folio"></span></div>
+  <h2 class="title">Три публикации прошли через учебный сценарий</h2>
+  <div class="body">
+    <table class="evidence-table"><thead><tr><th>Что поступило</th><th>Кого касается</th><th>Что выдал прототип</th></tr></thead><tbody>
+      <tr><td>«Учебная Аэрофото» потеряла контракт на 35&nbsp;% годовой выручки</td><td>Одна компания<br><span class="mono">ИНН 9900000017</span></td><td><b>−1</b> Негативное влияние</td></tr>
+      <tr><td>Малым предприятиям Тульской области доступна налоговая отсрочка</td><td>Два МСП подходят по региону и категории</td><td><b>+0,5</b> Обеим компаниям</td></tr>
+      <tr><td>Дрон снял открытие магазина</td><td>Фильтр отклонил заметку</td><td>Сигнал отсутствует</td></tr>
+    </tbody></table>
+    <p class="strip"><b>Условия прогона</b> Вымышленные публикации и фиксированные ответы модели. На финале повторим путь на свежем материале с подключённой моделью.</p>
+  </div>
 </section>
 
-<!-- СДЕЛАНО ЗА СЕГОДНЯ -->
 <section class="slide">
-  <div class="rail"><span class="eyebrow">Чек-поинт 2 · что сделали за сегодня</span><span class="folio"></span></div>
-  <h2 class="title">За день&nbsp;— от&nbsp;пустого репозитория до&nbsp;работающего MVP</h2>
+  <div class="rail"><span class="eyebrow">Промежуточное демо · триггеры</span><span class="folio"></span></div>
+  <h2 class="title">Один тендер даёт два повода для разговора</h2>
+  <p class="intro-line">Проверили правила на двух тестовых сообщениях с известным ИНН 9900000017.</p>
   <div class="body">
-    <div class="today">
-      <div class="done-item"><time>00:25</time><b>База реестра</b><p>27&nbsp;291 ИНН отрасли БАС: реестр МСП, отчётность и&nbsp;долги ФНС, гранты</p></div>
-      <div class="done-item"><time>02:57</time><b>MVP v0.1</b><p>индекс риска с&nbsp;разбором факторов и&nbsp;сценарии дохода банка</p></div>
-      <div class="done-item"><time class="soft">днём</time><b>Админка и&nbsp;триггеры</b><p>портфель, расчёт в&nbsp;карточке, триггеры новостей и&nbsp;отметки менеджеров</p></div>
-      <div class="done-item"><time class="soft">днём</time><b>Проверка индекса</b><p>аудит покрытия и&nbsp;сверка с&nbsp;фактическими убытками следующего года</p></div>
-      <div class="done-item"><time class="soft">днём</time><b>Источники по&nbsp;ИП</b><p>у&nbsp;24&nbsp;196 ИП нет отчётности&nbsp;— нашли замену: ЕГРИП, гранты ФНС, ЕИС, вакансии</p></div>
-      <div class="done-item"><time>17:00</time><b>Стиль ПСБ</b><p>рабочее место менеджера и&nbsp;презентация в&nbsp;фирменных цветах</p></div>
+    <table class="evidence-table"><thead><tr><th>Входной текст</th><th>Какие правила сработали</th><th>Действие банка</th></tr></thead><tbody>
+      <tr><td>«Компания выиграла тендер на экспорт продукции»</td><td>Победа в закупке<br>Внешнеэкономическая деятельность</td><td>Уточнить потребность в финансировании контракта, гарантии и услугах ВЭД.</td></tr>
+      <tr><td>«Суд подтвердил взыскание долга с компании»</td><td>Судебное взыскание</td><td>Проверить долговую нагрузку и платёжную дисциплину.</td></tr>
+    </tbody></table>
+    <p class="strip"><b>Что осталось соединить</b> В этом прогоне ИНН передали в обработчик правил. К защите свяжем результат автоматического разбора новости с выбором триггера и получателем уведомления.</p>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="rail"><span class="eyebrow">Промежуточное демо · рабочее место</span><span class="folio"></span></div>
+  <h2 class="title">Менеджер может проверить расчёт по ИНН</h2>
+  <div class="body">
+    <div class="card-demo">
+      <figure class="shot"><div class="frame"><img src="assets/demo-card.png" alt="Карточка «Нового интегратора» с открытым расчётом маржи"></div></figure>
+      <div class="demo-reading"><span class="over">«Новый интегратор»</span><h3>1&nbsp;182&nbsp;640&nbsp;₽</h3><p>Сценарная маржа банка за первый год при полном использовании расчётного кредита.</p><p class="demo-formula">15&nbsp;768&nbsp;530&nbsp;₽ среднего остатка × 7,5&nbsp;%</p><p>В портфеле выбираем оборотный кредит и открываем ИНН 5321199852. В карточке раскрываем «Как посчитано».</p></div>
     </div>
   </div>
 </section>
 
-<!-- ДЕМО -->
 <section class="slide">
-  <div class="rail"><span class="eyebrow">Чек-поинт 2 · промежуточные результаты</span><span class="folio"></span></div>
-  <h2 class="title">Рабочее место менеджера уже открывается на&nbsp;реальном реестре</h2>
+  <div class="rail"><span class="eyebrow">Проверка финансового индекса</span><span class="folio"></span></div>
+  <h2 class="title">Индекс и простое правило дали близкий результат</h2>
+  <p class="intro-line">На 2&nbsp;470 компаниях сравнили, как данные за 2024 год ранжируют риск бухгалтерского убытка в 2025-м. Метрика ROC AUC равна 0,5 при случайном порядке и 1 при идеальном.</p>
   <div class="body">
-    <div class="demo">
-      <figure class="shot"><div class="frame"><img src="assets/demo-list.png" alt="Список возможных клиентов с индексом риска и доходом банка"></div>
-        <figcaption>Портфель<span>20&nbsp;469 возможных клиентов, сортировка по&nbsp;доходу банка или риску</span></figcaption></figure>
-      <figure class="shot"><div class="frame"><img src="assets/demo-card.png" alt="Карточка компании: риск, факторы, предложение"></div>
-        <figcaption>Карточка компании<span>почему такой риск, что предложить и&nbsp;сколько это принесёт</span></figcaption></figure>
+    <div class="metric-pair">
+      <div><span class="over">Финансовый индекс</span><strong>0,689</strong><p>В этом тесте использовали доходы, расходы и доступный на конец 2024 года срок в реестре.</p></div>
+      <div><span class="over">Правило для сравнения</span><strong>0,686</strong><p>Выше ставим компании, у которых в предыдущем году уже был бухгалтерский убыток.</p></div>
     </div>
+    <p class="strip"><b>Что показывает проверка</b> Разница в пределах статистической погрешности. Для прогноза кредитного дефолта нужна отдельная история выдач и погашений.</p>
   </div>
 </section>
 
-<!-- 5 · ДОРОЖНАЯ КАРТА -->
 <section class="slide">
-  <div class="rail"><span class="eyebrow">Дорожная карта</span><span class="folio"></span></div>
-  <h2 class="title">MVP работает. Дальше&nbsp;— модули и&nbsp;доказательство формулы</h2>
+  <div class="rail"><span class="eyebrow">Ресурсный план</span><span class="folio"></span></div>
+  <h2 class="title">Что понадобится для финального прогона</h2>
   <div class="body">
-    <div class="road">
-      <span class="phase a">Сделано · 5 декабря</span><span class="phase b">Дальше</span>
-      <div class="step"><b>Периметр МСП</b><p>27&nbsp;291 компания отрасли БАС из&nbsp;открытых реестров</p></div>
-      <div class="step"><b>Индекс и&nbsp;доход</b><p>риск с&nbsp;разбором факторов и&nbsp;сценарий дохода по&nbsp;продукту</p></div>
-      <div class="step"><b>Рабочее место</b><p>портфель и&nbsp;карточка компании для менеджера</p></div>
-      <div class="step"><b>Админка</b><p>расчёты, триггеры новостей, отметки «совет полезен»</p></div>
-      <div class="step next"><b>Доделка модулей</b><p>сборщик новостей, LLM-парсер, учёт доверия к&nbsp;источникам</p></div>
-      <div class="step next"><b>Подтверждение гипотезы формулы</b><p>доказать на&nbsp;реальных исходах, что индекс точнее простых правил</p></div>
-    </div>
+    <table class="evidence-table"><thead><tr><th>Ресурс</th><th>Уже есть</th><th>Подготовить к показу</th></tr></thead><tbody>
+      <tr><td>Открытые данные</td><td>Реестр по ИНН, отчётность ФНС и каталог новостей</td><td>Свежая публикация, оригинал и второй документ для проверки повтора или противоречия</td></tr>
+      <tr><td>Среда запуска</td><td>Python, SQLite, браузер и три запроса к языковой модели</td><td>Доступ к источнику и выбранной модели. Резервная копия входов для офлайн-демо</td></tr>
+      <tr><td>Проверка результата</td><td>Учебный набор и автоматические тесты</td><td>Ручная разметка фактов и ИНН, тестовый получатель для подтверждения доставки</td></tr>
+    </tbody></table>
   </div>
 </section>
 
-<!-- ПЛАН ОСТАВШИХСЯ ЗАДАЧ -->
-<section class="slide">
-  <div class="rail"><span class="eyebrow">План оставшихся задач</span><span class="folio"></span></div>
-  <h2 class="title">Шесть задач до&nbsp;финальной защиты</h2>
-  <div class="body">
-    <div class="tasks">
-      <div class="task head"><span></span><span>Задача</span><span>Готово, когда</span><span>Кто</span></div>
-      <div class="task"><span class="i">01</span><b>Сборщик новостей</b><p>новости по&nbsp;ИНН каждый день попадают в&nbsp;очередь публикаций</p><span class="owner">Дима</span></div>
-      <div class="task"><span class="i">02</span><b>LLM-парсер</b><p>три модели ставят каждому триггеру оценку от&nbsp;−1 до&nbsp;+1</p><span class="owner">Егор</span></div>
-      <div class="task"><span class="i">03</span><b>Учёт доверия</b><p>оценка умножается на&nbsp;вес источника и&nbsp;видна в&nbsp;карточке</p><span class="owner">Женя</span></div>
-      <div class="task"><span class="i">04</span><b>Данные по&nbsp;ИП</b><p>24&nbsp;196 ИП получают признаки из&nbsp;ЕГРИП, ЕИС, грантов и&nbsp;вакансий</p><span class="owner">Женя</span></div>
-      <div class="task key"><span class="i">05</span><b>Гипотеза формулы</b><p>сейчас AUC <b>0,689</b> против 0,686 у&nbsp;правила «был убыток»&nbsp;— нужен явный отрыв</p><span class="owner">Данил</span></div>
-      <div class="task"><span class="i">06</span><b>Финальная защита</b><p>живое демо на&nbsp;новостях и&nbsp;итоговая версия этой презентации</p><span class="owner">Вся команда</span></div>
-    </div>
-  </div>
-</section>
-
-<!-- 5 · КОМАНДА -->
 <section class="slide">
   <div class="rail"><span class="eyebrow">Команда</span><span class="folio"></span></div>
-  <h2 class="title">Четыре роли&nbsp;— по&nbsp;одной на&nbsp;каждый слой системы</h2>
+  <h2 class="title">Кто отвечает за финальный показ</h2>
   <div class="body">
     <div class="team">
-      <div class="person lead"><span class="who">Данил</span><h3>Тимлид и&nbsp;архитектор</h3><p>Ведёт продукт и&nbsp;собирает систему в&nbsp;одно целое</p><div class="zone"><b>01–03</b>Вся система</div></div>
-      <div class="person"><span class="who">Дима</span><h3>Аналитик данных</h3><p>Собирает данные из&nbsp;реестров и&nbsp;новостей в&nbsp;единую базу</p><div class="zone"><b>01</b>Сбор</div></div>
-      <div class="person"><span class="who">Женя</span><h3>Аналитик сигналов</h3><p>Отбирает события-триггеры и&nbsp;взвешивает доверие к&nbsp;источникам</p><div class="zone"><b>03</b>Оценка</div></div>
-      <div class="person"><span class="who">Егор</span><h3>LLM-инженер</h3><p>Три модели: факты, охват и&nbsp;влияние события</p><div class="zone"><b>02</b>Парсер новостей</div></div>
+      <div class="person lead"><span class="who">Данил</span><h3>Тимлид и архитектор</h3><p>Связывает поток с портфелем, проверяет финансовую модель и ведёт сквозную репетицию.</p><div class="zone">Интеграция и защита</div></div>
+      <div class="person"><span class="who">Дима</span><h3>Аналитик данных</h3><p>Готовит реестр и свежие публикации. Проверяет источник, дату и доступность оригинала.</p><div class="zone">Сбор и реестр</div></div>
+      <div class="person"><span class="who">Женя</span><h3>Аналитик сигналов</h3><p>Проверяет основания для продукта или риска, вес источника и спорные примеры.</p><div class="zone">Правила и проверка</div></div>
+      <div class="person"><span class="who">Егор</span><h3>LLM-инженер</h3><p>Проверяет извлечение факта, привязку к адресату и оценку влияния на свежем тексте.</p><div class="zone">Парсер новостей</div></div>
     </div>
   </div>
 </section>
 
-<!-- 6 · ФИНАЛ -->
+<section class="slide">
+  <div class="rail"><span class="eyebrow">Дорожная карта</span><span class="folio"></span></div>
+  <h2 class="title">Что осталось между чек-поинтом и защитой</h2>
+  <p class="intro-line">Ориентировочные сроки отсчитываем от второго чек-поинта.</p>
+  <div class="body">
+    <div class="tasks">
+      <div class="task head"><span>Срок</span><span>Задача</span><span>Как проверим</span><span>Кто</span></div>
+      <div class="task"><span class="i">Первые 2 ч</span><b>Подготовить контрольные новости</b><p>Для продажи и риска зафиксированы верный ИНН, цитата и ожидаемое действие.</p><span class="owner">Дима, Женя</span></div>
+      <div class="task"><span class="i">Следующие 2 ч</span><b>Прогнать свежий вход</b><p>Сверяем ИНН, сигнал и цитату с разметкой. Вручную разбираем ложные совпадения.</p><span class="owner">Егор, Женя</span></div>
+      <div class="task"><span class="i">До репетиции</span><b>Проверить передачу сигнала</b><p>Тестовый получатель принимает запись с триггером. Повторная обработка сохраняет одно уведомление.</p><span class="owner">Данил, Егор</span></div>
+      <div class="task"><span class="i">Перед защитой</span><b>Повторить демо с чистого запуска</b><p>Сверяем слайды с последним прогоном, сохраняем пример ответа и резервные входы.</p><span class="owner">Вся команда</span></div>
+    </div>
+    <p class="strip"><b>Если времени мало</b> Сохраняем один пример продажи, один риск и проверку получения. Второй источник на показе, вакансии и новые графики переносим.</p>
+  </div>
+</section>
+
 <section class="slide dark closing">
-  <h2>Спасибо</h2>
-  <p>Портфель МСП · Авиахакатон ПСБ × МАИ · декабрь 2026</p>
+  <div class="rail"><span class="eyebrow">Вопрос к экспертам</span><span class="folio"></span></div>
+  <div class="close-body"><h2>Какого основания достаточно, чтобы менеджер взял сигнал в работу?</h2>
+    <p>На финале покажем цитату, роль компании, ИНН и действие банка. По обратной связи уточним правила для спорных событий.</p>
+    <a class="draft-link" href="psb-msp-defense.html">Черновик финальной защиты <span aria-hidden="true">↗</span></a>
+    <span class="print-draft">Полная версия с приложением в файле psb-msp-defense.pdf</span>
+  </div>
 </section>
 
 <div class="hud"><button id="prev" aria-label="Назад">←</button><span id="counter"></span><button id="next" aria-label="Вперёд">→</button></div>
@@ -363,11 +439,11 @@ body.idle .hud{opacity:0}
     E("circle", {cx: (cx + rr * Math.cos(a)).toFixed(1), cy: (cy + rr * Math.sin(a)).toFixed(1), r: risk >= 65 ? 2.8 : 2.2,
       fill: risk >= 65 ? "#ffa26b" : risk >= 40 ? "#d8662f" : "#9a5333"}, dots);
   }
-  [25, 50, 75, 100].forEach((p) => T(root, cx - 6, cy - radius(p) + 13, p + " %", "rd-pct", "end"));
+  [25, 50, 75, 100].forEach((p) => T(root, cx - 8, cy - radius(p) - 5, p + " %", "rd-pct", "end"));
   sectors.forEach((name, k) => {
-    const a = start + (k + 0.5) * step, x = cx + (R + 22) * Math.cos(a), y = cy + (R + 22) * Math.sin(a);
+    const a = start + (k + 0.5) * step, x = cx + (R + 12) * Math.cos(a), y = cy + (R + 22) * Math.sin(a);
     const anchor = Math.cos(a) > 0.25 ? "start" : Math.cos(a) < -0.25 ? "end" : "middle";
-    T(root, x, y + (Math.sin(a) < -0.5 ? -8 : Math.sin(a) > 0.5 ? 12 : 0), name, "rd-lbl", anchor);
+    T(root, x, y, name, "rd-lbl", anchor);
   });
 })();
 

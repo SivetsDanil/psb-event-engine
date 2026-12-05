@@ -47,9 +47,9 @@ nav a[aria-current=page]{color:var(--ink);border-color:var(--signal)}
 nav a:focus-visible{outline-color:var(--signal)}
 
 /* ---------- поиск и фильтры ---------- */
-.search input,select,.form input,.form select,.feedback-box textarea{border-color:#d3d8e8;background:#fff;border-radius:10px;transition:border-color .15s,box-shadow .15s}
+.search input,select,.form input,.form select{border-color:#d3d8e8;background:#fff;border-radius:10px;transition:border-color .15s,box-shadow .15s}
 .search input:hover,.form input:hover{border-color:#b6bdd6}
-.search input:focus,.form input:focus,.feedback-box textarea:focus{border-color:var(--signal);box-shadow:0 0 0 3px rgba(242,103,34,.15);outline:none}
+.search input:focus,.form input:focus{border-color:var(--signal);box-shadow:0 0 0 3px rgba(242,103,34,.15);outline:none}
 input:focus-visible,select:focus-visible,textarea:focus-visible{outline-color:var(--signal)}
 .count{color:var(--muted)}
 
