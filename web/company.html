@@ -41,42 +41,11 @@
         </section>
         <section class="panel" aria-labelledby="advice-title">
           <h2 id="advice-title">Совет</h2>
-          <p class="advice-name" id="advice-name"></p>
-          <ul class="advice-reasons" id="advice-reasons"></ul>
-          <p class="detail-note" id="advice-next"></p>
-          <div id="product-explanation" hidden>
-            <h3>Вклады новостных факторов</h3>
-            <div id="product-drivers"></div>
-          </div>
-          <h3 id="income-title">Доход банка за первые 12 месяцев при сделке</h3>
-          <p class="detail-product" id="scenario-name"></p>
-          <p class="product-origin" id="product-origin"></p>
-          <form id="deal-form" class="deal-form" method="get" action="/company" hidden>
-            <input type="hidden" name="source" value="registry">
-            <input type="hidden" name="segment" id="deal-segment">
-            <input type="hidden" name="inn" id="deal-inn">
-            <label>Сценарий дохода <select name="product" id="deal-product"></select></label>
-            <label hidden id="volume-field"><span id="volume-label"></span>
-              <input id="deal-volume" name="operation_volume" type="number" step="1" min="0"
-                     max="9007199254740991" placeholder="Сумма в рублях">
-            </label>
-            <button type="submit">Рассчитать</button>
-          </form>
-          <div class="advice-amount"><strong id="income-total"></strong></div>
-          <details class="calc" id="income-calculation" hidden><summary>Как посчитан доход</summary>
-            <dl class="facts" id="income-facts"></dl>
-          </details>
-          <p class="detail-note" id="income-note" hidden></p>
-        </section>
-        <section class="detail-panel" id="loss-panel" aria-labelledby="loss-title" hidden>
-          <h2 id="loss-title">Убыток банка по сценарию</h2>
-          <dl class="facts" id="loss-facts"></dl>
-          <h3>Рекомендуемая мера</h3>
-          <p class="detail-action" id="recommendation"></p>
-        </section>
-        <section class="panel" id="feedback-panel" aria-labelledby="feedback-title" hidden>
-          <h2 id="feedback-title">Оценка совета</h2>
-          <p class="advice-name" id="feedback-advice"></p>
+          <p class="advice-name" id="advice"></p>
+          <p class="hint" id="advice-why"></p>
+          <div class="advice-amount"><strong id="amount"></strong><span id="amount-label"></span></div>
+          <p class="hint" id="secondary"></p>
+          <details class="calc" id="calc-box"><summary>Как посчитано</summary><p id="calc"></p></details>
           <div class="feedback-box">
             <p class="q">Совет полезен?</p>
             <div id="feedback"></div>
@@ -88,14 +57,9 @@
             <p class="status" id="feedback-status" role="status"></p>
           </div>
         </section>
-        <section class="panel" id="signals-panel" aria-labelledby="signals-title" hidden>
+        <section class="panel" aria-labelledby="signals-title">
           <h2 id="signals-title">Сигналы из новостей</h2>
           <div id="signals"></div>
-        </section>
-        <section class="detail-panel company-news" id="news-panel" aria-labelledby="news-title" hidden>
-          <h2 id="news-title">Новости, влияющие на компанию</h2>
-          <p class="detail-note" id="news-status" role="status"></p>
-          <ol class="news-list" id="news-items" hidden></ol>
         </section>
       </div>
     </article>

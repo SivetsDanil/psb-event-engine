@@ -26,7 +26,7 @@ function showRisk(company) {
   for (const driver of drivers) {
     const box = el("details", "factor " + (driver.level || "neutral"));
     const summary = el("summary");
-    summary.append(el("span", "f-name", driver.label), el("span", "f-points", factorPoints.format(driver.contribution) + (registry ? " п. п." : " п.")),
+    summary.append(el("span", "f-name", driver.label), el("span", "f-points", signedPoints.format(driver.contribution) + (registry ? " п. п." : " п.")),
                    el("span", "f-tag", FACTOR_TAGS[driver.level] || ""));
     const bar = el("span", "f-bar");
     const fill = el("i");
@@ -38,12 +38,44 @@ function showRisk(company) {
   }
 }
 
+function showAdvice(data) {
+  const company = data.company;
+  const offer = company.income_scenario;
+  const current = segment === "current";
+  const advice = current ? company.recommendation : offer?.product_name || company.recommendation;
+  const amount = current ? company.amount_rub : offer?.amount_rub;
+  const calc = current ? company.calculation : offer?.calculation;
+  $("advice-title").textContent = current ? "Что сделать" : "Что предложить";
+  $("advice").textContent = advice || (current ? "Мера пока не определена" : "Уточнить потребность");
+  if (current) {
+    $("advice-why").textContent = "Мера зависит от уровня риска клиента.";
+  } else if (offer?.product_name) {
+    $("advice-why").textContent = registry && data.product_code !== "auto" ?
+      "Продукт выбран для расчёта сценария." : "Продукт подобран по данным компании.";
+  }
+  $("amount").textContent = Number.isFinite(amount) ? rub(amount) : "—";
+  $("amount-label").textContent = current ? "возможный убыток банка за 12 месяцев" : "доход банка за 12 месяцев при сделке";
+  $("calc-box").hidden = !Number.isFinite(amount) || !calc;
+  if (!$("calc-box").hidden) {
+    $("calc").textContent = current ?
+      (registry ? "Условная задолженность " : "Задолженность ") + rub(calc.exposure_rub) +
+        " × индекс " + percentValue(company.risk_score) + " × доля потерь " + percentValue(calc.loss_share * 100) + "." :
+      (calc.volume_label || "Объём продукта") + " " + rub(calc.volume_rub) +
+        " × " + percentValue(calc.bank_rate * 100) + ".";
+  }
+  if (current && offer?.amount_rub > 0) {
+    $("secondary").textContent = offer.product_name + " — возможный доход банка " + shortRub(offer.amount_rub) + " за год.";
+  } else if (!current && !Number.isFinite(amount) && ["guarantee", "acquiring"].includes(offer?.product_code)) {
+    $("secondary").textContent = "Для расчёта укажите объём операции в подробной карточке.";
+  }
+
+  const feedbackBox = $("feedback").closest(".feedback-box");
+  feedbackBox.hidden = !registry || !data.workspace_enabled || !advice;
+  if (!feedbackBox.hidden) showFeedback(data);
+}
+
 function showFeedback(data) {
   const company = data.company;
-  const advice = segment === "current" ? company.recommendation : company.scenario_product || company.recommendation;
-  if (!advice) return;
-  $("feedback-panel").hidden = false;
-  $("feedback-advice").textContent = advice;
   feedbackId = company.feedback?.id ?? null;
   if (company.feedback?.comment) $("comment").value = company.feedback.comment;
   $("comment-box").hidden = !company.feedback;
@@ -63,12 +95,32 @@ function showFeedback(data) {
 }
 
 function showSignals(company) {
-  $("signals-panel").hidden = false;
   const box = $("signals");
   const signals = company.signals || [];
-  if (!signals.length) {
-    box.append(el("p", "empty", "Новостей по компании пока нет. Сигнал появится, когда новость пройдёт обработку."));
+  const news = company.news;
+  const items = news?.items || [];
+  if (!signals.length && !items.length) {
+    const message = !registry ? "Новостные факторы учебного портфеля показаны в блоке риска." :
+      news?.status === "unavailable" ? "Оценки новостей временно недоступны." : "Подтверждённых сигналов пока нет.";
+    box.append(el("p", "empty", message));
     return;
+  }
+  if (items.length) {
+    const latest = items[0];
+    const row = el("div", "signal");
+    const details = el("details");
+    details.append(el("summary", "", latest.title + " · влияние " + factorPoints.format(latest.impact)));
+    if (latest.excerpt) details.append(el("p", "", latest.excerpt));
+    const source = el("p");
+    source.append(newsLink([latest.source, dateText(latest.published_at)].filter(Boolean).join(" · "), latest.url));
+    details.append(source);
+    if (items.length > 1) {
+      const all = el("a", "", "Все оценки в подробной карточке");
+      all.href = $("admin-link").href + "#news-panel";
+      details.append(all);
+    }
+    row.append(details);
+    box.append(row);
   }
   for (const signal of signals) {
     const row = el("div", "signal");
@@ -104,18 +156,14 @@ async function load() {
     $("segment-chip").classList.add(segment);
     $("company-name").textContent = shortName(company.name);
     $("company-name").title = company.name || "";
-    $("company-info").textContent = ["ИНН " + company.inn, company.activity, company.region,
-      company.okved && "ОКВЭД " + company.okved, registryTenure(company.risk_evidence),
-      data.period_end && "Срез " + dateText(data.period_end)].filter(Boolean).join(" · ");
+    const age = company.risk_evidence?.registry_age_months;
+    const tenure = Number.isInteger(age) && (age < 12 ? "В реестре МСП меньше года" :
+      "В реестре МСП " + years.format(Math.floor(age / 12)));
+    $("company-info").textContent = ["ИНН " + company.inn, company.region || company.activity,
+      company.okved && "ОКВЭД " + company.okved, tenure].filter(Boolean).join(" · ");
     showRisk(company);
-    $("advice-title").textContent = "Продукт для обсуждения";
-    showIncome(data);
-    if (segment === "current") showLoss(company);
-    if (registry) showNews(company.news);
-    if (registry && data.workspace_enabled) {
-      showSignals(company);
-      showFeedback(data);
-    }
+    showAdvice(data);
+    showSignals(company);
     $("detail").hidden = false;
     status.hidden = true;
   } catch (error) {
