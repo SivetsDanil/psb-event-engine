@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Триггеры новостей · Админка</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/ui.css">
+  <link rel="stylesheet" href="/theme.css">
+  <script src="/ui.js" defer></script>
+  <script src="/admin-triggers.js" defer></script>
+</head>
+<body>
+  <header class="bar"><div class="wrap bar-inner">
+    <div class="brand"><img src="/psb-logo.svg" alt="ПСБ" width="104" height="32"></div>
+    <span class="workspace">Админка</span>
+    <a class="bar-link" href="/">Интерфейс менеджера</a>
+  </div></header>
+  <main class="wrap">
+    <div class="intro"><div><h1>Триггеры новостей</h1>
+      <p class="subtitle">Каждый триггер — колонка в таблице news_signals. У новой колонки все компании получают NULL, обработанные новости записывают оценку от −1 до +1.</p></div></div>
+    <nav aria-label="Разделы админки">
+      <a href="/admin">Портфель</a>
+      <a href="/admin/triggers" aria-current="page">Триггеры новостей</a>
+      <a href="/admin/news">Сбор и оценка новостей</a>
+    </nav>
+    <section aria-label="Список триггеров">
+      <div class="dtable-wrap"><table class="dtable">
+        <thead><tr><th>Колонка</th><th>Название</th><th>Тип</th><th>Ключевые слова</th><th class="r">Заполнено</th></tr></thead>
+        <tbody id="trigger-rows"></tbody></table></div>
+    </section>
+    <section aria-labelledby="form-title">
+      <h2 id="form-title">Новый триггер</h2>
+      <form class="panel form" id="trigger-form" novalidate>
+        <label>Код колонки <input id="trigger-code" required placeholder="new_branch" autocomplete="off">
+          <small>Латиница, цифры и «_», с буквы.</small></label>
+        <label>Название <input id="trigger-title" required maxlength="120" placeholder="Открытие филиала"></label>
+        <label>Тип <select id="trigger-kind"><option value="sales">Возможность продаж</option><option value="risk">Риск-сигнал</option></select></label>
+        <label>Что предложить или сделать <input id="trigger-action" maxlength="200" placeholder="Кредит на развитие"></label>
+        <label class="wide">Ключевые слова <input id="trigger-keywords" placeholder="новый филиал, открыл офис, расширени">
+          <small>Через запятую, можно часть слова. По ним новость без готовой оценки получает +1 или −1.</small></label>
+        <div class="actions"><button class="btn" type="submit">Добавить</button><span class="hint" id="feedback-count"></span></div>
+      </form>
+      <div id="trigger-result" role="status"></div>
+    </section>
+  </main>
+</body>
+</html>

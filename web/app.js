@@ -7,7 +7,7 @@ const names = {
   potential: {title: "Возможные клиенты", order: "Сначала наибольший доход за 12 месяцев при заключении учебной сделки",
               risk: "Риск инвестирования", amount: "Доход от продукта", action: "Рекомендуемый продукт"}
 };
-let activeRequest = 0;
+let activeRequest = 0, searchTimer = null;
 
 function appendProductIncome(cell, calc) {
   const rate = percent.format(calc.bank_rate * 100) + " %";
@@ -92,39 +92,69 @@ function companyRow(row, labels, segment, source, product) {
   return tr;
 }
 
-function pageUrl(segment, source, product) {
-  const params = new URLSearchParams({segment, source});
-  if (source === "registry" && product) params.set("product", product);
-  return "?" + params.toString();
+function readState() {
+  const params = new URLSearchParams(location.search);
+  return {source: params.get("source") === "demo" ? "demo" : "registry",
+          segment: params.get("segment") === "current" ? "current" : "potential",
+          product: params.get("product") || "", q: params.get("q") || "",
+          sort: params.get("sort") === "risk" ? "risk" : "amount", order: params.get("order") === "asc" ? "asc" : "desc"};
+}
+
+function stateUrl(state) {
+  const params = new URLSearchParams({source: state.source, segment: state.segment});
+  if (state.source === "demo") return "?" + params;
+  if (state.segment === "potential" && state.product) params.set("product", state.product);
+  if (state.q) params.set("q", state.q);
+  if (state.sort !== "amount") params.set("sort", state.sort);
+  if (state.order !== "desc") params.set("order", state.order);
+  return "?" + params;
+}
+
+function showSort(state) {
+  document.querySelectorAll(".sort-btn").forEach((button) => {
+    const demo = state.source === "demo";
+    const active = button.dataset.sort === (demo ? "amount" : state.sort);
+    button.disabled = demo;
+    button.closest("th").setAttribute("aria-sort", active ? (demo || state.order === "desc" ? "descending" : "ascending") : "none");
+    button.querySelector(".sort-mark").textContent = active ? (demo || state.order === "desc" ? "↓" : "↑") : "↕";
+    button.classList.toggle("active", active);
+  });
+}
+
+function go(state, replace = false) {
+  clearTimeout(searchTimer);
+  const url = stateUrl(state);
+  if (url !== location.search) history[replace ? "replaceState" : "pushState"](null, "", url);
+  showSegment();
 }
 
 async function showSegment() {
-  const params = new URLSearchParams(location.search);
-  const segment = params.get("segment") === "current" ? "current" : "potential";
-  const source = params.get("source") === "demo" ? "demo" : "registry";
+  const state = readState();
+  const {segment, source, product} = state;
   const registry = source === "registry";
   const scenario = registry && segment === "potential";
-  const product = params.get("product");
+  byId("search-wrap").hidden = !registry;
+  if (byId("search").value !== state.q) byId("search").value = state.q;
+  showSort(state);
   const labels = balanceLabels(segment, registry);
   const requestId = ++activeRequest;
   byId("source").value = source;
   byId("scenario").hidden = !scenario;
   byId("product").disabled = true;
   document.querySelectorAll("nav a").forEach(link => {
-    link.href = pageUrl(link.dataset.segment, source, product);
+    link.href = stateUrl({...state, segment: link.dataset.segment, q: ""});
     if (link.dataset.segment === segment) link.setAttribute("aria-current", "page");
     else link.removeAttribute("aria-current");
   });
-  byId("scope").textContent = registry ? "Компании из реестра МСП" : "Гражданские беспилотные системы · учебные данные";
-  byId("list-title").textContent = "Топ-100 · " + (segment === "current" ? "прогноз убытка" : "доход от продукта");
+  byId("scope").textContent = registry ? "Кому предложить продукт и у кого растёт риск" : "Гражданские беспилотные системы · учебные данные";
   byId("caption").textContent = labels.title;
   byId("trend-head").textContent = labels.activity;
-  byId("risk-head").textContent = labels.risk;
-  byId("amount-head").textContent = labels.amount + " ↓";
+  byId("risk-label").textContent = labels.risk;
+  byId("amount-label").textContent = labels.amount;
   byId("action-head").textContent = labels.action;
   byId("order").textContent = registry ? (scenario ?
     "Доход за первый год при заключении сделки. Продукт для обсуждения подбирается по данным каждой компании." :
-    "Сначала наибольший сценарный убыток банка за 12 месяцев. Четверть ИНН условно отнесена к текущим клиентам.") : labels.order;
+    "Сценарный убыток банка за 12 месяцев. Четверть ИНН условно отнесена к текущим клиентам.") : labels.order;
   byId("note").textContent = registry ?
     "Для индекса запас прибыли сравнивается с месячными расходами, убыток и налоговый долг — с месячным доходом. " +
     "Срок в реестре МСП входит в оценку как нижняя граница возраста компании. " +
@@ -140,6 +170,11 @@ async function showSegment() {
   try {
     const query = new URLSearchParams({source});
     if (scenario && product) query.set("product", product);
+    if (registry) {
+      if (state.q) query.set("q", state.q);
+      query.set("sort", state.sort);
+      query.set("order", state.order);
+    }
     const response = await fetch("/api/portfolio/" + segment + "?" + query, {cache: "no-store"});
     if (!response.ok) throw new Error(String(response.status));
     const data = await response.json();
@@ -158,12 +193,14 @@ async function showSegment() {
     const scenarioCode = registry && scenario ? data.product_code : null;
     byId("rows").replaceChildren(...data.rows.map(row => companyRow(row, labels, segment, source, scenarioCode)));
     if (data.available !== false) {
-      byId("count").textContent = "Показано " + data.rows.length + " из " + rub.format(data.total) +
-        (registry ? " · с отчётностью " + rub.format(data.with_report) : "") +
-        (scenario ? " · с подбором " + rub.format(data.with_advice) + " · с оценкой дохода " + rub.format(data.with_estimate) : "");
+      const shown = registry && state.q
+        ? "Найдено " + rub.format(data.matched) + (data.matched > data.rows.length ? ", показаны первые " + data.rows.length : "")
+        : "Показано " + data.rows.length + " из " + rub.format(data.total);
+      byId("count").textContent = shown +
+        (registry && !state.q ? " · с отчётностью " + rub.format(data.with_report) : "") +
+        (scenario && !state.q ? " · с подбором " + rub.format(data.with_advice) + " · с оценкой дохода " + rub.format(data.with_estimate) : "");
       if (scenario && !data.with_estimate) {
-        byId("list-title").textContent = "Компании для уточнения условий";
-        byId("order").textContent = "Для расчёта дохода укажите объём операции в карточке. Сначала показаны компании с признаками потребности в этом продукте, затем остальные по ИНН.";
+        byId("order").textContent = "Для расчёта дохода укажите объём операции в карточке.";
       }
     }
     if (data.period_end) byId("date").textContent = data.period_end.split("-").reverse().join(".");
@@ -171,38 +208,42 @@ async function showSegment() {
     if (registry && data.available === false) {
       message.textContent = "Файл реестра data/drones.db отсутствует. ";
       const demoLink = element("a", "", "Посмотреть учебный пример");
-      demoLink.href = pageUrl(segment, "demo");
+      demoLink.href = stateUrl({...state, source: "demo"});
       message.append(demoLink);
     } else {
-      message.textContent = "В этой группе пока нет компаний.";
+      message.textContent = registry && state.q ? "По запросу не найдено компаний." : "В этой группе пока нет компаний.";
     }
   } catch (error) {
     if (requestId === activeRequest) message.textContent = "Не удалось загрузить портфель. Проверьте сервер и обновите страницу.";
   }
 }
 
-function navigate(url) {
-  if (new URL(url, location.href).href !== location.href) history.pushState(null, "", url);
-  showSegment();
-}
-
-byId("rows").addEventListener("click", event => {
+byId("rows").addEventListener("click", (event) => {
   if (event.target.closest("a") || window.getSelection()?.toString()) return;
   const link = event.target.closest("tr")?.querySelector(".company-link");
   if (!link) return;
   if (event.ctrlKey || event.metaKey || event.shiftKey) window.open(link.href, "_blank", "noopener");
   else location.assign(link.href);
 });
-document.querySelector("nav").addEventListener("click", event => {
+document.querySelector("nav").addEventListener("click", (event) => {
   const link = event.target.closest("a[data-segment]");
   if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
   event.preventDefault();
-  navigate(link.href);
+  go({...readState(), segment: link.dataset.segment, q: ""});
 });
-byId("source").addEventListener("change", event => {
-  const segment = document.querySelector("nav [aria-current]").dataset.segment;
-  navigate(pageUrl(segment, event.target.value));
+byId("source").addEventListener("change", (event) => {
+  go({segment: readState().segment, source: event.target.value, q: "", product: "", sort: "amount", order: "desc"});
 });
-byId("product").addEventListener("change", event => navigate(pageUrl("potential", "registry", event.target.value)));
+byId("product").addEventListener("change", (event) => go({...readState(), product: event.target.value}));
+document.querySelectorAll(".sort-btn").forEach((button) => button.addEventListener("click", () => {
+  const state = readState();
+  // Повторный клик по той же колонке меняет направление, новая колонка начинается с наибольших значений.
+  const order = state.sort === button.dataset.sort && state.order === "desc" ? "asc" : "desc";
+  go({...state, sort: button.dataset.sort, order});
+}));
+byId("search").addEventListener("input", (event) => {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(() => go({...readState(), q: event.target.value.trim()}, true), 300);
+});
 window.addEventListener("popstate", showSegment);
 showSegment();

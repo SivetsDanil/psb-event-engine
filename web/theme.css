@@ -1,0 +1,112 @@
+/* Фирменная тема ПСБ поверх style.css и ui.css: глубокий синий, оранжевый акцент,
+   тёмная «обложка» над списком, как в презентации. Только внешний вид — разметку и логику не трогает. */
+:root{
+  --night:#141f5c; --night-2:#1c2a73; --signal:#f26722; --signal-ink:#c94d0f; --signal-soft:#fdeee4; --signal-glow:#ff9a5c;
+  --ink:#1a2358; --ink-2:#3d4670; --muted:#6b7394; --line:#e2e5f0; --soft:#f0f2f8; --page:#f4f5fa;
+  --sale:#2d4bb3; --sale-bg:#e8ecfa;
+  --ring:0 0 0 1px rgba(26,35,88,.07),0 1px 2px rgba(26,35,88,.05),0 6px 18px -8px rgba(26,35,88,.12);
+  --ring-hover:0 0 0 1px rgba(26,35,88,.1),0 2px 4px rgba(26,35,88,.06),0 14px 30px -12px rgba(26,35,88,.22);
+  --ease:cubic-bezier(.23,1,.32,1);
+  --font-display:Bahnschrift,"DIN Alternate","Segoe UI Variable Display","Segoe UI",system-ui,sans-serif;
+  font-family:"Segoe UI Variable Text","Segoe UI",Inter,Arial,sans-serif;
+  color:var(--ink);background:var(--page);-webkit-font-smoothing:antialiased;
+}
+body{overflow-x:hidden;background:var(--page)}
+h1,h2,.advice-name,.panel h2,.detail-panel h2{font-family:var(--font-display);color:var(--ink)}
+
+/* ---------- шапка ---------- */
+.bar{position:relative;background:var(--night);box-shadow:inset 0 -1px 0 rgba(255,255,255,.06)}
+.bar::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:linear-gradient(90deg,var(--night-2) 0 72%,var(--signal) 72%)}
+.bar-inner{min-height:68px}
+.brand img{display:block;height:30px;width:auto}
+.workspace{color:#cdd3ee;border-left-color:rgba(255,255,255,.18)}
+.bar-link{color:#e8ebf7;border-color:rgba(255,255,255,.2);border-radius:999px;padding:7px 14px;transition:background .15s,border-color .15s,transform .12s}
+.bar-link:hover{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.35)}
+.bar-link:active{transform:scale(.97)}
+.source{color:#cdd3ee}
+.source select{background:var(--night-2);border-color:rgba(255,255,255,.22);border-radius:999px;padding:6px 12px}
+
+/* ---------- обложка над списком: продолжает шапку ---------- */
+.intro{position:relative;isolation:isolate;padding:44px 0 40px;color:#fff}
+.intro::before{content:"";position:absolute;z-index:-1;top:0;bottom:0;left:-50vw;right:-50vw;
+  background:radial-gradient(700px 320px at 78% 30%,rgba(58,86,196,.55),rgba(58,86,196,0) 70%),var(--night)}
+.intro::after{content:"";position:absolute;z-index:-1;right:6%;top:50%;width:260px;height:260px;margin-top:-130px;border-radius:50%;
+  background:repeating-radial-gradient(circle,rgba(255,255,255,.09) 0 1px,transparent 1px 32px);
+  -webkit-mask:radial-gradient(circle,#000 40%,transparent 72%);mask:radial-gradient(circle,#000 40%,transparent 72%)}
+.intro h1{color:#fff;font-weight:600;letter-spacing:-.03em;font-size:clamp(2.2rem,4vw,3.4rem)}
+.intro p,.intro .subtitle{color:#cdd3ee;font-size:1.05rem}
+.intro .date{background:rgba(255,255,255,.07);box-shadow:inset 0 0 0 1px rgba(255,255,255,.12);border-radius:12px;padding:12px 16px}
+.intro .date span{color:#9aa3d4}
+.intro .date strong{color:#fff}
+
+/* ---------- вкладки ---------- */
+nav{border-bottom:1px solid var(--line);gap:8px;margin-top:22px}
+nav a{color:var(--muted);padding:12px 14px 14px;border-bottom-width:3px;transition:color .15s,border-color .2s var(--ease)}
+nav a:hover{color:var(--ink)}
+nav a[aria-current=page]{color:var(--ink);border-color:var(--signal)}
+nav a:focus-visible{outline-color:var(--signal)}
+
+/* ---------- поиск и фильтры ---------- */
+.search input,select,.form input,.form select,.feedback-box textarea{border-color:#d3d8e8;background:#fff;border-radius:10px;transition:border-color .15s,box-shadow .15s}
+.search input:hover,.form input:hover{border-color:#b6bdd6}
+.search input:focus,.form input:focus,.feedback-box textarea:focus{border-color:var(--signal);box-shadow:0 0 0 3px rgba(242,103,34,.15);outline:none}
+input:focus-visible,select:focus-visible,textarea:focus-visible{outline-color:var(--signal)}
+.count{color:var(--muted)}
+
+/* ---------- таблица ---------- */
+.table-wrap,.dtable-wrap{border:0;border-radius:16px;box-shadow:var(--ring);background:#fff}
+thead,.dtable th{background:#f0f2f8}
+thead th,.dtable th{color:var(--muted);font-size:.8rem;letter-spacing:.04em;text-transform:uppercase}
+td,.dtable td{border-top-color:#eceef5}
+#rows tr{transition:background .15s,box-shadow .2s var(--ease)}
+#rows tr:hover,#rows tr:focus-within{background:#f7f8fc;box-shadow:inset 3px 0 0 var(--signal)}
+#rows tr{animation:row-in .32s var(--ease) both}
+#rows tr:nth-child(2){animation-delay:.03s}#rows tr:nth-child(3){animation-delay:.06s}#rows tr:nth-child(4){animation-delay:.09s}
+#rows tr:nth-child(5){animation-delay:.12s}#rows tr:nth-child(6){animation-delay:.15s}#rows tr:nth-child(7){animation-delay:.18s}
+#rows tr:nth-child(n+8){animation-delay:.21s}
+@keyframes row-in{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.company-link{color:var(--ink);text-decoration-color:#c3c8de}
+.company-link:hover,.back-link:hover{color:var(--signal-ink)}
+.back-link{color:var(--muted)}
+.sort-btn:hover,.sort-btn.active{color:var(--ink)}
+.sort-btn.active .sort-mark{color:var(--signal)}
+.amount strong{font-family:var(--font-display);font-size:1.08rem}
+
+/* ---------- панели карточки ---------- */
+.panel,.detail-panel{border:0;border-radius:16px;box-shadow:var(--ring);transition:box-shadow .2s var(--ease)}
+.panel:hover,.detail-panel:hover{box-shadow:var(--ring-hover)}
+.company-heading h1{letter-spacing:-.03em}
+.chip.current{background:var(--signal-soft);color:var(--signal-ink)}
+.gauge-value strong,.advice-amount strong,.detail-value .risk{font-family:var(--font-display);color:var(--ink)}
+.num-tile{background:var(--soft);border-radius:12px}
+.num-tile strong{font-family:var(--font-display)}
+.factor{border-color:var(--line);transition:box-shadow .2s var(--ease)}
+.factor:hover{box-shadow:var(--ring)}
+.calc summary,.signal details summary{color:var(--sale)}
+
+/* ---------- кнопки ---------- */
+.btn{background:var(--signal);border-color:var(--signal);border-radius:10px;transition:background .15s,transform .12s,box-shadow .15s}
+.btn:hover{background:var(--signal-ink);border-color:var(--signal-ink)}
+.btn:active{transform:scale(.97)}
+.btn.ghost{background:#fff;color:var(--ink);border-color:#d3d8e8}
+.btn.ghost:hover{border-color:var(--ink);background:#fff}
+.fb button{border-color:#d3d8e8;border-radius:10px;transition:background .15s,color .15s,border-color .15s,transform .12s}
+.fb button:active{transform:scale(.97)}
+
+/* ---------- появление страницы ---------- */
+main{animation:page-in .4s var(--ease) both}
+@keyframes page-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){main,#rows tr{animation:none}#rows tr,.panel,.detail-panel,.btn,.bar-link{transition:none}}
+
+@media (max-width:720px){
+  .intro{padding:28px 0 24px}
+  .intro::after{display:none}
+  .brand img{height:24px}
+  tbody tr{border:0;box-shadow:var(--ring);border-radius:14px}
+  .table-wrap{box-shadow:none;background:transparent}
+}
+
+/* карточка: риск слева на всю высоту, справа предложение и под ним новости */
+.grid2:has(.risk-panel){grid-template-rows:auto 1fr}
+.risk-panel{grid-row:span 2}
+@media (max-width:900px){.grid2:has(.risk-panel){grid-template-rows:none}.risk-panel{grid-row:auto}}

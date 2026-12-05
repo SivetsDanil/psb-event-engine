@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Карточка · Админка</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/ui.css">
+  <link rel="stylesheet" href="/theme.css">
+  <script src="/ui.js" defer></script>
+  <script src="/company-details.js" defer></script>
+  <script src="/admin-company.js" defer></script>
+</head>
+<body>
+  <header class="bar"><div class="wrap bar-inner">
+    <div class="brand"><img src="/psb-logo.svg" alt="ПСБ" width="104" height="32"></div>
+    <span class="workspace">Админка</span>
+    <a class="bar-link" id="manager-link" href="/">Как видит менеджер</a>
+  </div></header>
+  <main class="wrap company-page">
+    <a class="back-link" id="back-link" href="/"><span aria-hidden="true">←</span> К списку компаний</a>
+    <p id="detail-status" role="status">Загрузка карточки…</p>
+    <article id="detail" hidden>
+      <header class="company-heading">
+        <p id="detail-scope"></p>
+        <h1 id="company-name"></h1>
+        <p id="company-info"></p>
+      </header>
+      <div class="detail-grid">
+        <section class="detail-panel" aria-labelledby="risk-title">
+          <h2 id="risk-title">Индекс риска</h2>
+          <div class="detail-value" id="detail-risk"></div>
+          <h3>Ключевые факторы риска</h3>
+          <div id="risk-drivers"></div>
+          <p class="detail-note" id="risk-baseline"></p>
+        </section>
+        <section class="detail-panel" aria-labelledby="advice-title">
+          <h2 id="advice-title">Продукт для обсуждения</h2>
+          <p class="detail-product" id="advice-name"></p>
+          <ul class="advice-reasons" id="advice-reasons"></ul>
+          <p class="detail-note" id="advice-next"></p>
+          <div id="product-explanation" hidden>
+            <h3>Вклады новостных факторов</h3>
+            <div id="product-drivers"></div>
+          </div>
+          <h3 id="income-title">Доход банка за первые 12 месяцев при сделке</h3>
+          <p class="detail-product" id="scenario-name"></p>
+          <p class="product-origin" id="product-origin"></p>
+          <form id="deal-form" class="deal-form" method="get" action="/admin/company" hidden>
+            <input type="hidden" name="source" value="registry">
+            <input type="hidden" name="segment" id="deal-segment">
+            <input type="hidden" name="inn" id="deal-inn">
+            <label>Сценарий дохода <select name="product" id="deal-product"></select></label>
+            <label hidden id="volume-field"><span id="volume-label"></span>
+              <input id="deal-volume" name="operation_volume" type="number" step="1" min="0"
+                     max="9007199254740991" placeholder="Сумма в рублях">
+            </label>
+            <button type="submit">Рассчитать</button>
+          </form>
+          <dl class="facts" id="income-facts"></dl>
+          <p class="detail-note" id="income-note" hidden></p>
+        </section>
+        <section class="detail-panel" id="loss-panel" aria-labelledby="loss-title" hidden>
+          <h2 id="loss-title">Убыток банка по сценарию</h2>
+          <dl class="facts" id="loss-facts"></dl>
+          <h3>Рекомендуемая мера</h3>
+          <p class="detail-action" id="recommendation"></p>
+        </section>
+        <section class="detail-panel company-news" id="news-panel" aria-labelledby="news-title" hidden>
+          <h2 id="news-title">Новости, влияющие на компанию</h2>
+          <p class="detail-note" id="news-status" role="status"></p>
+          <ol class="news-list" id="news-items" hidden></ol>
+        </section>
+      </div>
+    </article>
+  </main>
+</body>
+</html>

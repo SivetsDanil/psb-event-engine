@@ -26,6 +26,26 @@ class UnknownProduct(ValueError):
     """Запрошенный код отсутствует в каталоге."""
 
 
+SORTS = ("amount", "risk")
+
+
+def _sort_key(sort: str, descending: bool, current: bool, product_code: str):
+    """При любом направлении строки без числа идут после рассчитанных."""
+    sign = -1 if descending else 1
+    if sort == "risk":
+        return lambda row: (row["risk_score"] is None, sign * (row["risk_score"] or 0), -(row["amount_rub"] or 0), row["inn"])
+
+    def amount_key(row):
+        amount = row["amount_rub"]
+        if amount is None and not current:
+            suggested = row["product_advice"]["product_code"]
+            relevant = bool(suggested) and product_code in ("auto", suggested)
+            return (True, 0, not relevant, 0, row["inn"])
+        return (amount is None, sign * (amount or 0), False, -(row["reported_income_rub"] or 0), row["inn"])
+
+    return amount_key
+
+
 # В features только одна сумма на ИНН. Дату можно установить, если по ИНН
 # есть документ отчётности и все такие документы указывают один период.
 _CANDIDATES = """
@@ -194,17 +214,35 @@ def assess_record(record, snapshot, *, include_evidence=False):
             "reported_income_rub": income, **result}
 
 
+def company_names(inns=None, db_path: Path = REGISTRY) -> dict:
+    """ИНН → наименование из выгрузки. Без списка ИНН возвращаются все компании."""
+    if not db_path.is_file():
+        return {}
+    with closing(sqlite3.connect(db_path.resolve().as_uri() + "?mode=ro", uri=True)) as db:
+        if inns is None:
+            return dict(db.execute("SELECT inn, name FROM companies"))
+        wanted, names = list(dict.fromkeys(inns)), {}
+        for start in range(0, len(wanted), 500):
+            chunk = wanted[start:start + 500]
+            names.update(db.execute("SELECT inn, name FROM companies WHERE inn IN (%s)" % ",".join("?" * len(chunk)),
+                                    chunk))
+        return names
+
+
 def read_registry_portfolio(segment: str, product_code: Optional[str] = None,
                             db_path: Path = REGISTRY, product_path: Path = PRODUCTS, *,
-                            inn=None, operation_volume=None) -> dict:
+                            inn=None, operation_volume=None, query: Optional[str] = None,
+                            sort: str = "amount", descending: bool = True) -> dict:
     if segment not in SEGMENTS:
         raise ValueError("Неизвестная группа клиентов")
+    if sort not in SORTS:
+        raise ValueError("Неизвестная сортировка")
     current = segment == "current"
     products = load_products(product_path)
     available = db_path.is_file()
     data = {"source": "registry", "segment": segment, "period_end": None, "available": available,
             "client_status_available": False, "client_assignment": "simulated",
-            "total": 0, "with_report": 0, "limit": LIMIT, "rows": []}
+            "total": 0, "with_report": 0, "scored": 0, "limit": LIMIT, "rows": []}
     catalog = {p.code: p for p in products}
     mode = product_code or "auto"
     if mode != "auto" and mode not in catalog:
@@ -277,15 +315,14 @@ def read_registry_portfolio(segment: str, product_code: Optional[str] = None,
             "recommendation": action, "scenario_product": product.name if product else None,
             "product_advice": advice, **forecast,
         })
-    def priority(row):
-        amount = row["amount_rub"]
-        if current or amount is not None:
-            return (amount is None, -(amount or 0), False, -(row["reported_income_rub"] or 0), row["inn"])
-        suggested = row["product_advice"]["product_code"]
-        relevant = bool(suggested) and mode in ("auto", suggested)
-        return (True, 0, not relevant, 0, row["inn"])
-
-    rows.sort(key=priority)
+    # Сортировка всей группы выполняется до отбора первых строк.
+    rows.sort(key=_sort_key(sort, descending, current, mode))
     data.update(total=len(rows), with_report=sum(row["reported_income_rub"] is not None for row in rows),
-                rows=rows[:LIMIT])
+                scored=sum(row["risk_score"] is not None for row in rows))
+    needle = (query or "").strip().casefold()
+    if needle:
+        # Поиск по ИНН или названию применяется после ранжирования всей группы.
+        rows = [row for row in rows if needle in row["inn"] or needle in (row["name"] or "").casefold()]
+        data["matched"] = len(rows)
+    data["rows"] = rows[:LIMIT]
     return data
