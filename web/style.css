@@ -73,6 +73,21 @@ td strong{display:block;font-size:1rem;font-weight:600}.sub{display:block;font-s
 .driver-direction { display: block; margin-top: 3px; font-size: .8rem; color: #465b73; }
 .drivers p, .detail-note { margin: 5px 0 0; font-size: .875rem; line-height: 1.45; color: #506179; }
 .detail-action { margin: 0; }
+.company-news { grid-column: 1 / -1; }
+.news-list { list-style: none; margin: 12px 0 0; padding: 0; }
+.news-list li { padding: 14px 0; border-top: 1px solid #e3e8ee; }
+.news-list li:last-child { padding-bottom: 0; }
+.news-list h3 { margin: 0; line-height: 1.4; overflow-wrap: anywhere; }
+.news-assessment { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin-top: 8px; }
+.news-assessment strong { font-size: .9rem; }
+.news-assessment .detail-note { margin: 0; }
+.news-list blockquote { margin: 9px 0 0; padding-left: 12px; border-left: 2px solid #cad6e2; line-height: 1.5; overflow-wrap: anywhere; }
+.advice-reasons { margin: 9px 0; padding-left: 1.15rem; line-height: 1.5; }
+.deal-form { display: grid; gap: 9px; margin: 12px 0 16px; }
+.deal-form[hidden], .deal-form label[hidden] { display: none; }
+.deal-form label { display: grid; gap: 4px; font-size: .85rem; color: #425870; }
+.deal-form input, .deal-form select, .deal-form button { min-width: 0; padding: 7px 10px; font: inherit; border: 1px solid #aebcc8; border-radius: 5px; background: #fff; }
+.deal-form button { justify-self: start; color: #fff; background: #304b68; cursor: pointer; }
 @media (max-width: 720px) {
   #rows tr { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .company-page { padding: 18px 0 28px; }

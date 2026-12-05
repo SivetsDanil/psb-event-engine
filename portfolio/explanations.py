@@ -64,19 +64,16 @@ def news_drivers(news, weights, scale):
     return _leading([{"code": code, "label": news[code]["title"],
                       "contribution": round(scale * news[code]["score"] * weight / total, 3),
                       "evidence": news[code]["text"]}
-                     for code, weight in weights.items()])
+                     for code, weight in weights.items() if code in news and news[code]["score"] is not None])
 
 
 def demo_drivers(segment, news, risk, selected_product):
     column = 0 if segment == "current" else 1
     risk_weights = {code: weights[column] for code, weights in RISK_WEIGHTS.items()}
-    if risk is None:
-        known = sum(w for code, w in risk_weights.items() if code in news and news[code]["score"] is not None)
-        return {"risk_baseline": 50, "risk_coverage": round(100 * known / sum(risk_weights.values()), 2),
-                "risk_drivers": [], "product_drivers": []}
+    known = sum(w for code, w in risk_weights.items() if code in news and news[code]["score"] is not None)
     return {
-        "risk_baseline": 50, "risk_coverage": 100,
-        "risk_drivers": news_drivers(news, risk_weights, -50),
+        "risk_baseline": 50, "risk_coverage": round(100 * known / sum(risk_weights.values()), 2),
+        "risk_drivers": news_drivers(news, risk_weights, -50) if risk is not None else [],
         "product_drivers": (news_drivers(news, selected_product.feature_weights, 100)
-                            if segment == "potential" and selected_product is not None else []),
+                            if selected_product is not None else []),
     }

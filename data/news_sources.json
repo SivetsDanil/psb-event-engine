@@ -1,0 +1,52 @@
+[
+  {
+    "name": "Росавиация, новости сертификации",
+    "url": "https://favt.gov.ru/novosti-sertifikacii-avia-tehniky/",
+    "rank": 1
+  },
+  {
+    "name": "Интерфакс",
+    "url": "https://www.interfax.ru/business/",
+    "rank": 1
+  },
+  {
+    "name": "Коммерсантъ",
+    "url": "https://www.kommersant.ru/lenta",
+    "rank": 1
+  },
+  {
+    "name": "РБК, региональные редакции",
+    "url": "https://www.rbc.ru/short_news",
+    "rank": 1
+  },
+  {
+    "name": "Финам, новости компаний",
+    "url": "https://www.finam.ru/publications/section/companies/",
+    "rank": 1
+  },
+  {
+    "name": "ЯСИА",
+    "url": "https://ysia.ru/",
+    "rank": 1
+  },
+  {
+    "name": "CNews",
+    "url": "https://www.cnews.ru/news",
+    "rank": 2
+  },
+  {
+    "name": "ГТРК «Саха»",
+    "url": "https://gtrksakha.ru/news/",
+    "rank": 2
+  },
+  {
+    "name": "СарБК",
+    "url": "https://news.sarbc.ru/",
+    "rank": 2
+  },
+  {
+    "name": "АвиаПорт, дайджест новостей",
+    "url": "https://www.aviaport.ru/news/",
+    "rank": 3
+  }
+]

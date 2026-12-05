@@ -4,7 +4,7 @@ const registryAmounts = {current: "Убыток по сценарию", potentia
 const names = {
   current: {title: "Текущие клиенты", order: "Сначала наибольший ожидаемый убыток банка за 12 месяцев",
             risk: "Риск банкротства", amount: "Прогноз убытка", action: "Рекомендуемая мера"},
-  potential: {title: "Возможные клиенты", order: "Сначала наибольший ожидаемый доход банка за 12 месяцев",
+  potential: {title: "Возможные клиенты", order: "Сначала наибольший доход за 12 месяцев при заключении учебной сделки",
               risk: "Риск инвестирования", amount: "Доход от продукта", action: "Рекомендуемый продукт"}
 };
 let activeRequest = 0;
@@ -24,7 +24,7 @@ function balanceLabels(segment, registry) {
     activity: registry ? "Динамика доходов и расходов" : "Динамика оборота",
     risk: registry ? registryRiskLabel : labels.risk,
     amount: registry ? registryAmounts[segment] : labels.amount,
-    action: registry && segment === "potential" ? "Продукт сценария" : labels.action
+    action: segment === "potential" ? "Продукт для обсуждения" : labels.action
   };
 }
 
@@ -37,7 +37,7 @@ function newCell(tr, label, className = "") {
 
 function appendAmount(cell, row, segment, registry) {
   if (row.amount_rub === null) {
-    cell.textContent = "—";
+    cell.textContent = segment === "potential" ? "Нет оценки" : "—";
     return;
   }
   cell.append(element("strong", "", money(row.amount_rub)));
@@ -67,7 +67,7 @@ function companyRow(row, labels, segment, source, product) {
     name.setAttribute("aria-label", fullName);
   }
   const params = new URLSearchParams({source, segment, inn: row.inn});
-  const scenarioCode = product || row.calculation?.product_code;
+  const scenarioCode = registry ? product : row.calculation?.product_code;
   if (scenarioCode) params.set("product", scenarioCode);
   name.href = "/company?" + params;
   const heading = element("strong");
@@ -82,8 +82,13 @@ function companyRow(row, labels, segment, source, product) {
   appendRisk(newCell(tr, labels.risk), row, registry);
   appendAmount(newCell(tr, labels.amount, "amount"), row, segment, registry);
   const action = newCell(tr, labels.action, "action");
-  action.textContent = row.scenario_product || row.recommendation ||
-    (registry ? "—" : "Ожидаем оценки новостей");
+  if (segment === "potential") {
+    action.textContent = row.product_advice?.product_name || "Уточнить потребность";
+    const reason = row.product_advice?.reasons?.[0];
+    if (reason) action.title = reason;
+  } else {
+    action.textContent = row.recommendation || "Ожидаем оценки";
+  }
   return tr;
 }
 
@@ -117,9 +122,9 @@ async function showSegment() {
   byId("risk-head").textContent = labels.risk;
   byId("amount-head").textContent = labels.amount + " ↓";
   byId("action-head").textContent = labels.action;
-  byId("order").textContent = registry ?
-    "Сначала наибольший " + (scenario ? "расчётный доход" : "сценарный убыток") +
-    " банка за 12 месяцев. Четверть ИНН условно отнесена к текущим клиентам." : labels.order;
+  byId("order").textContent = registry ? (scenario ?
+    "Доход за первый год при заключении сделки. Продукт для обсуждения подбирается по данным каждой компании." :
+    "Сначала наибольший сценарный убыток банка за 12 месяцев. Четверть ИНН условно отнесена к текущим клиентам.") : labels.order;
   byId("note").textContent = registry ?
     "Для индекса запас прибыли сравнивается с месячными расходами, убыток и налоговый долг — с месячным доходом. " +
     "Срок в реестре МСП входит в оценку как нижняя граница возраста компании. " +
@@ -140,16 +145,26 @@ async function showSegment() {
     const data = await response.json();
     if (requestId !== activeRequest) return;
     if (scenario) {
-      byId("product").replaceChildren(...data.products.map(p => new Option(p.name, p.code)));
+      byId("product").replaceChildren(new Option("По данным компании", "auto"),
+        ...data.products.map(p => new Option(p.name, p.code)));
       byId("product").value = data.product_code;
       byId("product").disabled = data.available === false;
+      const manual = data.products.find(p => p.code === data.product_code);
+      if (manual) {
+        byId("order").textContent = "Доход за первый год по выбранному сценарию «" + manual.name +
+          "». В последнем столбце показан персональный подбор.";
+      }
     }
-    const scenarioCode = registry ? (data.product_code || product || "working_capital") :
-      (segment === "current" ? "working_capital" : null);
+    const scenarioCode = registry && scenario ? data.product_code : null;
     byId("rows").replaceChildren(...data.rows.map(row => companyRow(row, labels, segment, source, scenarioCode)));
     if (data.available !== false) {
       byId("count").textContent = "Показано " + data.rows.length + " из " + rub.format(data.total) +
-        (registry ? " · с отчётностью " + rub.format(data.with_report) : "");
+        (registry ? " · с отчётностью " + rub.format(data.with_report) : "") +
+        (scenario ? " · с подбором " + rub.format(data.with_advice) + " · с оценкой дохода " + rub.format(data.with_estimate) : "");
+      if (scenario && !data.with_estimate) {
+        byId("list-title").textContent = "Компании для уточнения условий";
+        byId("order").textContent = "Для расчёта дохода укажите объём операции в карточке. Сначала показаны компании с признаками потребности в этом продукте, затем остальные по ИНН.";
+      }
     }
     if (data.period_end) byId("date").textContent = data.period_end.split("-").reverse().join(".");
     message.hidden = data.rows.length > 0;

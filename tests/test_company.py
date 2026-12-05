@@ -29,9 +29,13 @@ class CompanyDetailTests(unittest.TestCase):
                     self.assertEqual(scenario["calculation"], listing["calculation"])
                     self.assertEqual(len(detail["product_drivers"]), 3)
                 else:
-                    self.assertEqual(scenario["product_code"], "working_capital")
+                    self.assertEqual(scenario["product_code"], listing["product_advice"]["product_code"])
                     self.assertEqual(detail["amount_rub"], listing["amount_rub"])
-                    self.assertEqual(detail["product_drivers"], [])
+                    if scenario["product_code"] is None:
+                        self.assertIsNone(scenario["amount_rub"])
+                        self.assertEqual(detail["product_drivers"], [])
+                    else:
+                        self.assertTrue(detail["product_drivers"])
 
     def test_pending_news_do_not_produce_demo_drivers(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -53,7 +57,7 @@ class CompanyDetailTests(unittest.TestCase):
             row = read_registry_portfolio(segment, product, inn=listing["inn"])["rows"][0]
             self.assertEqual(row["risk_score"], listing["risk_score"])
             self.assertEqual(row["amount_rub"], listing["amount_rub"])
-            self.assertEqual(row["income_scenario"]["product_code"], product or "working_capital")
+            self.assertEqual(row["income_scenario"]["product_code"], product or row["product_advice"]["product_code"])
             for factor in row["risk_drivers"]:
                 self.assertEqual(factor["contribution"], listing["risk_factors"][factor["code"]])
                 self.assertTrue(factor["evidence"])

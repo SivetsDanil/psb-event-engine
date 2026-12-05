@@ -12,7 +12,8 @@ from typing import Optional
 
 from .database import LIMIT, PRODUCTS, ROOT, SEGMENTS
 from .explanations import registry_drivers
-from .registry_income import registry_income
+from .product_advice import recommend_product, tax_debt_for_offer
+from .registry_income import OPERATION_LABELS, registry_income
 from .registry_risk import registry_risk
 from .scoring import load_products, product_volume, project_loss, revenue_trend
 from .turnover_history import add_historical_trend, financial_trend, load_history
@@ -39,6 +40,7 @@ _CANDIDATES = """
         SELECT c.inn, c.name, c.region, c.okved, r.report_date,
                c.registry_date, f.expense_sum, f.has_tax_debt, f.tax_debt_sum,
                f.has_grants, g.inn IS NOT NULL AS grant_document,
+               {tender_wins} AS tender_wins_count,
                CASE WHEN r.report_date IS NOT NULL
                           AND typeof(f.revenue_sum) IN ('integer', 'real') AND f.revenue_sum >= 0
                     THEN f.revenue_sum END AS reported_income_rub
@@ -133,7 +135,8 @@ def read_registry_records(db, snapshot, *, selected_inn=None):
     columns = {row["name"] for row in db.execute("PRAGMA table_info(raw_documents)")}
     document_text = "text" if "text" in columns else "NULL"
     query = f"SELECT inn, event_date, {document_text} FROM raw_documents WHERE event_type = 'revenue'"
-    candidates = _CANDIDATES
+    feature_columns = {row["name"] for row in db.execute("PRAGMA table_info(features)")}
+    candidates = _CANDIDATES.format(tender_wins="f.tender_wins_count" if "tender_wins_count" in feature_columns else "NULL")
     params = ()
     if selected_inn is not None:
         query += " AND inn = ?"
@@ -192,7 +195,8 @@ def assess_record(record, snapshot, *, include_evidence=False):
 
 
 def read_registry_portfolio(segment: str, product_code: Optional[str] = None,
-                            db_path: Path = REGISTRY, product_path: Path = PRODUCTS, *, inn=None) -> dict:
+                            db_path: Path = REGISTRY, product_path: Path = PRODUCTS, *,
+                            inn=None, operation_volume=None) -> dict:
     if segment not in SEGMENTS:
         raise ValueError("Неизвестная группа клиентов")
     current = segment == "current"
@@ -201,18 +205,19 @@ def read_registry_portfolio(segment: str, product_code: Optional[str] = None,
     data = {"source": "registry", "segment": segment, "period_end": None, "available": available,
             "client_status_available": False, "client_assignment": "simulated",
             "total": 0, "with_report": 0, "limit": LIMIT, "rows": []}
-    if not current:
-        product = products[0] if product_code is None else next(
-            (item for item in products if item.code == product_code), None
-        )
-        if product is None:
-            raise UnknownProduct("Неизвестный продукт")
-        data["product_code"] = product.code
-        data["products"] = [{"code": p.code, "name": p.name} for p in products]
+    catalog = {p.code: p for p in products}
+    mode = product_code or "auto"
+    if mode != "auto" and mode not in catalog:
+        raise UnknownProduct("Неизвестный продукт")
+    if operation_volume is not None and (inn is None or mode == "auto"):
+        raise ValueError("Для параметра сделки выберите компанию и продукт")
+    data.update(product_code=mode, products=[{"code": p.code, "name": p.name,
+                                              "operation_label": OPERATION_LABELS.get(p.code)} for p in products],
+                with_advice=0, with_estimate=0)
     if not available:
         return data
     # Условную задолженность считаем по параметрам оборотного кредита из каталога.
-    credit = next((p for p in products if p.code == "working_capital"), None)
+    credit = catalog.get("working_capital")
     with closing(sqlite3.connect(db_path.resolve().as_uri() + "?mode=ro", uri=True)) as db:
         db.row_factory = sqlite3.Row
         db.execute("PRAGMA trusted_schema = OFF")
@@ -245,13 +250,19 @@ def read_registry_portfolio(segment: str, product_code: Optional[str] = None,
             if income is not None and risk is not None and credit is not None:
                 forecast = project_loss(product_volume(income, credit), risk)
                 forecast["calculation"]["exposure_share"] = float(credit.turnover_share)
+        advice = recommend_product(record, products, as_of=snapshot)
+        data["with_advice"] += bool(advice["product_code"])
+        product = None
         if not current or inn is not None:
-            debt = record["tax_debt_sum"]
-            if record["has_tax_debt"] == 1 and not debt:
-                debt = None
-            offer = registry_income(income, record["expense_sum"], debt, credit if current else product)
+            product = catalog.get(advice["product_code"] if mode == "auto" else mode)
+            offer = registry_income(income, record["expense_sum"], tax_debt_for_offer(record), product,
+                                    previous_revenue=record["previous_turnover_rub"],
+                                    previous_expense=record["previous_expense_rub"],
+                                    operation_volume=operation_volume)
             if not current:
                 forecast = {key: offer[key] for key in ("amount_rub", "calculation")}
+                action = advice["product_name"]
+                data["with_estimate"] += offer["amount_rub"] is not None
         if inn is not None:
             assessment["income_scenario"] = offer
             assessment["risk_drivers"] = registry_drivers(assessment["risk_factors"], assessment["risk_evidence"])
@@ -263,10 +274,18 @@ def read_registry_portfolio(segment: str, product_code: Optional[str] = None,
             "previous_report_date": record["previous_report_date"], "report_count": record["report_count"],
             "financial_trend": financial_trend(record),
             "trend": record["trend"], "trend_unavailable_reason": record["trend_unavailable_reason"], **assessment,
-            "recommendation": action, "scenario_product": None if current else product.name, **forecast,
+            "recommendation": action, "scenario_product": product.name if product else None,
+            "product_advice": advice, **forecast,
         })
-    rows.sort(key=lambda row: (row["amount_rub"] is None, -(row["amount_rub"] or 0),
-                               -(row["reported_income_rub"] or 0), row["inn"]))
+    def priority(row):
+        amount = row["amount_rub"]
+        if current or amount is not None:
+            return (amount is None, -(amount or 0), False, -(row["reported_income_rub"] or 0), row["inn"])
+        suggested = row["product_advice"]["product_code"]
+        relevant = bool(suggested) and mode in ("auto", suggested)
+        return (True, 0, not relevant, 0, row["inn"])
+
+    rows.sort(key=priority)
     data.update(total=len(rows), with_report=sum(row["reported_income_rub"] is not None for row in rows),
                 rows=rows[:LIMIT])
     return data

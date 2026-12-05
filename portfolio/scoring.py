@@ -62,17 +62,89 @@ def risk_score(scores: Mapping[str, float], segment: str) -> int:
     return round(50 * (1 - balance / total))
 
 
-def choose_product(scores: Mapping[str, float], products: Sequence[Product]) -> Product:
-    def fit(product: Product) -> float:
-        weights = product.feature_weights
-        return sum(scores[k] * w for k, w in weights.items()) / sum(abs(w) for w in weights.values())
+_PRODUCT_NEEDS = {
+    'working_capital': ('orders', 'Положительный сигнал по заказам сочетается с ухудшением денежного потока или ликвидности.',
+                        'Сверить даты поступлений и платежей по заказам, длительность разрыва и обслуживание действующих долгов.'),
+    'leasing': ('equipment', 'Новость об обновлении оборудования даёт основание обсудить финансирование покупки.',
+                'Уточнить цену предмета лизинга, источник оплаты, аванс и доступный платёж.'),
+    'guarantee': ('tenders', 'Положительный сигнал об участии в закупках даёт повод проверить потребность в обеспечении.',
+                  'Проверить требование об обеспечении, сумму и срок гарантии по документации закупки.'),
+    'deposit': ('liquidity', 'Ликвидность улучшилась, оценка денежного потока нейтральная или положительная.',
+                'По платёжному календарю проверить свободный остаток после обязательных выплат и срок размещения.'),
+    'acquiring': ('retail', 'Положительный сигнал о розничных продажах поддерживает обсуждение приёма платежей.',
+                  'Уточнить фактические карточные платежи, действующий тариф и долю потока, доступную банку.'),
+}
 
-    # При одинаковой оценке приоритет у более раннего продукта в каталоге.
-    return max(products, key=fit)
+
+def _need_observed(scores, code):
+    """True — есть сигнал спроса; None — ключевого наблюдения пока нет."""
+    primary = scores.get(_PRODUCT_NEEDS[code][0])
+    if primary is not None and primary <= 0:
+        return False
+    if code == 'working_capital':
+        cash_signals = [scores.get('cash_flow'), scores.get('liquidity')]
+        if not any(value is not None and value < 0 for value in cash_signals):
+            return None if None in cash_signals else False
+    if code == 'deposit':
+        cash_flow = scores.get('cash_flow')
+        if cash_flow is None:
+            return None
+        if cash_flow < 0:
+            return False
+    return True if primary is not None else None
+
+
+def _demo_offer(scores, products):
+    # Каждый неизвестный сигнал может принимать любое значение от -1 до +1.
+    # Границы сохраняют исходную шкалу при пропусках в данных.
+    candidates = []
+    for product in products:
+        if product.code not in _PRODUCT_NEEDS:
+            continue
+        need = _need_observed(scores, product.code)
+        if need is False:
+            continue
+        weights = product.feature_weights
+        total = sum(abs(w) for w in weights.values())
+        known = sum(Decimal(str(scores[k])) * w for k, w in weights.items() if scores.get(k) is not None)
+        if need is None and not any(scores.get(k) is not None and scores[k] * w > 0
+                                    for k, w in weights.items()):
+            continue
+        unknown = sum(abs(w) for k, w in weights.items() if scores.get(k) is None)
+        lower = (Decimal(known) - unknown) / total
+        upper = (Decimal(known) + unknown) / total
+        if upper > 0:
+            candidates.append((product, need, lower, upper))
+
+    advice = {'status': 'insufficient', 'product_code': None, 'product_name': None,
+              'reasons': ['В наблюдениях недостаточно положительных продуктовых признаков.'],
+              'next_check': 'Уточнить ближайшую закупку, график платежей, свободные остатки и каналы продаж.'}
+    for product, need, lower, upper in candidates:
+        others = [high for other, _, _, high in candidates if other is not product]
+        if need is True and lower > 0 and all(lower > high for high in others):
+            reason, check = _PRODUCT_NEEDS[product.code][1:]
+            if product.code in ('working_capital', 'leasing', 'guarantee') and (scores.get('payments') or 0) < 0:
+                check += ' В новостях есть отрицательный сигнал по платежам. Проверить сроки и возможную просрочку.'
+            return product, {'status': 'hypothesis', 'product_code': product.code, 'product_name': product.name,
+                             'reasons': [reason], 'next_check': check}
+    if candidates:
+        highest = max(high for _, _, _, high in candidates)
+        tied = [p.name for p, need, low, high in candidates if need is True and low == high == highest]
+        if len(tied) > 1:
+            advice.update(status='ambiguous', reasons=['Равное соответствие у продуктов: ' + ', '.join(tied) + '.'],
+                          next_check='Уточнить, какая из подтверждённых задач клиента первоочередная.')
+        else:
+            advice['reasons'] = ['Пропуски в оценках могут изменить выбор продукта.']
+            advice['next_check'] = 'Подтвердить недостающие продуктовые признаки и повторить сравнение.'
+    return None, advice
+
+
+def choose_product(scores: Mapping[str, Optional[float]], products: Sequence[Product]) -> Optional[Product]:
+    return _demo_offer(scores, products)[0]
 
 
 def _rubles(amount: Decimal) -> int:
-    return int(amount.quantize(Decimal("1"), rounding=ROUND_HALF_UP))
+    return int(amount.to_integral_value(rounding=ROUND_HALF_UP))
 
 
 def product_volume(turnover: Union[int, float], product: Product) -> int:
@@ -81,12 +153,20 @@ def product_volume(turnover: Union[int, float], product: Product) -> int:
 
 def project_income(turnover: Union[int, float], product: Product) -> dict:
     """Объём и годовой доход банка по ставке из общего каталога."""
-    volume = product_volume(turnover, product)
+    volume = Decimal(str(turnover)) * product.turnover_share
+    fee = product.code in ('guarantee', 'acquiring')
     return {
-        "amount_rub": _rubles(Decimal(volume) * product.bank_rate),
+        "amount_rub": _rubles(volume * product.bank_rate),
+        "note": ("За первые 12 месяцев при заключении сделки. Учебная доля оборота задаёт объём, "
+                 "ставка — комиссию до расходов на обслуживание." if fee else
+                 "За первые 12 месяцев при заключении сделки. Учебная доля оборота задаёт средний остаток, "
+                 "ставка — процентную маржу после стоимости ресурсов, до потерь и расходов банка."),
         "calculation": {
-            "product_code": product.code, "volume_label": product.volume_label, "volume_rub": volume,
+            "product_code": product.code, "volume_label": product.volume_label, "volume_rub": _rubles(volume),
             "turnover_share": float(product.turnover_share), "bank_rate": float(product.bank_rate),
+            "rate_label": 'Сценарная комиссия банка' if fee else 'Сценарная годовая маржа банка',
+            "steps": [{'label': 'Учебная доля годового оборота для расчёта объёма',
+                       'value': float(100 * product.turnover_share), 'unit': 'percent'}],
         },
     }
 
@@ -120,16 +200,11 @@ def select_action(risk: int, scores: Mapping[str, float]) -> str:
 
 def evaluate(segment: str, turnover: int, exposure: int, scores: Mapping[str, Optional[float]],
              products: Sequence[Product]) -> dict:
-    if any(scores.get(code) is None for code in RISK_WEIGHTS):
-        return {"risk_score": None, "amount_rub": None, "recommendation": None, "calculation": None}
-
-    risk = risk_score(scores, segment)
+    risk = risk_score(scores, segment) if all(scores.get(code) is not None for code in RISK_WEIGHTS) else None
+    product, advice = _demo_offer(scores, products)
+    empty = {"amount_rub": None, "calculation": None}
     if segment == "current":
-        return {
-            "risk_score": risk, "recommendation": select_action(risk, scores), **project_loss(exposure, risk),
-        }
-
-    product = choose_product(scores, products)
-    return {
-        "risk_score": risk, "recommendation": product.name, **project_income(turnover, product),
-    }
+        return {"risk_score": risk, "recommendation": select_action(risk, scores) if risk is not None else None,
+                "product_advice": advice, **(project_loss(exposure, risk) if risk is not None else empty)}
+    return {"risk_score": risk, "recommendation": product.name if product else None, "product_advice": advice,
+            **(project_income(turnover, product) if product else empty)}

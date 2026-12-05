@@ -56,8 +56,7 @@ def read_portfolio(segment: str, db_path: Path = DATABASE, product_path: Path = 
             **assessment,
         }
         if inn is not None:
-            code = ("working_capital" if segment == "current" else
-                    (assessment["calculation"] or {}).get("product_code"))
+            code = assessment["product_advice"]["product_code"]
             product = next((p for p in products if p.code == code), None)
             row["income_scenario"] = income_scenario(turnover, product)
             row.update(demo_drivers(segment, news, row["risk_score"], product))

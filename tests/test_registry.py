@@ -67,7 +67,11 @@ class RegistryTests(unittest.TestCase):
             for n in range(160):
                 self.add_company(db, str(1000 + n), n * 100_000, 10_000, ["31.12.2025"])
         current = self.read("current")
-        potential = self.read("potential")
+        # Один отчёт без предмета сделки не доказывает потребность в кредите.
+        auto = self.read("potential")
+        self.assertEqual((auto["product_code"], auto["with_advice"], auto["with_estimate"]), ("auto", 0, 0))
+        self.assertTrue(all(row["amount_rub"] is None for row in auto["rows"]))
+        potential = self.read("potential", "working_capital")
         self.assertEqual((current["total"], potential["total"], len(potential["rows"])), (40, 120, 100))
         self.assertEqual((current["with_report"], potential["with_report"]), (40, 120))
         current_inns = {row["inn"] for row in current["rows"]}
@@ -150,6 +154,23 @@ class RegistryTests(unittest.TestCase):
         self.assertFalse(self.path.exists())
         with self.assertRaises(UnknownProduct):
             self.read("potential", "unknown")
+
+    def test_manual_income_does_not_change_advice_or_require_an_unrelated_report(self):
+        with closing(sqlite3.connect(self.path)) as db, db:
+            self.add_company(db, "1", None, None, [])
+        auto = self.read("potential")["rows"][0]
+        self.assertIsNone(auto["amount_rub"])
+        manual = read_registry_portfolio("potential", "acquiring", self.path, inn="1",
+                                         operation_volume=1_000_000)["rows"][0]
+        self.assertEqual((manual["amount_rub"], manual["income_scenario"]["basis"]), (13_000, "operation"))
+        self.assertEqual(auto["product_advice"], manual["product_advice"])
+        self.assertIsNone(self.read("potential", "acquiring")["rows"][0]["amount_rub"])
+
+    def test_conflicting_debt_cannot_back_a_profit_based_manual_scenario(self):
+        with closing(sqlite3.connect(self.path)) as db, db:
+            self.add_company(db, "1", 1_000_000, 500_000, ["31.12.2025"], debt=100)
+            db.execute("UPDATE features SET has_tax_debt=0 WHERE inn='1'")
+        self.assertIsNone(self.read("potential", "deposit")["rows"][0]["amount_rub"])
 
     def test_financial_trend_uses_both_years_and_both_amounts(self):
         path = self.path.with_name("fns_turnover_history.sqlite3")

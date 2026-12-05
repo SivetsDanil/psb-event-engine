@@ -1,0 +1,230 @@
+"""Incremental, restartable processing of the collector's SQLite inbox."""
+
+import hashlib
+import time
+import uuid
+from contextlib import closing
+from datetime import date
+from functools import lru_cache
+from pathlib import Path
+
+from .batch import SCHEMA, _connect, _evaluate, _json, _persist_article
+from .funnel import load_registry
+
+
+# Store the LLM's discrete score once. This ordinary SQLite view exposes the
+# final score even to external readers, including after a provenance correction.
+STREAM_SCHEMA = """
+CREATE TABLE IF NOT EXISTS news_stream_active (
+    slot TEXT PRIMARY KEY, run_id TEXT NOT NULL REFERENCES news_runs(id),
+    as_of TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS news_stream_work (
+    run_id TEXT NOT NULL REFERENCES news_runs(id),
+    article_id TEXT NOT NULL REFERENCES articles(id), token TEXT,
+    available_at INTEGER NOT NULL, attempts INTEGER NOT NULL, last_error TEXT,
+    PRIMARY KEY(run_id, article_id)
+);
+CREATE INDEX IF NOT EXISTS news_stream_by_date ON articles(published_at, id);
+CREATE VIEW IF NOT EXISTS news_weighted_scores AS
+    SELECT s.run_id, s.article_id, s.event_no, s.audience_id, s.excerpt, s.is_global,
+           s.impact AS raw_impact, a.source_rank, 2.0 / (1.0+a.source_rank) AS source_weight,
+           s.impact * (2.0 / (1.0+a.source_rank)) AS impact
+    FROM news_scores s JOIN articles a ON a.id=s.article_id
+    WHERE a.source_rank >= 1;
+"""
+
+
+def _signature(path):
+    stat = path.stat()
+    return (stat.st_dev, stat.st_ino, stat.st_size, stat.st_mtime_ns, stat.st_ctime_ns)
+
+
+@lru_cache(maxsize=2)
+def _load_index(path, main_signature, wal_signature):
+    # The change signatures avoid rebuilding the name/region index on every poll.
+    # Hash the actual registry snapshot used in the funnel, including WAL rows.
+    registry = load_registry(path)
+    digest = hashlib.sha256()
+    for profile in registry.by_inn.values():
+        digest.update((_json(profile) + "\n").encode())
+    return registry, digest.hexdigest()
+
+
+def _index(path):
+    path = Path(path).resolve()
+    try:
+        wal_signature = _signature(Path(str(path) + "-wal"))
+    except FileNotFoundError:
+        wal_signature = None
+    return _load_index(path, _signature(path), wal_signature)
+
+
+_UNFINISHED = """
+    a.published_at <= ? AND a.source_rank >= 1 AND NOT EXISTS (
+        SELECT 1 FROM news_done d WHERE d.run_id=? AND d.article_id=a.id)
+"""
+
+
+def _claim(db, run_id, through, token, lease):
+    now = int(time.time())
+    with db:
+        db.execute("BEGIN IMMEDIATE")
+        row = db.execute("""
+            SELECT a.* FROM articles a
+            LEFT JOIN news_stream_work w ON w.run_id=? AND w.article_id=a.id
+            WHERE """ + _UNFINISHED + """ AND (w.available_at IS NULL OR w.available_at<=?)
+            ORDER BY a.published_at, a.id LIMIT 1
+        """, (run_id, through, run_id, now)).fetchone()
+        if row is not None:
+            db.execute("""
+                INSERT INTO news_stream_work (run_id,article_id,token,available_at,attempts)
+                VALUES (?,?,?,?,1)
+                ON CONFLICT(run_id,article_id) DO UPDATE SET token=excluded.token,
+                    available_at=excluded.available_at, attempts=news_stream_work.attempts+1
+            """, (run_id, row["id"], token, now + lease))
+    return dict(row) if row is not None else None
+
+
+class _LeaseExpired(Exception):
+    pass
+
+
+def _renew(db, key, lease):
+    with db:
+        changed = db.execute("""
+            UPDATE news_stream_work SET available_at=?
+            WHERE run_id=? AND article_id=? AND token=?
+        """, (int(time.time()) + lease, *key)).rowcount
+    if not changed:
+        raise _LeaseExpired()
+
+
+def _release_failed(db, key, exc):
+    with db:
+        db.execute("BEGIN IMMEDIATE")
+        row = db.execute("SELECT attempts FROM news_stream_work WHERE run_id=? AND article_id=? "
+                         "AND token=?", key).fetchone()
+        if row:
+            # Exponential delay isolates a malformed article from the head of the queue.
+            delay = min(3600, 30 * 2 ** min(row[0] - 1, 7))
+            db.execute("UPDATE news_stream_work SET token=NULL, available_at=?, last_error=? "
+                       "WHERE run_id=? AND article_id=? AND token=?",
+                       (int(time.time()) + delay, str(exc)[:500], *key))
+
+
+def parse_pending(news_db, registry_db, models, *, as_of=None, limit=50):
+    """Process at most limit due articles. The model's horizon starts at publication.
+
+    The cutoff controls admission of future articles. Advancing it does not
+    force a second LLM evaluation of every article from the previous day.
+    """
+    if type(limit) is not int or limit < 1:
+        raise ValueError("limit должен быть положительным целым")
+    if Path(news_db).resolve() == Path(registry_db).resolve():
+        raise ValueError("Корпус и реестр должны быть разными файлами")
+    through = date.today().isoformat() if as_of is None else date.fromisoformat(as_of).isoformat()
+    from .collector import init_stream
+
+    init_stream(news_db)
+    registry, registry_digest = _index(registry_db)
+    config = models.settings()
+    settings = _json({"stream_version": 1, "horizon_from": "published_at",
+                      "source_weight": "2/(1+rank)", "registry_sha256": registry_digest,
+                      "models": config})
+    run_id = hashlib.sha256(settings.encode()).hexdigest()
+    slot = "fixture" if config.get("provider") == "synthetic-fixtures" else "live"
+    lease = max(600, int(2 * getattr(models, "timeout", 180)) + 60)
+    processed, errors = 0, []
+    with closing(_connect(news_db, "rw")) as db:
+        db.executescript(SCHEMA + STREAM_SCHEMA)
+        with db:
+            db.execute("INSERT OR IGNORE INTO news_runs (id,settings) VALUES (?,?)",
+                       (run_id, settings))
+            db.execute("""
+                INSERT INTO news_stream_active VALUES (?,?,?)
+                ON CONFLICT(slot) DO UPDATE SET run_id=excluded.run_id,
+                    as_of=CASE WHEN run_id=excluded.run_id THEN max(as_of,excluded.as_of)
+                               ELSE excluded.as_of END
+            """, (slot, run_id, through))
+        for _ in range(limit):
+            token = uuid.uuid4().hex
+            article = _claim(db, run_id, through, token, lease)
+            if article is None:
+                break
+            key = (run_id, article["id"], token)
+            try:
+                # The collector already applied the configured keyword selection.
+                # All providers see the text before any reliability multiplier.
+                evidence = {k: article[k] for k in ("id", "title", "text", "published_at")}
+                scores, _trace = _evaluate(evidence, registry, models, article["published_at"],
+                                           False, heartbeat=lambda: _renew(db, key, lease))
+                with db:
+                    held = db.execute("DELETE FROM news_stream_work WHERE run_id=? "
+                                      "AND article_id=? AND token=?", key).rowcount
+                    if held:
+                        processed += _persist_article(db, run_id, article["id"], scores)
+            except _LeaseExpired:
+                continue
+            except (ValueError, RuntimeError, OSError) as exc:
+                _release_failed(db, key, exc)
+                errors.append({"article_id": article["id"], "message": str(exc)[:500]})
+                # Provider failures affect other articles too. Retry on the next poll.
+                if not isinstance(exc, ValueError):
+                    break
+        total = db.execute("SELECT count(*) FROM articles WHERE published_at<=? "
+                           "AND source_rank>=1", (through,)).fetchone()[0]
+        remaining = db.execute("SELECT count(*) FROM articles a WHERE " + _UNFINISHED,
+                               (through, run_id)).fetchone()[0]
+    return {"run_id": run_id, "total": total, "done": total-remaining, "remaining": remaining,
+            "processed_now": processed, "failed_attempts": len(errors), "errors": errors,
+            "error": errors[0] if errors else None}
+
+
+def _stream_items(db, inn, run_id, through, limit):
+    # Twelve calendar months starting on publication day. SQLite advances
+    # Feb 29 to March 1 the following year, so Feb 28 remains in the horizon.
+    rows = db.execute("""
+        WITH ranked AS (
+            SELECT s.*, g.kind, row_number() OVER (
+                PARTITION BY s.article_id, s.event_no ORDER BY (g.kind='direct') DESC
+            ) AS priority
+            FROM news_members m JOIN news_audiences g ON g.id=m.audience_id
+            JOIN news_weighted_scores s ON s.audience_id=m.audience_id
+            WHERE m.inn=? AND s.run_id=?
+        )
+        SELECT a.title, a.url, a.source, a.published_at, r.excerpt, r.raw_impact,
+               r.source_rank, r.source_weight, r.impact,
+               CASE WHEN r.is_global THEN 'global' ELSE r.kind END AS scope
+        FROM ranked r JOIN articles a ON a.id=r.article_id
+        WHERE r.priority=1 AND r.impact IS NOT NULL AND
+              (? IS NULL OR (a.published_at<=? AND date(a.published_at, '+1 year')>?))
+        ORDER BY a.published_at DESC, abs(r.impact) DESC, a.id, r.event_no LIMIT ?
+    """, (str(inn), run_id, through, through, through, limit))
+    return [dict(row) for row in rows]
+
+
+def read_company_news(news_db, inn, *, limit=10):
+    """Read the active live model only. An absent/not-yet-processed inbox is pending."""
+    if type(limit) is not int or limit < 1:
+        raise ValueError("limit должен быть положительным целым")
+    result = {"status": "pending", "items": [], "as_of": None}
+    if not Path(news_db).is_file():
+        return result
+    with closing(_connect(news_db, "ro")) as db:
+        db.execute("BEGIN")
+        if not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' "
+                          "AND name='news_stream_active'").fetchone():
+            return result
+        active = db.execute("SELECT run_id, as_of FROM news_stream_active "
+                            "WHERE slot='live'").fetchone()
+        if active is None:
+            return result
+        run_id, through = active
+        result.update(as_of=through, items=_stream_items(db, inn, run_id, through, limit))
+        if result["items"]:
+            result["status"] = "ready"
+        elif not db.execute("SELECT 1 FROM articles a WHERE " + _UNFINISHED + " LIMIT 1",
+                            (through, run_id)).fetchone():
+            result["status"] = "empty"
+    return result
