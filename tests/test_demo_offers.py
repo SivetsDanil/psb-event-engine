@@ -42,21 +42,23 @@ class DemoOfferTests(unittest.TestCase):
         self.assertEqual(result["calculation"]["volume_rub"], 7)
         self.assertEqual(result["amount_rub"], 0)
 
-    def test_equal_fits_abstain_independently_of_catalog_order(self):
+    def test_equal_fits_choose_highest_income_independently_of_catalog_order(self):
         scores = dict.fromkeys(RISK_WEIGHTS, 0)
         scores.update(dict.fromkeys(("retail", "repeat_sales", "service", "equipment", "capacity", "output"), 1))
         for products in (self.products, self.products[::-1]):
             row = evaluate("potential", 1_000_000, 0, scores, products)
             self.assertEqual(row["product_advice"]["status"], "ambiguous")
-            self.assertIsNone(row["amount_rub"])
+            self.assertEqual((row["product_advice"]["product_code"], row["amount_rub"]), ("leasing", 13_200))
+            self.assertEqual(row["product_advice"]["uncertainty_label"], "Есть сомнения")
 
     def test_partial_evidence_requires_robust_preference(self):
         # У эквайринга надёжный минимум = 0,7 - 0,2 = 0,5 даже при пропуске повторных продаж.
         stable = self.offer(retail=1, repeat_sales=None, equipment=0.5)
         self.assertEqual(stable["product_advice"]["product_code"], "acquiring")
         uncertain = self.offer(retail=1, repeat_sales=None, equipment=1, capacity=0.5)
-        self.assertIsNone(uncertain["recommendation"])
-        self.assertEqual(uncertain["product_advice"]["status"], "insufficient")
+        self.assertEqual(uncertain["product_advice"]["product_code"], "leasing")
+        self.assertEqual(uncertain["product_advice"]["status"], "ambiguous")
+        self.assertNotIn("uncertainty_label", stable["product_advice"])
         news = {"retail": {"score": 1, "title": "Розница", "text": "Растут розничные продажи."},
                 "repeat_sales": {"score": None, "title": "Повторные продажи", "text": ""}}
         acquiring = next(p for p in self.products if p.code == "acquiring")

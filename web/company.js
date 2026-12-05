@@ -42,6 +42,8 @@ function showAdvice(data) {
   const company = data.company;
   const offer = company.income_scenario;
   const current = segment === "current";
+  const automatic = !registry || data.product_code === "auto";
+  const tentative = automatic && company.product_advice?.uncertainty_label ? company.product_advice : null;
   const advice = current ? company.recommendation : offer?.product_name || company.recommendation;
   const amount = current ? company.amount_rub : offer?.amount_rub;
   const calc = current ? company.calculation : offer?.calculation;
@@ -49,9 +51,10 @@ function showAdvice(data) {
   $("advice").textContent = advice || (current ? "Мера пока не определена" : "Уточнить потребность");
   if (current) {
     $("advice-why").textContent = "Мера зависит от уровня риска клиента.";
+  } else if (tentative) {
+    $("advice-why").textContent = tentative.uncertainty_label + ". " + tentative.next_check;
   } else if (offer?.product_name) {
-    $("advice-why").textContent = registry && data.product_code !== "auto" ?
-      "Продукт выбран для расчёта сценария." : "Продукт подобран по данным компании.";
+    $("advice-why").textContent = automatic ? "Продукт подобран по данным компании." : "Продукт выбран для расчёта сценария.";
   }
   $("amount").textContent = Number.isFinite(amount) ? rub(amount) : "—";
   $("amount-label").textContent = current ? "возможный убыток банка за 12 месяцев" : "доход банка за 12 месяцев при сделке";
@@ -62,11 +65,13 @@ function showAdvice(data) {
         " × индекс " + percentValue(company.risk_score) + " × доля потерь " + percentValue(calc.loss_share * 100) + "." :
       (calc.volume_label || "Объём продукта") + " " + rub(calc.volume_rub) +
         " × " + percentValue(calc.bank_rate * 100) + ".";
+    if (!current && tentative) $("calc").append(" " + tentative.reasons.join(" "));
   }
   if (current && offer?.amount_rub > 0) {
     $("secondary").textContent = offer.product_name + " — возможный доход банка " + shortRub(offer.amount_rub) + " за год.";
+    if (tentative) $("secondary").append(" " + tentative.uncertainty_label + ". " + tentative.next_check);
   } else if (!current && !Number.isFinite(amount) && ["guarantee", "acquiring"].includes(offer?.product_code)) {
-    $("secondary").textContent = "Для расчёта дохода нужен объём операции.";
+    $("secondary").textContent = tentative ? tentative.reasons.at(-1) : "Для расчёта дохода нужен объём операции.";
   }
 
   const feedbackBox = $("feedback").closest(".feedback-box");

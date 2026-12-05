@@ -43,13 +43,14 @@ class CompanyDetailTests(unittest.TestCase):
             shutil.copyfile(DATABASE, path)
             with closing(sqlite3.connect(path)) as db, db:
                 inn = db.execute("SELECT inn FROM companies WHERE segment = 'potential' LIMIT 1").fetchone()[0]
-                db.execute("UPDATE company_news SET scaled_score = NULL WHERE inn = ? AND category_code = 'orders'",
-                           (inn,))
+                db.execute("""UPDATE company_news SET scaled_score = NULL WHERE inn = ?
+                              AND category_code IN ('orders','equipment','tenders','liquidity','retail')""", (inn,))
             row = read_portfolio("potential", db_path=path, inn=inn)["rows"][0]
         self.assertIsNone(row["risk_score"])
         self.assertTrue(0 < row["risk_coverage"] < 100)
         self.assertEqual(row["risk_drivers"], [])
         self.assertIsNone(row["income_scenario"]["amount_rub"])
+        self.assertEqual(row["product_drivers"], [])
 
     def test_registry_detail_uses_active_product_and_financial_evidence(self):
         for segment, product in (("current", None), ("potential", "deposit")):

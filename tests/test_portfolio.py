@@ -78,10 +78,10 @@ class PortfolioTests(unittest.TestCase):
             with closing(sqlite3.connect(path)) as db, db:
                 db.execute("UPDATE company_news SET scaled_score = NULL WHERE inn = (SELECT inn FROM companies WHERE name = 'Атлас полей') AND category_code = 'orders'")
             create_demo(path)
-            row = read_portfolio("potential", db_path=path)["rows"][-1]
-        self.assertEqual(row["name"], "Атлас полей")
+            row = next(r for r in read_portfolio("potential", db_path=path)["rows"] if r["name"] == "Атлас полей")
         self.assertIsNone(row["risk_score"])
-        self.assertIsNone(row["amount_rub"])
+        self.assertEqual((row["product_advice"]["product_code"], row["amount_rub"]), ("leasing", 4_224_000))
+        self.assertEqual(row["product_advice"]["uncertainty_label"], "Есть сомнения")
 
     def test_limit_is_applied_after_ranking_all_companies(self):
         with tempfile.TemporaryDirectory() as folder:

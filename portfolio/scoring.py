@@ -94,7 +94,19 @@ def _need_observed(scores, code):
     return True if primary is not None else None
 
 
-def _demo_offer(scores, products):
+def tentative_product(offers, reasons, next_check):
+    """Выбрать по доходу за год. При равенстве сохраняется предметный приоритет кандидатов."""
+    ranked = sorted(offers, key=lambda offer: (offer[1] is None, -(offer[1] or 0)))
+    product = ranked[0][0]
+    estimates = [f'«{candidate.name}» — ' + format(amount, ',').replace(',', ' ') + ' ₽'
+                 for candidate, amount in ranked if amount is not None]
+    if len(estimates) > 1:
+        reasons = [*reasons, 'За первые 12 месяцев при сделке ' + ', '.join(estimates) + '.']
+    return product, {'status': 'ambiguous', 'product_code': product.code, 'product_name': product.name,
+                     'uncertainty_label': 'Есть сомнения', 'reasons': reasons, 'next_check': next_check}
+
+
+def _demo_offer(scores, products, turnover=None):
     # Каждый неизвестный сигнал может принимать любое значение от -1 до +1.
     # Границы сохраняют исходную шкалу при пропусках в данных.
     candidates = []
@@ -128,14 +140,18 @@ def _demo_offer(scores, products):
             return product, {'status': 'hypothesis', 'product_code': product.code, 'product_name': product.name,
                              'reasons': [reason], 'next_check': check}
     if candidates:
-        highest = max(high for _, _, _, high in candidates)
-        tied = [p.name for p, need, low, high in candidates if need is True and low == high == highest]
-        if len(tied) > 1:
-            advice.update(status='ambiguous', reasons=['Равное соответствие у продуктов: ' + ', '.join(tied) + '.'],
-                          next_check='Уточнить, какая из подтверждённых задач клиента первоочередная.')
-        else:
-            advice['reasons'] = ['Пропуски в оценках могут изменить выбор продукта.']
-            advice['next_check'] = 'Подтвердить недостающие продуктовые признаки и повторить сравнение.'
+        supported = [(p, low, high) for p, need, low, high in candidates if need and low > 0]
+        if supported:
+            best_lower = max(low for _, low, _ in supported)
+            contenders = [p for p, _, high in supported if high >= best_lower]
+            # В учебном сценарии все суммы пропорциональны одному обороту компании.
+            contenders.sort(key=lambda p: (-p.turnover_share * p.bank_rate, p.code))
+            offers = [(p, project_income(turnover, p)['amount_rub'] if turnover is not None else None)
+                      for p in contenders]
+            reasons = [_PRODUCT_NEEDS[p.code][1] for p in contenders]
+            return tentative_product(offers, reasons, 'Уточните у клиента приоритетную задачу и объём операции.')
+        advice['reasons'] = ['Пропуски в оценках могут изменить выбор продукта.']
+        advice['next_check'] = 'Подтвердить недостающие продуктовые признаки и повторить сравнение.'
     return None, advice
 
 
@@ -201,7 +217,7 @@ def select_action(risk: int, scores: Mapping[str, float]) -> str:
 def evaluate(segment: str, turnover: int, exposure: int, scores: Mapping[str, Optional[float]],
              products: Sequence[Product]) -> dict:
     risk = risk_score(scores, segment) if all(scores.get(code) is not None for code in RISK_WEIGHTS) else None
-    product, advice = _demo_offer(scores, products)
+    product, advice = _demo_offer(scores, products, turnover)
     empty = {"amount_rub": None, "calculation": None}
     if segment == "current":
         return {"risk_score": risk, "recommendation": select_action(risk, scores) if risk is not None else None,

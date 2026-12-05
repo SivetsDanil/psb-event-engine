@@ -54,15 +54,17 @@ function showDrivers(target, drivers, risk) {
   target.append(list);
 }
 
-function showIncome(row) {
+function showIncome(row, automatic) {
   const offer = row.income_scenario;
   const facts = byId("income-facts");
   if (registry) byId("income-title").textContent = "Доход банка за 12 месяцев при заключении сделки";
   byId("scenario-name").textContent = offer?.product_name || "Продукт пока не определён";
-  byId("product-origin").textContent = segment === "current" ?
-    "Для сценария дохода текущего клиента используется типовой оборотный кредит." :
-    registry ? "Менеджер выбирает продукт над списком возможных клиентов." :
-      "Продукт подбирается по соответствию новостям компании.";
+  const advice = row.product_advice;
+  if (automatic && advice?.uncertainty_label) {
+    byId("product-origin").textContent = [advice.uncertainty_label + ".", ...advice.reasons, advice.next_check].join(" ");
+  } else {
+    byId("product-origin").textContent = automatic ? "Подбор по данным компании." : "Продукт выбран для расчёта сценария.";
+  }
   if (offer?.calculation && Number.isFinite(offer.amount_rub)) {
     const calc = offer.calculation;
     for (const step of calc.steps || []) {
@@ -118,7 +120,7 @@ function showCompany(data) {
     "Вклады указаны в процентных пунктах индекса. Запас прибыли и долговая нагрузка сопоставляются с месячным ориентиром. " +
     "Срок в реестре МСП входит в оценку как нижняя граница возраста компании." :
     "Вклад каждой новости измеряется в пунктах относительно нейтральной оценки 50 из 100.";
-  showIncome(row);
+  showIncome(row, !registry || data.product_code === "auto");
   if (segment === "current") showLoss(row);
   byId("detail").hidden = false;
   byId("detail-status").hidden = true;

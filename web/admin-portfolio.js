@@ -84,6 +84,10 @@ function companyRow(row, labels, segment, source, product) {
   const action = newCell(tr, labels.action, "action");
   action.textContent = segment === "current" ? row.recommendation || "Ожидаем оценки" :
     row.scenario_product || row.product_advice?.product_name || "Уточнить потребность";
+  if (segment === "potential" && (!registry || product === "auto") && row.product_advice?.uncertainty_label) {
+    action.append(element("span", "sub", row.product_advice.uncertainty_label));
+    action.title = row.product_advice.reasons.join(" ");
+  }
   return tr;
 }
 

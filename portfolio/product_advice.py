@@ -5,7 +5,8 @@ from datetime import date
 from decimal import Decimal
 from math import isfinite
 
-from .registry_income import MONTHS, financing_capacity, sustainable_surplus
+from .registry_income import MONTHS, financing_capacity, registry_income, sustainable_surplus
+from .scoring import tentative_product
 
 
 _RETAIL_STORE = re.compile(r"47\.[1-7]\d?(?:\.\d{1,2})?")
@@ -46,7 +47,7 @@ def _advice(status, reasons, next_check, product=None):
 
 
 def recommend_product(record, products, *, as_of=None):
-    """Вернуть гипотезу о потребности. Балл доходности в выборе не используется.
+    """Вернуть гипотезу о потребности. Спорные варианты сравниваются по доходу банка за год.
 
     record содержит датированные годовые суммы после сверки с источниками. Один
     месяц расходов — экспертная граница существенности с тем же горизонтом,
@@ -72,8 +73,12 @@ def recommend_product(record, products, *, as_of=None):
         code, reason, check = specific[0]
         return _advice("hypothesis", [reason], check, catalog[code])
     if len(specific) > 1:
-        return _advice("ambiguous", [item[1] for item in specific],
-                       "Уточнить, требуется ли сейчас обеспечение контракта или приём оплаты в магазине.")
+        # Выигранная закупка подтверждает операцию, ОКВЭД розницы указывает только на возможный канал.
+        _, advice = tentative_product([(catalog[code], None) for code, _, _ in specific],
+                                      [item[1] for item in specific] + [
+                                          "Доход по обоим продуктам пока неизвестен. Гарантия предложена по факту выигранной закупки."],
+                                      "Уточните сумму и срок гарантии и ожидаемый объём карточных платежей через банк.")
+        return advice
 
     previous = _year_end(record.get("previous_report_date"))
     cost = _amount(record, "expense_sum")
@@ -100,20 +105,13 @@ def recommend_product(record, products, *, as_of=None):
     monthly_cost = cost / MONTHS
     cost_growth = cost - old_cost
     stable_margin = cost / income <= old_cost / old_income
-    working_signal = ("working_capital" in catalog and income > old_income
-                      and cost_growth >= monthly_cost
-                      and financing_capacity(resource, cost, catalog["working_capital"]) > 0)
-    deposit_signal = ("deposit" in catalog and resource > monthly_cost
+    loan = catalog.get("working_capital")
+    deposit = catalog.get("deposit")
+    credit_capacity = financing_capacity(resource, cost, loan) if loan else 0
+    working_signal = credit_capacity > 0 and income > old_income and cost_growth >= monthly_cost
+    deposit_signal = (deposit is not None and resource > monthly_cost
                       and old_result > old_cost / MONTHS and result >= old_result and stable_margin)
-    if working_signal and deposit_signal:
-        return _advice("ambiguous", [
-            f"При росте отчётных доходов годовые расходы выросли на {_rubles(cost_growth)}. "
-            f"Это как минимум месяц текущих расходов ({_rubles(monthly_cost)}).",
-            f"Одновременно в обоих годах положительный результат покрывает месяц расходов. "
-            f"Расчётный ресурс с учётом двух лет и налогового долга — {_rubles(resource)}."],
-            "Сопоставить даты поступлений, остатки и платежи. При временном разрыве обсудить оборотный кредит, "
-            "при устойчиво свободной сумме — депозит.")
-    if working_signal:
+    if working_signal and not deposit_signal:
         return _advice("hypothesis", [
             f"За {previous.year}–{latest.year} гг. доход вырос с {_rubles(old_income)} до {_rubles(income)}, "
             f"расходы — с {_rubles(old_cost)} до {_rubles(cost)}.",
@@ -122,15 +120,45 @@ def recommend_product(record, products, *, as_of=None):
             f"Расчётный ресурс с учётом двух лет и налогового долга составляет {_rubles(resource)}."],
             "По выписке и дебиторской задолженности проверить, есть ли временной разрыв между закупками и оплатой "
             "покупателей. Уточнить, как рост себестоимости и текущие долги влияют на погашение.",
-            catalog["working_capital"])
-    if deposit_signal:
+            loan)
+    if deposit_signal and not working_signal:
         return _advice("hypothesis", [
             f"В {previous.year} году превышение доходов над расходами составило {_rubles(old_result)}, "
             f"в {latest.year} году — {_rubles(result)}. Маржа сохранилась или выросла.",
             f"В обоих годах результат превышает один месяц расходов. Расчётный ресурс после сверки "
             f"со средним за два года и резерва под налоговый долг — {_rubles(resource)}."],
             "По выписке подтвердить свободный остаток и срок до ближайших крупных платежей или покупки оборудования.",
-            catalog["deposit"])
+            deposit)
+
+    candidates = []
+    # При равном доходе первым обсуждаем размещение уже имеющихся средств.
+    if deposit and old_result > 0 and resource >= monthly_cost:
+        candidates.append((deposit, f"Оба годовых результата положительны. Ресурс после резерва — {_rubles(resource)}, "
+                                    f"среднемесячные расходы — {_rubles(monthly_cost)}."))
+    if credit_capacity > 0 and (cost_growth > 0 or (not stable_margin and resource < monthly_cost)):
+        if cost_growth > 0:
+            reason = f"Годовые расходы выросли на {_rubles(cost_growth)}. Сроки оплаты закупок предстоит уточнить."
+        else:
+            reason = (f"Маржа снизилась. Ресурс после резерва — {_rubles(resource)} "
+                      f"при среднемесячных расходах {_rubles(monthly_cost)}. Возможен кассовый разрыв.")
+        candidates.append((loan, reason))
+
+    offers, reasons = [], []
+    for candidate, reason in candidates:
+        amount = registry_income(income, cost, debt, candidate, previous_revenue=old_income,
+                                 previous_expense=old_cost)["amount_rub"]
+        if amount is not None and (amount > 0 or (working_signal and deposit_signal)):
+            offers.append((candidate, amount))
+            reasons.append(reason)
+    if offers:
+        if len(offers) > 1:
+            check = "Сверьте с клиентом даты платежей и поступлений, чтобы выбрать между кредитом и депозитом."
+        elif offers[0][0] == loan:
+            check = "Проверьте по выписке, есть ли кассовый разрыв и хватит ли поступлений на погашение кредита."
+        else:
+            check = "Уточните свободный остаток и дату ближайших обязательных платежей."
+        _, advice = tentative_product(offers, reasons, check)
+        return advice
     return _advice("insufficient", ["Динамика отчётности не даёт достаточно оснований выбрать кредит или депозит."],
                    "Уточнить конкретную операцию. Для лизинга нужны предмет покупки и его цена, для гарантии — "
                    "обеспечиваемое обязательство, для эквайринга — продажи через точки приёма платежей.")

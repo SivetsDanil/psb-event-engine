@@ -83,8 +83,10 @@ function companyRow(row, labels, segment, source, product) {
   appendAmount(newCell(tr, labels.amount, "amount"), row, segment, registry);
   const action = newCell(tr, labels.action, "action");
   if (segment === "potential") {
-    action.textContent = row.product_advice?.product_name || "Уточнить потребность";
-    const reason = row.product_advice?.reasons?.[0];
+    const advice = row.product_advice;
+    action.textContent = advice?.product_name || "Уточнить потребность";
+    if (advice?.uncertainty_label) action.append(element("span", "sub", advice.uncertainty_label));
+    const reason = advice?.reasons?.join(" ");
     if (reason) action.title = reason;
   } else {
     action.textContent = row.recommendation || "Ожидаем оценки";
