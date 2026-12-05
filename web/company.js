@@ -66,7 +66,7 @@ function showAdvice(data) {
   if (current && offer?.amount_rub > 0) {
     $("secondary").textContent = offer.product_name + " — возможный доход банка " + shortRub(offer.amount_rub) + " за год.";
   } else if (!current && !Number.isFinite(amount) && ["guarantee", "acquiring"].includes(offer?.product_code)) {
-    $("secondary").textContent = "Для расчёта укажите объём операции в подробной карточке.";
+    $("secondary").textContent = "Для расчёта дохода нужен объём операции.";
   }
 
   const feedbackBox = $("feedback").closest(".feedback-box");
@@ -94,6 +94,16 @@ function showFeedback(data) {
   }));
 }
 
+function newsDetails(item) {
+  const details = el("details");
+  details.append(el("summary", "", item.title + " · влияние " + factorPoints.format(item.impact)));
+  if (item.excerpt) details.append(el("p", "", item.excerpt));
+  const source = el("p");
+  source.append(newsLink([item.source, dateText(item.published_at)].filter(Boolean).join(" · "), item.url));
+  details.append(source);
+  return details;
+}
+
 function showSignals(company) {
   const box = $("signals");
   const signals = company.signals || [];
@@ -106,18 +116,13 @@ function showSignals(company) {
     return;
   }
   if (items.length) {
-    const latest = items[0];
     const row = el("div", "signal");
-    const details = el("details");
-    details.append(el("summary", "", latest.title + " · влияние " + factorPoints.format(latest.impact)));
-    if (latest.excerpt) details.append(el("p", "", latest.excerpt));
-    const source = el("p");
-    source.append(newsLink([latest.source, dateText(latest.published_at)].filter(Boolean).join(" · "), latest.url));
-    details.append(source);
+    const details = newsDetails(items[0]);
     if (items.length > 1) {
-      const all = el("a", "", "Все оценки в подробной карточке");
-      all.href = $("admin-link").href + "#news-panel";
-      details.append(all);
+      const earlier = el("details");
+      earlier.append(el("summary", "", "Предыдущие оценки (" + (items.length - 1) + ")"));
+      for (const item of items.slice(1)) earlier.append(newsDetails(item));
+      details.append(earlier);
     }
     row.append(details);
     box.append(row);
