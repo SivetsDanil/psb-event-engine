@@ -14,7 +14,7 @@
 </head>
 <body>
   <header class="bar"><div class="wrap bar-inner">
-    <div class="brand"><img src="/psb-logo.svg" alt="ПСБ" width="104" height="32"></div>
+    <a class="brand" href="/" title="К списку компаний"><img src="/psb-logo.svg" alt="ПСБ — к списку компаний" width="104" height="32"></a>
     <span class="workspace">Рабочее место менеджера</span>
     <a class="bar-link" id="admin-link" href="/admin">Админка</a>
   </div></header>
@@ -23,31 +23,27 @@
     <p id="detail-status" role="status">Загрузка карточки…</p>
     <article id="detail" hidden>
       <header class="company-heading">
-        <div class="heading-chips"><span class="chip" id="segment-chip"></span></div>
         <h1 id="company-name"></h1>
-        <p id="company-info"></p>
+        <p class="company-meta"><span class="chip" id="segment-chip"></span><span id="company-info"></span></p>
       </header>
       <div class="grid2">
         <section class="panel risk-panel" aria-labelledby="risk-title">
           <h2 id="risk-title">Риск</h2>
           <div class="gauge">
-            <svg id="gauge" viewBox="0 0 220 128" role="img" aria-labelledby="risk-value"></svg>
-            <div class="gauge-value"><strong id="risk-value"></strong><span id="risk-level"></span></div>
+            <svg id="gauge" viewBox="0 0 248 146" role="img" aria-labelledby="risk-value"></svg>
+            <div class="gauge-value"><strong id="risk-value"></strong><span id="risk-level"></span><p class="hint" id="coverage"></p></div>
           </div>
-          <p class="hint" id="coverage"></p>
-          <h3>Что влияет на риск</h3>
+          <div class="factors-head"><h3>Что влияет на риск</h3><span class="hint">Нажмите на фактор, чтобы увидеть пояснение</span></div>
           <div id="factors"></div>
-          <p class="hint">Нажмите на фактор, чтобы увидеть пояснение.</p>
         </section>
         <section class="panel" aria-labelledby="advice-title">
-          <h2 id="advice-title">Совет</h2>
-          <p class="advice-name" id="advice"></p>
+          <h2 class="advice-heading" id="advice-title"><span class="advice-label">Рекомендация:</span> <span class="advice-name" id="advice"></span></h2>
           <p class="hint" id="advice-why"></p>
           <div class="advice-amount"><strong id="amount"></strong><span id="amount-label"></span></div>
           <p class="hint" id="secondary"></p>
           <details class="calc" id="calc-box"><summary>Как посчитано</summary><p id="calc"></p></details>
           <div class="feedback-box" id="feedback-box" hidden>
-            <p class="q">Совет полезен?</p>
+            <p class="q">Рекомендация полезна?</p>
             <div id="feedback"></div>
             <p class="status" id="feedback-status" role="status"></p>
           </div>

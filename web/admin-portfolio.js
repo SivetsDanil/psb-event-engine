@@ -14,7 +14,6 @@ function appendProductIncome(cell, calc) {
   const share = Number.isFinite(calc.turnover_share) ? " (" + percent.format(calc.turnover_share * 100) + " % от годовой базы)" : "";
   cell.title = calc.volume_label + " " + money(calc.volume_rub) + share + ". " +
     (calc.rate_label || "Ставка дохода банка") + " — " + rate + ".";
-  cell.append(element("span", "sub", money(calc.volume_rub) + " × " + rate));
 }
 
 function balanceLabels(segment, registry) {
@@ -48,16 +47,13 @@ function appendAmount(cell, row, segment, registry) {
   }
   cell.title = "Задолженность " + money(calc.exposure_rub) + " × " +
     percent.format(row.risk_score) + " % × " + percent.format(calc.loss_share * 100) + " %";
-  if (registry && Number.isFinite(calc.exposure_rub)) {
-    cell.append(element("span", "sub", "Условная задолженность " + money(calc.exposure_rub)));
-  }
+  if (registry && Number.isFinite(calc.exposure_rub)) cell.title = "Условная задолженность " + money(calc.exposure_rub) + ". " + cell.title;
 }
 
 function companyRow(row, labels, segment, source, product) {
   const tr = element("tr");
   const registry = source === "registry";
-  appendActivity(newCell(tr, labels.activity), row, registry);
-  const company = newCell(tr);
+  const company = newCell(tr, "", "company-cell");
   const fullName = row.name || "Название отсутствует";
   const name = element("a", "company-link", fullName
     .replace(/^ОБЩЕСТВО С ОГРАНИЧЕННОЙ ОТВЕТСТВЕННОСТЬЮ\s+/iu, "ООО ")
@@ -73,21 +69,24 @@ function companyRow(row, labels, segment, source, product) {
   const heading = element("strong");
   heading.append(name);
   company.append(heading);
-  if (registry) {
-    company.append(element("span", "sub", ["ИНН " + row.inn, row.region, row.okved && "ОКВЭД " + row.okved]
-      .filter(Boolean).join(" · ")));
-  } else {
-    company.append(element("span", "sub", row.activity));
-  }
-  appendRisk(newCell(tr, labels.risk), row, registry);
+  // Как в списке менеджера: реквизиты и расчёты — в подсказках, динамика — у правого края.
+  company.title = registry ? [fullName, "ИНН " + row.inn, row.region, row.okved && "ОКВЭД " + row.okved].filter(Boolean).join("\n")
+    : [fullName, row.activity].filter(Boolean).join("\n");
+  appendRisk(newCell(tr, labels.risk, "risk-cell"), row, registry, {compact: true});
   appendAmount(newCell(tr, labels.amount, "amount"), row, segment, registry);
   const action = newCell(tr, labels.action, "action");
   action.textContent = segment === "current" ? row.recommendation || "Ожидаем оценки" :
     row.scenario_product || row.product_advice?.product_name || "Уточнить потребность";
-  if (segment === "potential" && (!registry || product === "auto") && row.product_advice?.uncertainty_label) {
-    action.append(element("span", "sub", row.product_advice.uncertainty_label));
-    action.title = row.product_advice.reasons.join(" ");
+  const advice = row.product_advice;
+  if (segment === "potential" && advice?.reasons?.length) action.title = advice.reasons.join(" ");
+  if (segment === "potential" && registry && product && product !== "auto") {
+    const match = advice?.product_code === product;
+    action.append(element("span", "fit " + (match ? "match" : "other"),
+      match ? "совпадает с подбором" : "подбор: " + (advice?.product_name || "уточнить потребность")));
+  } else if (segment === "potential" && advice?.uncertainty_label) {
+    action.append(element("span", "sub", advice.uncertainty_label));
   }
+  appendActivity(newCell(tr, labels.activity, "trend-cell"), row, registry);
   return tr;
 }
 
@@ -131,6 +130,8 @@ async function showSegment() {
     "Для двух лет показано изменение маржи по отчётным доходам в процентных пунктах, а при нулевом доходе — изменение финансового результата в рублях. По одному отчёту показана маржа за год." :
     "Динамика оборота — к предыдущим 12 месяцам. Риск — учебная оценка от 0 до 100 баллов.";
   byId("rows").replaceChildren();
+  byId("scenario-note").hidden = true;
+  document.querySelector(".table-wrap").hidden = false;
   byId("count").textContent = "";
   byId("date").textContent = "—";
   const message = byId("message");
@@ -150,6 +151,17 @@ async function showSegment() {
       byId("product").disabled = data.available === false;
     }
     const scenarioCode = scenario ? data.product_code : null;
+    if (data.period_end) byId("date").textContent = data.period_end.split("-").reverse().join(".");
+    const manual = scenario && data.products.find(p => p.code === data.product_code);
+    if (manual && !data.with_estimate) {
+      const back = element("a", "link-btn", "Показать подбор по данным компании");
+      back.href = pageUrl("potential", "registry", "auto");
+      byId("scenario-note").replaceChildren("По сценарию «" + manual.name +
+        "» доход пока не рассчитать: в отчётности нет объёма таких операций. ", back);
+      byId("scenario-note").hidden = false;
+      document.querySelector(".table-wrap").hidden = true;
+      return;
+    }
     byId("rows").replaceChildren(...data.rows.map(row => companyRow(row, labels, segment, source, scenarioCode)));
     if (data.available !== false) {
       byId("count").textContent = "Показано " + data.rows.length + " из " + rub.format(data.total) +

@@ -5,7 +5,8 @@
   --ink:#1a2358; --ink-2:#3d4670; --muted:#6b7394; --line:#e2e5f0; --soft:#f0f2f8; --page:#f4f5fa;
   --sale:#2d4bb3; --sale-bg:#e8ecfa;
   --ring:0 0 0 1px rgba(26,35,88,.07),0 1px 2px rgba(26,35,88,.05),0 6px 18px -8px rgba(26,35,88,.12);
-  --ring-hover:0 0 0 1px rgba(26,35,88,.1),0 2px 4px rgba(26,35,88,.06),0 14px 30px -12px rgba(26,35,88,.22);
+  /* обводка блоков с информацией: постоянная, при наведении не меняется */
+  --outline:#d9deec; --frame:0 0 0 1px var(--outline),0 1px 2px rgba(26,35,88,.04);
   --ease:cubic-bezier(.23,1,.32,1);
   --font-display:Bahnschrift,"DIN Alternate","Segoe UI Variable Display","Segoe UI",system-ui,sans-serif;
   font-family:"Segoe UI Variable Text","Segoe UI",Inter,Arial,sans-serif;
@@ -54,7 +55,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline-color:va
 .count{color:var(--muted)}
 
 /* ---------- таблица ---------- */
-.table-wrap,.dtable-wrap{border:0;border-radius:16px;box-shadow:var(--ring);background:#fff}
+.table-wrap,.dtable-wrap{border:0;border-radius:16px;box-shadow:var(--frame);background:#fff}
 thead,.dtable th{background:#f0f2f8}
 thead th,.dtable th{color:var(--muted);font-size:.8rem;letter-spacing:.04em;text-transform:uppercase}
 td,.dtable td{border-top-color:#eceef5}
@@ -73,15 +74,12 @@ td,.dtable td{border-top-color:#eceef5}
 .amount strong{font-family:var(--font-display);font-size:1.08rem}
 
 /* ---------- панели карточки ---------- */
-.panel,.detail-panel{border:0;border-radius:16px;box-shadow:var(--ring);transition:box-shadow .2s var(--ease)}
-.panel:hover,.detail-panel:hover{box-shadow:var(--ring-hover)}
+.panel,.detail-panel{border:0;border-radius:16px;box-shadow:var(--frame)}
 .company-heading h1{letter-spacing:-.03em}
 .chip.current{background:var(--signal-soft);color:var(--signal-ink)}
 .gauge-value strong,.advice-amount strong,.detail-value .risk{font-family:var(--font-display);color:var(--ink)}
 .num-tile{background:var(--soft);border-radius:12px}
 .num-tile strong{font-family:var(--font-display)}
-.factor{border-color:var(--line);transition:box-shadow .2s var(--ease)}
-.factor:hover{box-shadow:var(--ring)}
 .calc summary,.signal details summary{color:var(--sale)}
 
 /* ---------- кнопки ---------- */
@@ -96,13 +94,13 @@ td,.dtable td{border-top-color:#eceef5}
 /* ---------- появление страницы ---------- */
 main{animation:page-in .4s var(--ease) both}
 @keyframes page-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
-@media (prefers-reduced-motion:reduce){main,#rows tr{animation:none}#rows tr,.panel,.detail-panel,.btn,.bar-link{transition:none}}
+@media (prefers-reduced-motion:reduce){main,#rows tr{animation:none}#rows tr,.btn,.bar-link{transition:none}}
 
 @media (max-width:720px){
   .intro{padding:28px 0 24px}
   .intro::after{display:none}
   .brand img{height:24px}
-  tbody tr{border:0;box-shadow:var(--ring);border-radius:14px}
+  tbody tr{border:0;box-shadow:var(--frame);border-radius:14px}
   .table-wrap{box-shadow:none;background:transparent}
 }
 
@@ -110,3 +108,244 @@ main{animation:page-in .4s var(--ease) both}
 .grid2:has(.risk-panel){grid-template-rows:auto 1fr}
 .risk-panel{grid-row:span 2}
 @media (max-width:900px){.grid2:has(.risk-panel){grid-template-rows:none}.risk-panel{grid-row:auto}}
+
+/* ================= дизайн 3.1: список менеджера ================= */
+:root{
+  --risk-low:#2f7a5b; --risk-mid:#b5762a; --risk-high:#b4473a;
+  --track:#e9ecf5; --sorted:#f6f7fc;
+}
+/* колонки: компания · индекс · доход · продукт · динамика у правого края */
+.portfolio-table thead th:nth-child(1){width:29%}
+.portfolio-table thead th:nth-child(2){width:15%}
+.portfolio-table thead th:nth-child(3){width:17%}
+.portfolio-table thead th:nth-child(4){width:21%}
+.portfolio-table thead th:nth-child(5){width:18%}
+.portfolio-table thead th:first-child,.portfolio-table td:first-child{padding-left:24px}
+.portfolio-table thead th:last-child,.portfolio-table td:last-child{padding-right:24px;text-align:right}
+.portfolio-table td{padding-top:16px;padding-bottom:16px}
+.portfolio-table .company-cell strong{font-size:1.02rem}
+.portfolio-table .company-link{text-decoration:none;background:linear-gradient(currentColor,currentColor) 0 100%/0 1px no-repeat;transition:background-size .2s var(--ease),color .15s}
+.portfolio-table tr:hover .company-link{background-size:100% 1px}
+.trend-cell .trend{justify-content:flex-end}
+.trend-cell .sub{text-align:right}
+
+/* индекс риска: крупная цифра цвета уровня, шкала справа */
+.risk-line{display:flex;align-items:center;gap:12px}
+.risk-line .risk{font:600 1.3rem/1 var(--font-display);letter-spacing:-.01em;min-width:3.6em}
+.risk-line .risk small{font:500 .75rem/1 var(--font-display);color:var(--muted);margin-left:2px}
+.risk.low{color:var(--risk-low)}.risk.medium{color:var(--risk-mid)}.risk.high{color:var(--risk-high)}
+.risk-line .meter{flex:1;max-width:72px;height:6px;margin:0;background:var(--track);border-radius:3px}
+.meter i{border-radius:3px;background:var(--risk-low)}
+.meter.medium i{background:var(--risk-mid)}.meter.high i{background:var(--risk-high)}
+
+/* колонка, по которой отсортировано: заголовок с оранжевой чертой, ячейки чуть теплее и жирнее */
+.portfolio-table th[aria-sort=ascending],.portfolio-table th[aria-sort=descending]{background:#e8ebf6;color:var(--ink);box-shadow:inset 0 -2px 0 var(--signal)}
+.portfolio-table th[aria-sort=ascending] .sort-btn,.portfolio-table th[aria-sort=descending] .sort-btn{font-weight:700;color:var(--ink)}
+.portfolio-table[data-sort=risk] td.risk-cell,.portfolio-table[data-sort=amount] td.amount{background:var(--sorted)}
+.portfolio-table td.amount strong{font-weight:500;color:var(--ink-2);transition:color .15s}
+.portfolio-table[data-sort=amount] td.amount strong{font-weight:700;color:var(--ink);font-size:1.12rem}
+.portfolio-table[data-sort=risk] .risk-line .risk{font-weight:700;font-size:1.4rem}
+.portfolio-table:not([data-sort=risk]) .risk-line .risk{font-weight:500}
+#rows tr:hover td.risk-cell,#rows tr:hover td.amount{background:transparent}
+
+/* подсказка, когда по выбранному сценарию нечего считать */
+.scenario-note{margin:0 0 14px;padding:12px 16px;border-radius:12px;background:var(--signal-soft);color:#7a3410;font-size:.92rem;line-height:1.5}
+.link-btn{all:unset;cursor:pointer;color:var(--signal-ink);font-weight:600;text-decoration:underline;text-underline-offset:.2em;border-radius:4px}
+.link-btn:hover{color:#8f3608}
+.link-btn:focus-visible{outline:2px solid var(--signal);outline-offset:2px}
+.toolbar label{color:var(--muted)}
+.toolbar select{padding:8px 34px 8px 12px}
+
+@media (max-width:720px){
+  .portfolio-table td:first-child{order:-2;text-align:left;padding-left:0}
+  .portfolio-table td:nth-child(2){order:0}
+  .portfolio-table td:last-child{order:-1;grid-column:auto;text-align:right;padding-right:0}
+  .portfolio-table td:nth-child(4){grid-column:1/-1}
+  .portfolio-table[data-sort] td.risk-cell,.portfolio-table[data-sort] td.amount{background:transparent}
+}
+.table-wrap[hidden]{display:none}
+.scenario-note:has(+ .table-wrap[hidden]){padding:28px 28px;font-size:1rem;text-align:center;border:1px dashed #f3c3a4;background:#fff8f3}
+.scenario-note:has(+ .table-wrap[hidden]) .link-btn{display:block;margin:10px auto 0;width:max-content}
+
+/* ================= дизайн 3.1: карточка компании ================= */
+.gauge{gap:22px}
+.gauge svg{width:248px;overflow:visible}
+.gauge-label{font:500 11px var(--font-display);fill:var(--muted)}
+.gauge-fill{transition:stroke-dashoffset 1.1s var(--ease)}
+.gauge-needle{transition:transform 1.1s cubic-bezier(.34,1.3,.5,1);filter:drop-shadow(0 1px 1px rgba(20,31,92,.25))}
+.gauge-value strong{font-size:2.6rem;font-weight:600}
+.gauge-value strong[data-level=low]{color:var(--risk-low)}
+.gauge-value strong[data-level=medium]{color:var(--risk-mid)}
+.gauge-value strong[data-level=high]{color:var(--risk-high)}
+@media (prefers-reduced-motion:reduce){.gauge-fill,.gauge-needle{transition:none}}
+
+/* факторы риска: без толстой цветной полосы слева, цвет живёт в метке и шкале */
+.factor{border:0;border-radius:12px;box-shadow:var(--frame);margin:10px 0}
+/* фактор раскрывается по нажатию: подсказкой служит стрелка, сам блок не меняется */
+.factor summary::after{transition:transform .15s,border-color .15s}
+.factor summary:hover::after{border-color:var(--signal)}
+@media (prefers-reduced-motion:reduce){.factor summary::after{transition:none}}
+.factor summary{padding:12px 14px}
+.factor .f-name{color:var(--ink)}
+.factor .f-points{font-family:var(--font-display);font-size:1.02rem;color:var(--ink)}
+.factor .f-tag{display:inline-flex;align-items:center;gap:6px;font-weight:600}
+.factor .f-tag::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.factor .f-bar{height:4px;background:var(--track)}
+.factor.high .f-bar i{background:var(--risk-high)}.factor.medium .f-bar i{background:var(--risk-mid)}.factor.low .f-bar i,.factor.good .f-bar i{background:var(--risk-low)}
+.factor.high .f-tag{color:var(--risk-high)}.factor.medium .f-tag{color:var(--risk-mid)}.factor.low .f-tag,.factor.good .f-tag{color:var(--risk-low)}
+.factor p{padding:0 14px 14px}
+
+/* ================= дизайн 3.1: админка компании ================= */
+:root{interpolate-size:allow-keywords}
+.income-total{display:flex;flex-direction:column;gap:2px;margin:6px 0 12px}
+.income-total strong{font:600 2.1rem/1.1 var(--font-display);letter-spacing:-.02em;color:var(--ink);font-variant-numeric:tabular-nums}
+.income-total span{font-size:.85rem;color:var(--muted)}
+.income-more{margin-top:14px;border-top:1px solid var(--line)}
+.income-more summary{list-style:none;display:inline-flex;align-items:center;gap:8px;margin-top:12px;padding:8px 14px;border-radius:999px;background:var(--soft);color:var(--ink-2);font-weight:600;font-size:.9rem;cursor:pointer;transition:background-color .15s,color .15s,transform .12s var(--ease)}
+.income-more summary::-webkit-details-marker{display:none}
+.income-more summary::after{content:"";width:6px;height:6px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:translateY(-2px) rotate(45deg);transition:transform .2s var(--ease)}
+.income-more[open] summary::after{transform:translateY(1px) rotate(-135deg)}
+.income-more summary:hover{background:var(--signal-soft);color:var(--signal-ink)}
+.income-more summary:active{transform:scale(.97)}
+.income-more summary:focus-visible{outline:2px solid var(--signal);outline-offset:2px}
+.income-more[open] summary{margin-bottom:12px}
+.income-more::details-content{block-size:0;overflow:hidden;opacity:0;transition:block-size .35s var(--ease),opacity .25s,content-visibility .35s allow-discrete}
+.income-more[open]::details-content{block-size:auto;opacity:1}
+.income-more .facts .fact-total dd{font-family:var(--font-display);font-size:1.15rem;color:var(--ink)}
+@media (prefers-reduced-motion:reduce){.income-more::details-content,.income-more summary::after{transition:none}}
+
+/* ================= дизайн 3.1: триггеры новостей ================= */
+.trigger-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:28px 0 36px}
+.trigger-stat{display:flex;flex-direction:column;gap:2px;padding:18px 20px;border-radius:16px;background:#fff;box-shadow:var(--frame)}
+.trigger-stat:first-child{background:linear-gradient(135deg,var(--night),var(--night-2));box-shadow:none}
+.trigger-stat:first-child strong,.trigger-stat:first-child span{color:#fff}
+.trigger-stat:first-child .stat-note{color:rgba(255,255,255,.7)}
+.trigger-stat strong{font:600 2rem/1.1 var(--font-display);color:var(--ink);font-variant-numeric:tabular-nums}
+.trigger-stat > span{font-weight:600;color:var(--ink-2);font-size:.92rem}
+.trigger-stat .stat-note{font-weight:400;color:var(--muted);font-size:.82rem;margin-top:6px}
+.trigger-stat .stat-note a{color:var(--signal-ink);font-weight:600}
+.trigger-stat.zero strong{color:#a3a9c2}
+
+.trigger-group{margin-bottom:28px}
+.trigger-group h2{display:flex;align-items:center;gap:10px;font-size:1.15rem;margin:0 0 14px}
+.group-count{font:600 .8rem/1 var(--font-display);padding:4px 9px;border-radius:999px;background:#e4e8f4;color:var(--ink-2)}
+.trigger-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.trigger-card{position:relative;display:flex;flex-direction:column;gap:10px;padding:18px 20px 16px;border-radius:16px;background:#fff;box-shadow:var(--frame);overflow:hidden}
+.trigger-card::before{content:"";position:absolute;inset:0 0 auto;height:3px;background:var(--sale);opacity:.85}
+.trigger-card.is-risk::before{background:var(--risk-high)}
+.trigger-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.kind{font-size:.74rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:3px 8px;border-radius:6px;color:var(--sale);background:#e8edfa}
+.kind.is-risk{color:var(--risk-high);background:#f8e7e4}
+.trigger-code{color:var(--muted);font-size:.8rem}
+.trigger-card h3{margin:0;font:600 1.12rem/1.25 var(--font-display);color:var(--ink)}
+.trigger-desc{margin:0;color:var(--ink-2);font-size:.9rem;line-height:1.45}
+.trigger-action{margin:0;padding:10px 12px;border-radius:10px;background:var(--soft);font-size:.9rem;line-height:1.4;color:var(--ink)}
+.trigger-action span{display:block;font-size:.74rem;font-weight:600;color:var(--muted);margin-bottom:2px}
+.trigger-card.is-sales .trigger-action{background:#f1f4fc}
+.keywords{display:flex;flex-wrap:wrap;gap:6px}
+.kw{font-size:.78rem;padding:3px 9px;border-radius:999px;border:1px solid var(--line);color:var(--ink-2);background:#fff}
+.kw.more{border-style:dashed;cursor:help}
+.kw.empty{border:0;padding-left:0;color:var(--muted)}
+.trigger-flow{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 8px;margin-top:auto;padding-top:12px;border-top:1px solid var(--line);font-size:.85rem;color:var(--muted)}
+.trigger-flow i{font-style:normal;color:#b6bdd6}
+.flow-step b{font:600 1.05rem var(--font-display);color:var(--ink)}
+.flow-step.zero,.flow-step.zero b{color:#a3a9c2}
+.trigger-footnote{margin:-8px 0 36px}
+
+@media (max-width:900px){.trigger-summary{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:760px){.trigger-grid{grid-template-columns:minmax(0,1fr)}}
+
+/* полоса шапки выходит на всю ширину окна — не даём ей растягивать страницу вбок */
+html,body{overflow-x:clip}
+
+/* выбранный продукт: расчёт «что если» и сверка с подбором */
+.scenario-note.info{background:#eef1fa;color:var(--ink-2)}
+.scenario-note.info strong{color:var(--ink)}
+.action .fit{display:flex;align-items:center;gap:5px;margin-top:3px;font-size:.8rem;color:var(--muted)}
+.action .fit.match{color:var(--risk-low);font-weight:600}
+.action .fit.match::before{content:"✓"}
+
+
+/* ================= дизайн 3.1: карточка компании — метка группы в строке реквизитов ================= */
+.company-page:has(.company-meta){padding-top:18px}
+.company-page .company-heading:has(.company-meta){margin:18px 0 22px}
+.company-meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:0;line-height:1.5;color:#506179}
+.company-meta .chip{padding:3px 10px}
+.factors-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 16px;margin:18px 0 8px}
+.factors-head h3{margin:0}
+.factors-head .hint{margin:0;font-size:.82rem}
+.company-page:has(.company-meta){padding-bottom:16px}
+.gauge-value .hint{margin:12px 0 0;max-width:26ch;line-height:1.45}
+.risk-panel .factors-head{margin-top:14px}
+.risk-panel .factor{margin:8px 0}
+.risk-panel .factor summary{padding:11px 14px}
+
+/* ================= дизайн 3.1: рекомендация в одну строку и ответ «полезна ли» ================= */
+.advice-heading{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;margin:0 0 10px}
+.advice-heading .advice-label{font:600 1rem/1.2 var(--font-display);color:var(--muted)}
+.advice-heading .advice-name{margin:0;font:600 1.6rem/1.15 var(--font-display);letter-spacing:-.015em;color:var(--ink)}
+.feedback-box .q{color:var(--ink-2)}
+.fb{gap:4px;padding:4px;border-radius:12px;background:var(--soft)}
+.fb button{gap:7px;min-height:36px;padding:0 16px;border:0;border-radius:9px;background:transparent;color:var(--ink-2);font-size:.92rem;font-weight:600;
+  transition:background-color .15s,color .15s,box-shadow .15s,transform .12s var(--ease)}
+.fb button::before{font-size:.85em;line-height:1}
+.fb button.yes::before{content:"✓"}
+.fb button.no::before{content:"✕"}
+.fb button:hover{background:#fff;color:var(--ink);box-shadow:var(--ring)}
+.fb button:active{transform:scale(.97)}
+.fb button:focus-visible{outline:2px solid var(--signal);outline-offset:2px}
+.fb button:disabled{cursor:progress;opacity:.7}
+.fb button.yes[aria-pressed=true]{background:#fff;color:var(--risk-low);box-shadow:var(--ring),inset 0 0 0 1px rgba(47,122,91,.35)}
+.fb button.no[aria-pressed=true]{background:#fff;color:var(--risk-high);box-shadow:var(--ring),inset 0 0 0 1px rgba(180,71,58,.35)}
+@media (prefers-reduced-motion:reduce){.fb button{transition:none}}
+
+/* ================= дизайн 3.1: новый триггер — одно поле и живая карточка ================= */
+.trigger-form{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(300px,.8fr);gap:28px;align-items:start;margin-top:4px;padding:24px}
+.tf-main{display:flex;flex-direction:column;gap:16px;min-width:0}
+.tf-mode,.tf-kind{margin:0;padding:0;border:0;min-width:0}
+.tf-mode{display:inline-flex;align-self:flex-start;gap:4px;padding:4px;border-radius:12px;background:var(--soft)}
+.tf-mode label,.tf-kind label{position:relative;cursor:pointer}
+.tf-mode input,.tf-kind input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.tf-mode span{display:inline-flex;align-items:center;min-height:36px;padding:0 16px;border-radius:9px;font-size:.92rem;font-weight:600;color:var(--ink-2);transition:background-color .15s,color .15s,box-shadow .15s}
+.tf-mode label:hover span{color:var(--ink)}
+.tf-mode input:checked + span{background:#fff;color:var(--ink);box-shadow:var(--ring)}
+.tf-mode input:focus-visible + span,.tf-kind input:focus-visible + span{outline:2px solid var(--signal);outline-offset:2px}
+.tf-field{display:flex;flex-direction:column;gap:6px;font-size:.88rem;font-weight:600;color:var(--ink-2)}
+.tf-field input{font:inherit;font-size:.95rem;font-weight:400;color:var(--ink);padding:10px 12px;border:1px solid #d3d8e8;border-radius:10px;background:#fff;transition:border-color .15s,box-shadow .15s}
+.tf-field input::placeholder{color:#9aa1bb}
+.tf-field input:hover{border-color:#b6bdd6}
+.tf-field input:focus{border-color:var(--signal);box-shadow:0 0 0 3px rgba(242,103,34,.15);outline:none}
+.tf-field small{font-size:.78rem;font-weight:400;color:var(--muted)}
+.tf-field #trigger-source{padding:14px 16px;border-radius:12px;font:500 1.2rem/1.3 var(--font-display)}
+.tf-help{margin:-8px 0 0;font-size:.82rem;line-height:1.45;color:var(--muted)}
+.tf-kind{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.tf-kind legend{float:left;margin-right:4px;padding:0;font-size:.88rem;font-weight:600;color:var(--ink-2)}
+.tf-kind span{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:0 14px;border:1px solid var(--line);border-radius:999px;background:#fff;font-size:.85rem;font-weight:600;color:var(--ink-2);transition:background-color .15s,color .15s,border-color .15s}
+.tf-kind label:hover span{border-color:#b6bdd6;color:var(--ink)}
+.tf-kind input[value=sales] + span::before{content:"▲";font-size:.65em}
+.tf-kind input[value=risk] + span::before{content:"▼";font-size:.65em}
+.tf-kind input[value=sales]:checked + span{background:#e8edfa;border-color:transparent;color:var(--sale)}
+.tf-kind input[value=risk]:checked + span{background:#f8e7e4;border-color:transparent;color:var(--risk-high)}
+.tf-kind small{font-size:.8rem;color:var(--muted)}
+.tf-more summary{list-style:none;display:inline-flex;align-items:center;gap:8px;cursor:pointer;font-size:.9rem;font-weight:600;color:var(--ink-2)}
+.tf-more summary::-webkit-details-marker{display:none}
+.tf-more summary::after{content:"";width:6px;height:6px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:translateY(-2px) rotate(45deg);transition:transform .2s var(--ease)}
+.tf-more[open] summary::after{transform:translateY(1px) rotate(-135deg)}
+.tf-more summary:hover{color:var(--signal-ink)}
+.tf-more summary:focus-visible{outline:2px solid var(--signal);outline-offset:3px;border-radius:4px}
+.tf-more-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px;margin-top:12px}
+.tf-more-grid #tf-title-field{grid-column:1/-1}
+.tf-more-grid [hidden]{display:none}
+.tf-actions .btn{min-height:44px;padding:0 22px}
+.tf-preview{position:sticky;top:16px;padding:16px;border-radius:16px;background:var(--page)}
+.tf-preview-label{margin:0 0 10px;font-size:.75rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.tf-preview .trigger-card.is-ghost{opacity:.5}
+@media (max-width:900px){.trigger-form{grid-template-columns:minmax(0,1fr)}.tf-preview{position:static}.tf-more-grid{grid-template-columns:minmax(0,1fr)}}
+@media (prefers-reduced-motion:reduce){.tf-mode span,.tf-kind span,.tf-field input,.tf-more summary::after{transition:none}}
+
+/* логотип ведёт на стартовую страницу своего раздела */
+a.brand{border-radius:8px;text-decoration:none;transition:opacity .15s,transform .12s var(--ease)}
+a.brand:hover{opacity:.85}
+a.brand:active{transform:scale(.97)}
+a.brand:focus-visible{outline:2px solid var(--signal);outline-offset:4px}
+

@@ -18,18 +18,24 @@ function element(tag, className, content) {
   return node;
 }
 
-function appendRisk(cell, row, registry) {
+function appendRisk(cell, row, registry, {compact = false} = {}) {
   const value = row.risk_score;
   if (Number.isFinite(value)) {
-    const score = element("span", "risk", percent.format(value));
-    score.append(element("small", "", registry ? "%" : "/ 100"));
     const band = value >= 65 ? "high" : value >= 40 ? "medium" : "low";
+    const score = element("span", "risk " + band, percent.format(value));
+    score.append(element("small", "", registry ? "%" : "/ 100"));
     const meter = element("div", "meter " + band);
     meter.setAttribute("aria-hidden", "true");
     const fill = element("i");
     fill.style.width = value + "%";
     meter.append(fill);
-    cell.append(score, meter);
+    if (compact) {
+      const line = element("div", "risk-line");
+      line.append(score, meter);
+      cell.append(line);
+    } else {
+      cell.append(score, meter);
+    }
     if (registry && row.risk_factors) {
       const details = Object.entries(row.risk_factors)
         .filter(([code, points]) => factorNames[code] && points !== 0)
@@ -43,7 +49,13 @@ function appendRisk(cell, row, registry) {
     cell.append(element("span", "unscored", registry ? "Недостаточно данных" : "Оценка готовится"));
   }
   if (Number.isFinite(row.risk_coverage)) {
-    cell.append(element("span", "sub", "Покрытие факторов " + percent.format(row.risk_coverage) + "\u00A0%"));
+    const coverage = "Покрытие факторов " + percent.format(row.risk_coverage) + "\u00A0%";
+    if (compact) {
+      cell.title = cell.title ? coverage + "\n" + cell.title : coverage;
+      cell.setAttribute("aria-description", cell.title);
+    } else {
+      cell.append(element("span", "sub", coverage));
+    }
   }
 }
 
