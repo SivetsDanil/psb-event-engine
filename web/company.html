@@ -7,12 +7,13 @@
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="/style.css">
   <link rel="stylesheet" href="/ui.css">
+  <link rel="stylesheet" href="/theme.css">
   <script src="/ui.js" defer></script>
   <script src="/company.js" defer></script>
 </head>
 <body>
   <header class="bar"><div class="wrap bar-inner">
-    <div class="brand"><i class="mark" aria-hidden="true"></i><b>ПСБ</b></div>
+    <div class="brand"><img src="/psb-logo.svg" alt="ПСБ" width="104" height="32"></div>
     <span class="workspace">Рабочее место менеджера</span>
     <a class="bar-link" id="admin-link" href="/admin">Админка</a>
   </div></header>
@@ -26,7 +27,7 @@
         <p id="company-info"></p>
       </header>
       <div class="grid2">
-        <section class="panel" aria-labelledby="risk-title">
+        <section class="panel risk-panel" aria-labelledby="risk-title">
           <h2 id="risk-title">Риск</h2>
           <div class="gauge">
             <svg id="gauge" viewBox="0 0 220 128" role="img" aria-labelledby="risk-value"></svg>
@@ -58,10 +59,6 @@
         <section class="panel" aria-labelledby="signals-title">
           <h2 id="signals-title">Сигналы из новостей</h2>
           <div id="signals"></div>
-        </section>
-        <section class="panel" aria-labelledby="numbers-title">
-          <h2 id="numbers-title">Коротко о компании</h2>
-          <div class="numbers" id="numbers"></div>
         </section>
       </div>
     </article>

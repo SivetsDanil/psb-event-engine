@@ -20,6 +20,9 @@ HERE = Path(__file__).resolve().parent
 SOURCE = HERE / "deck.src.html"
 OUTPUT = HERE / "psb-msp-defense.html"
 PDF = HERE / "psb-msp-defense.pdf"
+# Короткая колода для питча — та же обложка, шесть слайдов.
+DECKS = ((SOURCE, OUTPUT, PDF),
+         (HERE / "pitch.src.html", HERE / "psb-msp-pitch.html", HERE / "psb-msp-pitch.pdf"))
 MIME = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp", ".svg": "image/svg+xml"}
 BROWSERS = (
     r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
@@ -69,11 +72,12 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--pdf", action="store_true", help="напечатать PDF после сборки HTML")
     args = parser.parse_args()
-    OUTPUT.write_text(inline(SOURCE.read_text(encoding="utf-8")), encoding="utf-8")
-    print(f"{OUTPUT.name}: {OUTPUT.stat().st_size / 1024:.0f} КБ")
-    if args.pdf:
-        export_pdf(OUTPUT, PDF)
-        print(f"{PDF.name}: {PDF.stat().st_size / 1024:.0f} КБ")
+    for source, output, pdf in DECKS:
+        output.write_text(inline(source.read_text(encoding="utf-8")), encoding="utf-8")
+        print(f"{output.name}: {output.stat().st_size / 1024:.0f} КБ")
+        if args.pdf:
+            export_pdf(output, pdf)
+            print(f"{pdf.name}: {pdf.stat().st_size / 1024:.0f} КБ")
 
 
 if __name__ == "__main__":

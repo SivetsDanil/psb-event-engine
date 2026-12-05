@@ -25,6 +25,8 @@ ASSETS = {
     "/admin/triggers": ("admin-triggers.html", "text/html"),
     "/style.css": ("style.css", "text/css"),
     "/ui.css": ("ui.css", "text/css"),
+    "/theme.css": ("theme.css", "text/css"),
+    "/psb-logo.svg": ("psb-logo.svg", "image/svg+xml"),
     "/ui.js": ("ui.js", "text/javascript"),
     "/app.js": ("app.js", "text/javascript"),
     "/company.js": ("company.js", "text/javascript"),

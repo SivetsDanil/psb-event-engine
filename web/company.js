@@ -136,30 +136,6 @@ function showSignals(company) {
   }
 }
 
-function showNumbers(company) {
-  const evidence = company.risk_evidence || {};
-  const tiles = [];
-  const tile = (label, value, tone = "") => {
-    const node = el("div", "num-tile " + tone);
-    node.append(el("span", "", label), el("strong", "", value));
-    tiles.push(node);
-  };
-  const revenue = evidence.revenue_rub, expense = evidence.expense_rub;
-  tile("Выручка за год", Number.isFinite(revenue) ? shortRub(revenue) : "нет отчёта");
-  if (Number.isFinite(revenue) && Number.isFinite(expense)) {
-    const result = revenue - expense;
-    const margin = revenue > 0 ? " · " + percent(100 * result / revenue) : "";
-    tile(result >= 0 ? "Прибыль" : "Убыток", shortRub(Math.abs(result)) + margin, result >= 0 ? "good" : "bad");
-  } else {
-    tile("Прибыль", "нет данных");
-  }
-  tile("Налоговый долг", Number.isFinite(evidence.tax_debt_rub) && evidence.tax_debt_rub > 0 ? shortRub(evidence.tax_debt_rub)
-       : evidence.has_tax_debt ? "есть, сумма неизвестна" : "не зафиксирован",
-       evidence.tax_debt_rub > 0 || evidence.has_tax_debt ? "bad" : "good");
-  tile("Грант", evidence.has_grant ? "получал" : "нет данных");
-  $("numbers").replaceChildren(...tiles);
-}
-
 async function load() {
   const back = new URLSearchParams({segment});
   if (query.get("product")) back.set("product", query.get("product"));
@@ -182,7 +158,6 @@ async function load() {
     showRisk(company);
     showAdvice(company);
     showSignals(company);
-    showNumbers(company);
     $("detail").hidden = false;
     status.hidden = true;
   } catch (error) {
