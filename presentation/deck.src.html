@@ -1,0 +1,1368 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Портфель МСП · защита</title>
+<style>
+/* Макет: слайд 1600×900, «приборная панель» — планка раздела сверху, крупный заголовок,
+   содержимое на сетке с полями 88 px. Тёмные слайды — обложка и финал. */
+:root{
+  --navy-950:#0b1a2e; --navy-900:#10233d; --navy-800:#152b48; --navy-700:#1f3a5f;
+  --ink:#16263b; --ink-2:#3b4d64; --muted:#66778c; --faint:#9aa8b8;
+  --line:#dbe2ea; --panel:#f2f5f8; --paper:#ffffff;
+  --accent:#e75c27; --accent-ink:#b8431a; --accent-soft:#fdebe3;
+  --blue:#1f5fa8; --blue-soft:#e4edf8; --aqua:#1baf7a; --muted-bar:#a9bbd0; --base-line:#8796a8;
+  --good:#1d7a5a; --good-soft:#e2f2eb; --warn:#8a5a0f; --warn-soft:#fbefd9; --bad:#b4473a;
+  --font-display:Bahnschrift,"DIN Alternate","Barlow","Segoe UI Variable Display","Segoe UI",system-ui,sans-serif;
+  --font-body:"Segoe UI Variable Text","Segoe UI",Inter,system-ui,-apple-system,Roboto,Arial,sans-serif;
+  --font-mono:Consolas,"Cascadia Mono","JetBrains Mono",ui-monospace,monospace;
+  --s:1;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#08121f;overflow:hidden;font-family:var(--font-body);color:var(--ink);
+  -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+p,h1,h2,h3,ul,ol,figure{margin:0}
+#deck{position:fixed;inset:0}
+
+/* ---------- слайд ---------- */
+.slide{position:absolute;left:50%;top:50%;width:1600px;height:900px;transform:translate(-50%,-50%) scale(var(--s));
+  display:none;flex-direction:column;padding:50px 88px 40px;background:var(--paper);color:var(--ink);overflow:hidden}
+.slide.active{display:flex;animation:appear .3s ease-out}
+@keyframes appear{from{opacity:0}to{opacity:1}}
+.rail{display:flex;justify-content:space-between;align-items:center;margin-bottom:22px;flex:none}
+.eyebrow{display:flex;align-items:center;gap:12px;font:600 17px/1 var(--font-display);font-stretch:80%;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.eyebrow::before{content:"";width:11px;height:11px;background:var(--accent);flex:none}
+.folio{font:15px/1 var(--font-mono);color:var(--faint)}
+.title{font:600 50px/1.08 var(--font-display);letter-spacing:-.005em;margin:0 0 14px;max-width:1340px;text-wrap:balance;flex:none}
+.lede{font-size:22px;line-height:1.42;color:var(--ink-2);max-width:1220px;margin-bottom:26px;flex:none;text-wrap:pretty}
+.content{flex:1;min-height:0;display:grid;gap:26px}
+.foot{flex:none;margin-top:16px;font-size:13px;line-height:1.4;color:var(--muted)}
+.foot a{color:inherit}
+.notes{display:none}
+
+/* ---------- типографика и элементы ---------- */
+.k{font:600 15px/1.2 var(--font-display);font-stretch:85%;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+.h3{font:600 26px/1.15 var(--font-display);letter-spacing:-.005em}
+.h4{font:600 21px/1.2 var(--font-display)}
+.big{font:600 62px/1 var(--font-display);letter-spacing:-.01em}
+.mid{font:600 44px/1 var(--font-display);letter-spacing:-.01em}
+.accent{color:var(--accent)} .muted{color:var(--muted)} .ink2{color:var(--ink-2)}
+.t22{font-size:22px;line-height:1.42} .t20{font-size:20px;line-height:1.42} .t18{font-size:18px;line-height:1.42}
+.t17{font-size:17px;line-height:1.42} .t16{font-size:16px;line-height:1.42} .t15{font-size:15px;line-height:1.4}
+.mono{font-family:var(--font-mono)} .nowrap{white-space:nowrap} .num{font-variant-numeric:tabular-nums}
+.src{font-size:12.5px;line-height:1.35;color:var(--muted)}
+.card{background:var(--panel);border-radius:10px;padding:22px 24px;min-width:0}
+.card.line{background:var(--paper);border:1px solid var(--line)}
+.stack{display:flex;flex-direction:column;gap:10px;min-width:0}
+.row{display:flex;gap:12px;align-items:center}
+.chip{display:inline-flex;align-items:center;gap:6px;font:600 14px/1 var(--font-body);padding:6px 11px;border-radius:999px;white-space:nowrap}
+.chip.done{background:var(--good-soft);color:var(--good)} .chip.wip{background:var(--warn-soft);color:var(--warn)} .chip.plan{background:var(--blue-soft);color:var(--blue)}
+.chip.sale{background:var(--blue-soft);color:var(--blue)} .chip.risk{background:var(--accent-soft);color:var(--accent-ink)}
+.tag{display:inline-block;font:14px/1 var(--font-body);padding:6px 10px;border-radius:6px;background:var(--paper);border:1px solid var(--line);color:var(--ink-2)}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;flex:none}
+.message{font:600 23px/1.35 var(--font-display);color:var(--ink);text-wrap:balance}
+.message b{color:var(--accent)}
+hr.hair{border:0;border-top:1px solid var(--line);margin:0}
+
+/* таблицы */
+table.tbl{border-collapse:collapse;width:100%;font-size:17px;line-height:1.35;font-variant-numeric:tabular-nums}
+.tbl th{font:600 14px/1.2 var(--font-display);font-stretch:85%;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);text-align:left;padding:0 12px 10px;border-bottom:1px solid var(--line);vertical-align:bottom}
+.tbl td{padding:11px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+.tbl tr:last-child td{border-bottom:0}
+.tbl .r{text-align:right;white-space:nowrap}
+.tbl td.code{font-family:var(--font-mono);white-space:nowrap}
+.tbl tr.total td{font-weight:600;border-top:1px solid var(--ink-2)}
+.tbl tr.sub td{font:600 14px/1.2 var(--font-display);font-stretch:85%;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding-top:20px}
+
+/* окно браузера со скриншотом */
+.shot{border-radius:10px;overflow:hidden;background:#f4f6f9;border:1px solid #d3dbe5;box-shadow:0 1px 2px rgba(16,35,61,.08),0 14px 34px rgba(16,35,61,.16)}
+.shot .bar{height:30px;background:#e8edf3;display:flex;align-items:center;gap:7px;padding:0 12px;border-bottom:1px solid #d3dbe5}
+.shot .bar i{width:10px;height:10px;border-radius:50%;background:#c4cdd8}
+.shot .bar span{margin-left:10px;font:12.5px/1 var(--font-mono);color:#66778c;background:#fff;border-radius:5px;padding:5px 10px}
+.shot .view{overflow:hidden;position:relative}
+.shot img{display:block;width:100%}
+
+/* графики */
+svg text{font-family:var(--font-body)}
+.ax{font-size:14px;fill:var(--muted)}
+.ax-t{font-size:14px;fill:var(--ink-2)}
+.lbl{font-size:15px;fill:var(--ink-2)}
+.lbl-b{font-size:16px;font-weight:600;fill:var(--ink)}
+.val{font-size:15px;font-weight:600;fill:var(--ink);font-variant-numeric:tabular-nums}
+.val-big{font-size:19px;font-weight:600;fill:var(--ink)}
+.code{font-family:var(--font-mono);font-size:14px;fill:var(--ink-2)}
+.grid-l{stroke:#e4e9ef;stroke-width:1}
+.base-l{stroke:#c3ccd7;stroke-width:1}
+figcaption.cap{font-size:15px;line-height:1.4;color:var(--ink-2);margin-top:8px}
+.legend{display:flex;gap:18px;flex-wrap:wrap;font-size:15px;color:var(--ink-2);align-items:center}
+.legend span{display:inline-flex;align-items:center;gap:7px}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:3px}
+.legend i.ln{height:3px;border-radius:2px;width:22px}
+
+/* ---------- обложка и финал ---------- */
+.slide.dark{background:radial-gradient(900px 640px at 76% 48%,rgba(39,78,128,.55),rgba(39,78,128,0) 70%),var(--navy-950);color:#e7edf5}
+.slide.dark .eyebrow{color:#93a7bf}
+.slide.dark .folio{color:#5e7591}
+.cover-grid{flex:1;min-height:0;display:grid;grid-template-columns:1fr 640px;gap:36px;align-items:center}
+.cover h1{font:600 128px/.95 var(--font-display);letter-spacing:-.025em;color:#fff;margin-bottom:30px}
+.cover-sub{font-size:28px;line-height:1.36;color:#c8d5e6;max-width:780px;text-wrap:pretty}
+.cover-meta{margin-top:26px;display:flex;gap:12px;flex-wrap:wrap}
+.cover-meta span{font:600 16px/1 var(--font-display);font-stretch:85%;letter-spacing:.07em;text-transform:uppercase;padding:9px 13px;border:1px solid rgba(255,255,255,.22);border-radius:6px;color:#dbe5f1}
+.cover-meta span.hl{border-color:rgba(255,138,80,.6);color:#ffb08a}
+.team-line{margin-top:40px;font-size:20px;color:#93a7bf;display:flex;gap:28px}
+.team-line b{color:#fff;font-weight:600}
+.radar-wrap{position:relative;align-self:center}
+.radar-wrap svg{width:640px;height:auto;display:block}
+.radar-cap{font-size:14px;line-height:1.4;color:#93a7bf;margin-top:2px;display:flex;justify-content:space-between;gap:18px}
+.radar-cap .legend{color:#c8d5e6;font-size:14px;gap:12px;flex-wrap:nowrap;white-space:nowrap}
+.radar-cap .legend i{width:11px;height:11px;border-radius:50%}
+.closing-grid{flex:1;min-height:0;display:grid;grid-template-columns:1fr 470px;gap:40px;align-items:center}
+.closing-grid svg{width:470px;height:auto;display:block}
+.json{font:14.5px/1.5 var(--font-mono);background:var(--navy-900);color:#d7e2f0;border-radius:10px;padding:16px 20px;white-space:pre;overflow:hidden}
+.json .k1{color:#93b4dc}.json .s1{color:#ffb08a}.json .n1{color:#9fe0c0}
+.qa{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.qa .card{padding:16px 18px;display:flex;gap:14px;align-items:baseline}
+.qa .mid{font-size:34px;flex:none}
+.src-chip{display:inline-block;font:12.5px/1 var(--font-mono);color:var(--muted);background:var(--panel);border-radius:4px;padding:4px 7px;margin-left:8px;vertical-align:2px}
+.mini{width:100%;border-collapse:collapse;font-size:16px;font-variant-numeric:tabular-nums}
+.mini td{padding:7px 0;border-top:1px solid var(--line)}
+.mini td.r{text-align:right;white-space:nowrap;font-weight:600}
+.ask{background:var(--navy-900);color:#e7edf5;border-radius:12px;padding:18px 24px;display:grid;grid-template-columns:auto repeat(4,1fr);gap:22px;align-items:start}
+.ask .k{color:#93a7bf}
+.ask p{font-size:16px;line-height:1.38;color:#dbe5f1}
+.ask b{display:block;font:600 18px/1.2 var(--font-display);color:#fff;margin-bottom:4px}
+.halo{paint-order:stroke;stroke:#fff;stroke-width:5px;stroke-linejoin:round}
+.rd-ring{fill:none;stroke:rgba(255,255,255,.13);stroke-width:1}
+.rd-axis{stroke:rgba(255,255,255,.10);stroke-width:1}
+.rd-lbl{font-size:14px;fill:#c8d5e6}
+.rd-code{font-family:var(--font-mono);font-size:12.5px;fill:#7f95b0}
+.rd-pct{font-size:11.5px;fill:#6f86a3}
+.cover-stats{flex:none;display:grid;grid-template-columns:repeat(4,1fr);gap:28px;border-top:1px solid rgba(255,255,255,.14);padding-top:22px;margin-top:10px}
+.cover-stats .mid{color:#fff}
+.cover-stats p{font-size:16.5px;line-height:1.35;color:#a9bbd1;margin-top:8px}
+
+/* ---------- отдельные слайды ---------- */
+.problem-cards{grid-template-columns:repeat(3,1fr)}
+.quotes{background:var(--navy-900);color:#e7edf5;border-radius:10px;padding:24px 28px;display:grid;grid-template-columns:repeat(3,1fr);gap:26px}
+.quotes q{display:block;font:600 22px/1.32 var(--font-display);color:#fff;quotes:"«" "»"}
+.quotes .who{font-size:14px;color:#93a7bf;margin-top:10px}
+
+.why{grid-template-columns:1fr 540px}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;min-width:0}
+.tile{background:var(--panel);border-radius:10px;padding:18px 18px 14px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.tile .mid{font-size:40px}
+.tile p{font-size:16px;line-height:1.38;color:var(--ink-2);flex:1}
+
+.sol{grid-template-columns:600px 1fr;align-items:start}
+.queue{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;align-items:baseline}
+.principles{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.principles div{border-top:2px solid var(--ink);padding-top:10px}
+
+.flow{display:grid;grid-template-columns:repeat(6,1fr);gap:30px;position:relative}
+.flow .node{background:var(--panel);border-radius:10px;padding:18px 16px;position:relative;min-width:0;display:flex;flex-direction:column;gap:8px}
+.flow .node:not(:last-child)::after{content:"";position:absolute;right:-24px;top:50%;width:18px;height:2px;background:var(--ink-2)}
+.flow .node:not(:last-child)::before{content:"";position:absolute;right:-26px;top:calc(50% - 5px);border-left:8px solid var(--ink-2);border-top:6px solid transparent;border-bottom:6px solid transparent}
+.flow .node p{font-size:15.5px;line-height:1.38;color:var(--ink-2)}
+.flow .node .mono{font-size:13px;color:var(--muted);line-height:1.45}
+.wip-lane{border:1.5px dashed #d6a77f;border-radius:12px;padding:16px 20px;display:grid;grid-template-columns:auto 1fr 1fr;gap:22px;align-items:center;background:#fffaf6}
+.chips{display:flex;gap:10px;flex-wrap:wrap}
+
+.seg{display:flex;height:58px;border-radius:8px;overflow:hidden;gap:2px;background:#fff}
+.seg div{display:flex;align-items:center;padding:0 16px;color:#fff;font:600 18px/1.1 var(--font-display);white-space:nowrap;min-width:0}
+.rules{display:grid;grid-template-columns:repeat(5,1fr);gap:14px}
+.rules .card{padding:18px 18px}
+.rules .h4{font-size:19px;margin-bottom:8px}
+
+.formula-cards{grid-template-columns:repeat(3,1fr)}
+.fcard{background:var(--panel);border-radius:10px;padding:18px 20px 16px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.fcard svg{width:100%;height:auto;display:block;background:#fff;border-radius:6px}
+.formula{font:15.5px/1.4 var(--font-mono);color:var(--ink)}
+
+.explain{grid-template-columns:1.25fr 1fr}
+.factor{display:grid;grid-template-columns:16px 1fr auto;gap:4px 12px;align-items:baseline;padding:12px 0;border-top:1px solid var(--line)}
+.factor .pp{font:600 19px/1 var(--font-display);white-space:nowrap}
+.facts{display:grid;gap:0}
+.facts div{display:flex;justify-content:space-between;gap:16px;padding:11px 0;border-top:1px solid var(--line);font-size:18px}
+.facts div b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.facts div.total{border-top:1.5px solid var(--ink);font-weight:600}
+.facts div.total b{font:600 26px/1 var(--font-display);color:var(--accent)}
+
+.ev1{grid-template-columns:1fr 330px}
+.pairbar{height:8px;border-radius:4px;background:#e7ecf2;overflow:hidden;margin-top:6px;width:120px}
+.pairbar i{display:block;height:100%;border-radius:4px}
+
+.ev2{grid-template-columns:470px 1fr}
+.parable{background:var(--navy-900);color:#e7edf5;border-radius:10px;padding:18px 22px;display:grid;grid-template-columns:auto 1fr;gap:18px;align-items:center}
+.parable q{font:600 21px/1.3 var(--font-display);color:#fff;quotes:"«" "»"}
+
+.income{grid-template-columns:1fr 640px}
+.money{grid-template-columns:660px 1fr}
+.demo{grid-template-columns:560px 1fr}
+.steps{counter-reset:st;display:flex;flex-direction:column;gap:14px}
+.steps li{list-style:none;display:grid;grid-template-columns:44px 1fr;gap:14px;align-items:start}
+.steps li::before{counter-increment:st;content:counter(st);font:600 22px/42px var(--font-display);width:42px;height:42px;border-radius:50%;text-align:center;background:var(--navy-900);color:#fff}
+.steps li p{font-size:20px;line-height:1.42;color:var(--ink-2)}
+.steps li b{color:var(--ink)}
+.shots-pair{position:relative}
+
+.crit td{font-size:17px;line-height:1.38}
+.crit td:first-child{font:600 17px/1.25 var(--font-display);width:250px}
+.crit th:nth-child(2){color:var(--good)} .crit th:nth-child(3){color:var(--warn)} .crit th:nth-child(4){color:var(--blue)}
+
+.next{grid-template-columns:1fr 1fr}
+.vsteps{display:flex;flex-direction:column;gap:0}
+.vsteps div{display:grid;grid-template-columns:22px 1fr;gap:12px;padding:9px 0;font-size:18px;line-height:1.38;color:var(--ink-2)}
+.vsteps div::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--accent);margin:6px 0 0 4px}
+.check li{list-style:none;display:grid;grid-template-columns:22px 1fr;gap:10px;font-size:16.5px;line-height:1.38;color:var(--ink-2);padding:6px 0}
+.check li::before{content:"";width:12px;height:7px;border-left:2.5px solid var(--accent);border-bottom:2.5px solid var(--accent);transform:rotate(-45deg);margin-top:7px}
+.check{padding:0;margin:0}
+
+.road{display:grid;grid-template-columns:repeat(4,1fr);gap:22px;position:relative}
+.road::before{content:"";position:absolute;left:0;right:0;top:15px;height:2px;background:linear-gradient(90deg,var(--accent) 0 25%,#c9d3de 25% 100%)}
+.stage{position:relative;padding-top:46px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.stage::before{content:"";position:absolute;top:6px;left:0;width:20px;height:20px;border-radius:50%;background:#fff;border:3px solid #9fb0c4}
+.stage.now::before{background:var(--accent);border-color:var(--accent)}
+.stage ul{padding:0;margin:0;display:flex;flex-direction:column;gap:7px}
+.stage li{list-style:none;font-size:17px;line-height:1.38;color:var(--ink-2);padding-left:16px;position:relative}
+.stage li::before{content:"";position:absolute;left:0;top:9px;width:6px;height:6px;background:var(--faint)}
+.gate{margin-top:auto;font-size:14.5px;line-height:1.38;color:var(--ink-2);background:var(--panel);border-radius:8px;padding:10px 12px}
+.gate b{display:block;font:600 13px/1.2 var(--font-display);font-stretch:85%;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+
+.dirs{grid-template-columns:repeat(4,1fr)}
+.dir{border-top:3px solid var(--ink);padding-top:16px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.dir ul{padding:0;margin:0;display:flex;flex-direction:column;gap:9px}
+.dir li{list-style:none;font-size:18.5px;line-height:1.4;color:var(--ink-2);padding-left:16px;position:relative}
+.dir li::before{content:"";position:absolute;left:0;top:9px;width:6px;height:6px;background:var(--accent)}
+
+.team{grid-template-columns:repeat(4,1fr);align-content:center}
+.member{border:1.5px dashed #b9c5d3;border-radius:12px;padding:28px;display:flex;flex-direction:column;gap:14px;min-height:440px}
+.avatar{width:84px;height:84px;border-radius:50%;background:var(--panel);display:grid;place-items:center;font:600 28px/1 var(--font-display);color:var(--faint)}
+.fill{color:var(--faint)}
+
+.closing h2{font:600 68px/1.05 var(--font-display);letter-spacing:-.015em;color:#fff;max-width:900px;text-wrap:balance}
+.closing h2 em{font-style:normal;color:#ff9a62}
+.closing .cover-stats{margin-top:auto}
+
+.appx .title{font-size:40px}
+.appx .content{align-items:start;align-content:start}
+.appx .tbl{font-size:15.5px}
+.appx .tbl td{padding:8px 10px}
+.appx .tbl th{padding:0 10px 8px}
+.src-list{columns:2;column-gap:40px;font-size:15px;line-height:1.45;color:var(--ink-2)}
+.src-list li{break-inside:avoid;margin:0 0 10px 0;list-style:none}
+.src-list li span{display:block;font-family:var(--font-mono);font-size:12.5px;color:var(--muted);word-break:break-all}
+.src-list ul{padding:0;margin:0}
+
+/* ---------- панель управления ---------- */
+.hud{position:fixed;left:0;right:0;bottom:0;z-index:5;pointer-events:none}
+.progress{height:3px;background:rgba(255,255,255,.06)}
+.progress i{display:block;height:100%;width:0;background:var(--accent);transition:width .25s}
+.hud-bar{position:absolute;right:14px;bottom:12px;display:flex;align-items:center;gap:8px;pointer-events:auto;
+  background:rgba(8,18,31,.72);backdrop-filter:blur(6px);color:#c8d5e6;border-radius:999px;padding:5px 6px 5px 14px;font:13px/1 var(--font-body);transition:opacity .3s}
+.hud-bar button{all:unset;cursor:pointer;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:16px}
+.hud-bar button:hover{background:rgba(255,255,255,.12)}
+.hud-bar button:focus-visible{outline:2px solid var(--accent)}
+.hud-bar #counter{font-family:var(--font-mono);min-width:62px;text-align:center}
+body.idle .hud-bar{opacity:0}
+#notes-panel{position:fixed;left:50%;bottom:58px;transform:translateX(-50%);z-index:6;width:min(1100px,92vw);max-height:38vh;overflow:auto;
+  background:rgba(8,18,31,.94);color:#e7edf5;border:1px solid rgba(255,255,255,.14);border-radius:12px;padding:16px 22px;font-size:17px;line-height:1.5}
+#notes-panel h4{margin:0 0 6px;font:600 13px/1.2 var(--font-display);letter-spacing:.08em;text-transform:uppercase;color:#93a7bf}
+#help{position:fixed;inset:0;z-index:7;display:grid;place-items:center;background:rgba(5,12,22,.6)}
+#help .box{background:#fff;color:var(--ink);border-radius:14px;padding:26px 32px;width:min(560px,92vw);font-size:16px;line-height:1.6}
+#help .box h3{font:600 22px/1.2 var(--font-display);margin:0 0 12px}
+#help kbd{font-family:var(--font-mono);font-size:13px;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:2px 7px;background:var(--panel)}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){.slide.active{animation:none}.progress i{transition:none}}
+
+/* ---------- печать и PDF: каждый слайд — страница 1600×900 ---------- */
+@page{size:1600px 900px;margin:0}
+@media print{
+  html,body{height:auto;overflow:visible;background:#fff}
+  #deck{position:static}
+  .slide{display:flex!important;position:relative;left:auto;top:auto;transform:none!important;break-after:page;page-break-after:always;animation:none!important}
+  .slide:last-child{break-after:auto;page-break-after:auto}
+  .hud,#notes-panel,#help{display:none!important}
+}
+</style>
+</head>
+<body>
+<main id="deck">
+
+<!-- 1 · ОБЛОЖКА -->
+<section class="slide dark cover">
+  <div class="rail"><span class="eyebrow">Авиахакатон ПСБ × МАИ · кейс «Интеллектуальный движок событий»</span><span class="folio"></span></div>
+  <div class="cover-grid">
+    <div>
+      <h1>Портфель МСП</h1>
+      <p class="cover-sub">Потенциал и риск малого бизнеса по открытым данным: кому банку предложить продукт и&nbsp;у&nbsp;кого растёт риск — с&nbsp;объяснением каждого числа</p>
+      <div class="cover-meta"><span class="hl">MVP · беспилотные авиационные системы</span><span>27&nbsp;291 ИНН</span><span>только открытые данные</span></div>
+      <div class="team-line"><span>Команда <b class="fill-dark">«Название команды»</b></span><span>Декабрь 2026</span></div>
+    </div>
+    <figure class="radar-wrap">
+      <svg id="radar" viewBox="-80 -30 800 700" role="img" aria-label="2 813 компаний с индексом риска по видам деятельности"></svg>
+      <figcaption class="radar-cap"><span>2&nbsp;813 компаний с&nbsp;индексом. Сектор — вид деятельности, удалённость от&nbsp;центра — индекс риска</span>
+        <span class="legend"><span><i class="dot" style="background:#9a5333"></i>&lt;&nbsp;40&nbsp;%</span><span><i class="dot" style="background:#d8662f"></i>40–65&nbsp;%</span><span><i class="dot" style="background:#ffa26b"></i>≥&nbsp;65&nbsp;%</span></span></figcaption>
+    </figure>
+  </div>
+  <div class="cover-stats">
+    <div><div class="mid">27&nbsp;291</div><p>ИНН в периметре: реестр МСП, отчётность и долги ФНС, гранты</p></div>
+    <div><div class="mid">2&nbsp;813</div><p>компаний получили индекс риска с&nbsp;объяснением факторов</p></div>
+    <div><div class="mid">406&nbsp;тыс.</div><p>пар компаний: индекс упорядочивает их так, как подсказывает здравый смысл</p></div>
+    <div><div class="mid">0,3&nbsp;с</div><p>расчёт и ранжирование очереди по всем 27&nbsp;291 ИНН на ноутбуке</p></div>
+  </div>
+  <aside class="notes">Добрый день! Мы — команда [название]. Наш продукт — «Портфель МСП»: рабочее место, которое по открытым данным показывает банку две вещи — кому из малого бизнеса предложить продукт и у кого растёт риск. MVP собран на отрасли беспилотников: 27 тысяч компаний, 2 813 из них получили индекс риска, и мы проверили его на реальных исходах следующего года. На обложке — сами эти компании: каждая точка — фирма, чем дальше от центра, тем выше риск.</aside>
+</section>
+
+<!-- 2 · ПРОБЛЕМА -->
+<section class="slide">
+  <div class="rail"><span class="eyebrow">Задача банка</span><span class="folio"></span></div>
+  <h2 class="title">Банк узнаёт о&nbsp;переменах в&nbsp;малом бизнесе слишком поздно</h2>
+  <p class="lede">События в компаниях МСП говорят о потребности в продуктах или о риске, но у сотрудников нет инструмента, чтобы увидеть их вовремя и в масштабе тысяч компаний.</p>
+  <div class="content" style="grid-template-rows:auto auto 1fr">
+    <div class="grid problem-cards" style="display:grid;gap:22px">
+      <div class="card"><div class="k">Продажи</div><p class="h3" style="margin:10px 0 10px">Упущенные сделки</p><p class="t18 ink2">Расширение, новые контракты и рост выручки видны в открытых данных раньше, чем клиент сам приходит в банк.</p></div>
+      <div class="card"><div class="k">Риски</div><p class="h3" style="margin:10px 0 10px">Поздние сигналы</p><p class="t18 ink2">Налоговые долги, убытки и взыскания копятся в реестрах задолго до просрочки по кредиту.</p></div>
+      <div class="card"><div class="k">Масштаб</div><p class="h3" style="margin:10px 0 10px">Ручной мониторинг не растёт</p><p class="t18 ink2">Десятки тысяч компаний и разрозненные источники разного качества — вручную это не отследить.</p></div>
+    </div>
+    <div class="quotes">
+      <div><q>Не менее 25&nbsp;% государственных контрактов должно исполняться компаниями МСП</q><div class="who">Требование к госзаказчикам — устойчивость МСП важна для гособоронзаказа</div></div>
+      <div><q>Информации много, она разрозненная</q><div class="who">Достоверные реестры соседствуют с информационным шумом</div></div>
+      <div><q>Оценивать её потенциал и&nbsp;её&nbsp;риски, смотреть в&nbsp;обе&nbsp;стороны</q><div class="who">Главное требование к системе</div></div>
+    </div>
+    <p class="message" style="align-self:end">Наша постановка: <b>один экран</b>, где видно, кому предложить продукт, у кого растёт риск и почему — с цифрами, которые можно проверить по первоисточнику.</p>
+  </div>
+  <div class="foot">Кейс ПСБ «Интеллектуальный движок событий», разд. 1–2. Цитаты — выступление А.&nbsp;Н.&nbsp;Ермолина, руководителя по внедрению специальных проектов ПСБ, на открытии хакатона.</div>
+  <aside class="notes">Кейс ПСБ описывает проблему так: события в малом бизнесе — расширение, контракты, суды, долги — сигналят о продажах или о рисках, но инструмента мониторинга нет, а вручную тысячи компаний не отследить. На открытии Алексей Николаевич подчеркнул три вещи: МСП исполняют не менее четверти госконтрактов, информации много и она разрозненная, и система должна смотреть в обе стороны — на потенциал и на риски. Это и стало нашей постановкой.</aside>
+</section>
+
+<!-- 3 · ПОЧЕМУ БАС -->
+<section class="slide">
+  <div class="rail"><span class="eyebrow">Почему беспилотники</span><span class="folio"></span></div>
+  <h2 class="title">Начали с&nbsp;отрасли, где ПСБ уже работает и&nbsp;где всё быстро меняется</h2>
+  <div class="content why">
+    <div class="stack" style="gap:16px">
+      <div class="tiles">
+        <div class="tile"><div class="mid" style="font-size:30px;line-height:1.05">Опорный банк ОПК</div><p>ПСБ с&nbsp;2018&nbsp;года — опорный банк оборонно-промышленного комплекса; беспилотные системы — часть этой цепочки</p><span class="src">Право.ru, 2018</span></div>
+        <div class="tile"><div class="mid accent">17&nbsp;млрд&nbsp;₽</div><p>фонды ПСБ и ЦБСТ для разработчиков спецтехники, включая беспилотные системы; на рассмотрении более 1&nbsp;200 проектов</p><span class="src">Коммерсантъ, октябрь 2026</span></div>
+        <div class="tile"><div class="mid">+15&nbsp;%</div><p>за год выросло число МСП — производителей БАС, до 607; на МСП приходится более 70&nbsp;% производителей отрасли</p><span class="src">Корпорация МСП · Inc. Russia</span></div>
+        <div class="tile"><div class="mid">−33&nbsp;%</div><p>гражданский рынок БАС в&nbsp;2025&nbsp;году, до 15,15&nbsp;млрд&nbsp;₽: коммерческий сегмент сжимается, компании меняют профиль</p><span class="src">Аэронекст · Ведомости, март 2026</span></div>
+        <div class="tile"><div class="mid accent">46&nbsp;%</div><p>компаний нашего периметра включены в&nbsp;реестр МСП в&nbsp;2024–2026 годах — отрасль молодая</p><span class="src">Расчёт по drones.db</span></div>
+        <div class="tile"><div class="mid">2024–2030</div><p>нацпроект «Беспилотные авиационные системы»: отрасль — государственный приоритет</p><span class="src">Правительство РФ</span></div>
+      </div>
+      <p class="message">Отрасль одновременно растёт и сжимается — банку нужны <b>оба взгляда: на&nbsp;потенциал и на риск</b>. Методика не&nbsp;привязана к&nbsp;отрасли и&nbsp;переносится на весь реестр МСП.</p>
+    </div>
+    <figure class="card line" style="padding:20px 22px">
+      <div class="h4">Включения в реестр МСП по годам</div>
+      <p class="t15 muted" style="margin:4px 0 6px">Компании периметра, состоящие в&nbsp;реестре сейчас</p>
+      <svg id="ch-years" viewBox="0 0 500 330" style="width:100%;height:auto;display:block"></svg>
+      <figcaption class="cap">За 2024–2026 годы включено 12&nbsp;456 компаний из&nbsp;27&nbsp;291. 2016&nbsp;г. — 6&nbsp;856, в основном первичное формирование реестра 01.08.2016; 2026&nbsp;г. — январь–ноябрь. Ушедшие из&nbsp;реестра компании в&nbsp;счёт не&nbsp;входят.</figcaption>
+    </figure>
+  </div>
+  <div class="foot">Источники — на слайде «Источники» в приложении. Код ОКВЭД не выделяет отрасль БАС целиком, поэтому периметр задан набором смежных кодов (см. слайд «Данные»).</div>
+  <aside class="notes">Почему мы начали с беспилотников. Во-первых, ПСБ — опорный банк ОПК, а беспилотники — часть этой цепочки. Во-вторых, ПСБ сам строит воронку таких компаний: в октябре вместе с ЦБСТ запущены фонды на 17 миллиардов для разработчиков спецтехники, на рассмотрении больше 1 200 проектов — банку нужен быстрый скрининг. В-третьих, отрасль молодая: почти половина компаний нашего периметра попала в реестр МСП за последние три года. И при этом рискованная: гражданский рынок в 2025 году сократился на треть, коммерческий сегмент сжимается. То есть одни компании растут, другие сжимаются — идеальный полигон для системы, которая смотрит в обе стороны. Методика при этом не отраслевая.</aside>
+</section>
+
+<!-- 4 · РЕШЕНИЕ -->
+<section class="slide">
+  <div class="rail"><span class="eyebrow">Решение</span><span class="folio"></span></div>
+  <h2 class="title">«Портфель МСП» — две очереди работы в&nbsp;одном окне</h2>
+  <div class="content sol">
+    <div class="stack" style="gap:14px">
+      <div class="card" style="padding:18px 22px">
+        <div class="row" style="justify-content:space-between"><span class="chip sale">Продажи</span><span class="k">20&nbsp;469 компаний</span></div>
+        <p class="h3" style="margin:10px 0 6px;font-size:24px">Возможные клиенты</p>
+        <p class="t17 ink2">Менеджер выбирает продукт — список сортируется по&nbsp;доходу банка за первые 12&nbsp;месяцев сделки.</p>
+        <div class="row" style="flex-wrap:wrap;gap:8px;margin-top:10px"><span class="tag">Оборотный кредит</span><span class="tag">Лизинг</span><span class="tag">Гарантия</span><span class="tag">Депозит</span><span class="tag">Эквайринг</span></div>
+      </div>
+      <div class="card" style="padding:18px 22px">
+        <div class="row" style="justify-content:space-between"><span class="chip risk">Риски</span><span class="k">6&nbsp;822 компании</span></div>
+        <p class="h3" style="margin:10px 0 6px;font-size:24px">Текущие клиенты</p>
+        <p class="t17 ink2">Сортировка по сценарному убытку банка; у&nbsp;каждой компании — индекс риска и&nbsp;рекомендуемая мера.</p>
+      </div>
+      <div class="card" style="padding:18px 22px">
+        <p class="h3" style="margin-bottom:6px;font-size:24px">Карточка компании</p>
+        <p class="t17 ink2">ИНН, ОКВЭД, срок в&nbsp;реестре МСП, индекс риска с&nbsp;тремя ведущими факторами и&nbsp;пошаговый расчёт суммы.</p>
+      </div>
+      <div class="principles" style="margin-top:4px">
+        <div><div class="h4">Объяснимо</div><p class="t15 ink2" style="margin-top:6px">Каждое число — до&nbsp;факторов и&nbsp;сумм из&nbsp;отчётности</p></div>
+        <div><div class="h4">Проверено</div><p class="t15 ink2" style="margin-top:6px">Веса проверены на&nbsp;исходах следующего года</p></div>
+        <div><div class="h4">Без подстановок</div><p class="t15 ink2" style="margin-top:6px">Нет данных — так и&nbsp;пишем, без средних по&nbsp;отрасли</p></div>
+      </div>
+    </div>
+    <figure class="shot"><div class="bar"><i></i><i></i><i></i><span>127.0.0.1 · Портфель МСП · Возможные клиенты</span></div>
+      <div class="view" style="height:630px"><img src="assets/potential.png" alt="Список возможных клиентов: топ-100 по доходу банка от оборотного кредита"></div></figure>
+  </div>
+  <div class="foot">Принадлежность компаний к клиентам банка в открытых данных отсутствует: для демонстрации четверть ИНН условно отнесена к текущим клиентам по стабильному хешу ИНН.</div>
+  <aside class="notes">Продукт — рабочее место с двумя очередями. Слева продажи: возможные клиенты, менеджер выбирает продукт, и список сразу пересортировывается по доходу банка за первый год сделки. Вторая очередь — риски: текущие клиенты, отсортированные по сценарному убытку, с рекомендуемой мерой. По клику — карточка компании, где любое число раскрывается до формулы и сумм из отчётности. Три принципа: объяснимо, проверено, и никаких подстановок средних, если данных нет.</aside>
+</section>
+
+<!-- 5 · АРХИТЕКТУРА -->
+<section class="slide">
+  <div class="rail"><span class="eyebrow">Как устроено</span><span class="folio"></span></div>
+  <h2 class="title">Конвейер: от открытых реестров до списка менеджера</h2>
+  <div class="content" style="grid-template-rows:auto auto auto;align-content:start;gap:24px">
+    <div class="flow">
+      <div class="node"><div class="h4">Открытые источники</div><p>Реестр МСП, бухотчётность и налоговые долги ФНС, гранты Фонда содействия инновациям, архив ФНС за 2024&nbsp;г.</p></div>
+      <div class="node"><div class="h4">Сбор и разбор</div><p>Парсеры команды. Для MVP — разовая загрузка; в банке — ежедневно по расписанию.</p></div>
+      <div class="node"><div class="h4">Хранилище по ИНН</div><p>Компании, признаки и первичные документы с датой и источником.</p><span class="mono">companies · features ·<br>raw_documents</span></div>
+      <div class="node"><div class="h4">Ядро оценки</div><p>Индекс риска, сценарии дохода по 5 продуктам, объяснение факторов.</p><span class="mono">registry_risk.py ·<br>registry_income.py</span></div>
+      <div class="node"><div class="h4">API</div><p>JSON для систем банка: списки и карточка компании.</p><span class="mono">/api/portfolio/…<br>/api/company</span></div>
+      <div class="node"><div class="h4">Рабочее место</div><p>Топ-100 продаж и рисков, карточка, выбор продукта.</p></div>
+    </div>
+    <div class="wip-lane">
+      <span class="chip wip">В работе</span>
+      <div><div class="h4" style="font-size:19px">Новости и события</div><p class="t16 ink2" style="margin-top:4px">РБК, РИА Новости, Интерфакс → событие → ИНН → оценка −1…+1 → вес в индексе и продуктовые триггеры</p></div>
+      <div><div class="h4" style="font-size:19px">Вероятностная модель</div><p class="t16 ink2" style="margin-top:4px">Когорта 2022 года, все отрасли → логистическая регрессия → вероятность дефолта вместо экспертных весов</p></div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 560px;gap:30px;align-items:start">
+      <div class="stack" style="gap:12px"><div class="k">Технически</div>
+        <div class="chips"><span class="tag">Python 3.9+</span><span class="tag">только стандартная библиотека</span><span class="tag">работает офлайн</span><span class="tag">запуск двойным щелчком: start.cmd</span><span class="tag">29 автотестов</span><span class="tag">проверки воспроизводятся одной командой</span></div>
+        <p class="t17 ink2" style="margin-top:6px">Никаких внешних сервисов и&nbsp;ключей: решение проще согласовать с&nbsp;безопасностью банка и&nbsp;развернуть внутри контура. На выходе — записи, пригодные для дальнейшей обработки: ИНН, оценка, вклады факторов, сумма и&nbsp;мера.</p></div>
+      <div class="stack" style="gap:8px"><div class="k">Запись на выходе API · реальный ответ, сокращён</div>
+<div class="json">{ <span class="k1">"inn"</span>: <span class="s1">"7451461159"</span>, <span class="k1">"okved"</span>: <span class="s1">"30.30"</span>,
+  <span class="k1">"risk_score"</span>: <span class="n1">24.59</span>, <span class="k1">"risk_coverage"</span>: <span class="n1">74.63</span>,
+  <span class="k1">"risk_factors"</span>: {
+    <span class="k1">"operating_balance"</span>: <span class="n1">17.236</span>,
+    <span class="k1">"tax_debt_sum"</span>: <span class="n1">4.615</span>, <span class="k1">"registry_date"</span>: <span class="n1">2.736</span> },
+  <span class="k1">"amount_rub"</span>: <span class="n1">36980967</span>,
+  <span class="k1">"recommendation"</span>: <span class="s1">"Плановый мониторинг"</span> }</div></div>
+    </div>
+  </div>
+  <div class="foot">Модули: portfolio/registry.py — чтение среза и сверка; registry_risk.py — индекс; registry_income.py — сценарии дохода; explanations.py — факторы; main.py — сервер и API; web/ — интерфейс.</div>
+  <aside class="notes">Архитектура — один конвейер. Открытые источники ФНС и Фонда содействия инновациям собирают парсеры; для MVP мы загрузили данные один раз, в банке это ставится на ежедневное расписание. Всё складывается в хранилище с ключом ИНН, где у каждого числа есть первичный документ, дата и источник. Ядро считает индекс риска и сценарии дохода, API отдаёт JSON, интерфейс показывает очереди. Пунктиром — то, что сейчас в работе: новости и вероятностная модель. Важно для внедрения: только стандартная библиотека Python, работает офлайн, без внешних ключей.</aside>
+</section>
+
+<!-- 6 · ДАННЫЕ -->
+<section class="slide">
+  <div class="rail"><span class="eyebrow">Данные</span><span class="folio"></span></div>
+  <h2 class="title">Периметр MVP: 27&nbsp;291 компания по&nbsp;9&nbsp;кодам ОКВЭД в&nbsp;90&nbsp;регионах</h2>
+  <div class="content" style="grid-template-columns:1fr 470px;grid-template-rows:1fr auto">
+    <div class="card line" style="padding:16px 18px 10px">
+      <table class="tbl">
+        <thead><tr><th></th><th>Код ОКВЭД</th><th>Вид деятельности</th><th class="r">Компаний</th><th class="r">С индексом</th></tr></thead>
+        <tbody>
+          <tr><td><i class="dot" style="background:var(--accent)"></i></td><td class="code">30.30, 30.30.4</td><td>Производство летательных аппаратов, включая беспилотные и космические</td><td class="r">405</td><td class="r">281</td></tr>
+          <tr><td><i class="dot" style="background:var(--accent)"></i></td><td class="code">26.51.1</td><td>Производство навигационных, геодезических и метеорологических приборов</td><td class="r">144</td><td class="r">109</td></tr>
+          <tr><td><i class="dot" style="background:var(--muted-bar)"></i></td><td class="code">74.20</td><td>Деятельность в области фотографии, включая аэросъёмку</td><td class="r">21&nbsp;791</td><td class="r">914</td></tr>
+          <tr><td><i class="dot" style="background:var(--muted-bar)"></i></td><td class="code">85.42.9</td><td>Дополнительное профессиональное образование, в т.&nbsp;ч. курсы операторов БАС</td><td class="r">4&nbsp;264</td><td class="r">1&nbsp;024</td></tr>
+          <tr><td><i class="dot" style="background:var(--muted-bar)"></i></td><td class="code">71.12.6</td><td>Техническое регулирование, стандартизация, метрология, аккредитация</td><td class="r">667</td><td class="r">469</td></tr>
+          <tr><td><i class="dot" style="background:var(--muted-bar)"></i></td><td class="code">51.21.2</td><td>Деятельность грузового воздушного транспорта</td><td class="r">20</td><td class="r">16</td></tr>
+          <tr class="total"><td></td><td colspan="2">Итого</td><td class="r">27&nbsp;291</td><td class="r">2&nbsp;813</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="stack" style="gap:16px">
+      <div class="card">
+        <div class="k">Ядро отрасли в периметре</div>
+        <div class="stack" style="gap:12px;margin-top:14px">
+          <div><div class="row t16 ink2" style="justify-content:space-between"><span>Все компании</span><b class="num">549 из 27&nbsp;291 · 2&nbsp;%</b></div><div class="seg" style="height:14px;margin-top:6px;border-radius:4px"><div style="width:2%;background:var(--accent);padding:0"></div><div style="flex:1;background:var(--muted-bar);padding:0"></div></div></div>
+          <div><div class="row t16 ink2" style="justify-content:space-between"><span>С индексом риска</span><b class="num">390 из 2&nbsp;813 · 14&nbsp;%</b></div><div class="seg" style="height:14px;margin-top:6px;border-radius:4px"><div style="width:13.9%;background:var(--accent);padding:0"></div><div style="flex:1;background:var(--muted-bar);padding:0"></div></div></div>
+        </div>
+        <div class="legend" style="margin-top:14px;font-size:14px"><span><i style="background:var(--accent)"></i>производство ЛА и приборов</span><span><i style="background:var(--muted-bar)"></i>смежные виды деятельности</span></div>
+      </div>
+      <div class="card" style="display:grid;grid-template-columns:1fr 1fr;gap:14px 18px">
+        <div><div class="mid" style="font-size:36px">24&nbsp;196</div><p class="t15 ink2">ИП — без публичной отчётности</p></div>
+        <div><div class="mid" style="font-size:36px">3&nbsp;095</div><p class="t15 ink2">юрлиц</p></div>
+        <div><div class="mid" style="font-size:36px">99,4&nbsp;%</div><p class="t15 ink2">микропредприятия</p></div>
+        <div><div class="mid" style="font-size:36px">90</div><p class="t15 ink2">регионов; Москва — 15&nbsp;%</p></div>
+      </div>
+    </div>
+    <div style="grid-column:1/-1;display:grid;grid-template-columns:repeat(5,1fr);gap:14px">
+      <div class="card" style="padding:14px 16px"><div class="h4" style="font-size:17px">Реестр МСП · ФНС</div><p class="t15 ink2" style="margin:4px 0">ИНН, регион, ОКВЭД, категория, дата включения</p><b class="num">27&nbsp;291 ИНН</b></div>
+      <div class="card" style="padding:14px 16px"><div class="h4" style="font-size:17px">Бухотчётность · ФНС</div><p class="t15 ink2" style="margin:4px 0">Доходы и расходы за 2025&nbsp;г.</p><b class="num">2&nbsp;683 отчёта</b></div>
+      <div class="card" style="padding:14px 16px"><div class="h4" style="font-size:17px">Налоговые долги · ФНС</div><p class="t15 ink2" style="margin:4px 0">Сумма задолженности</p><b class="num">905 компаний</b></div>
+      <div class="card" style="padding:14px 16px"><div class="h4" style="font-size:17px">Фонд содействия инновациям</div><p class="t15 ink2" style="margin:4px 0">Гранты «Старт», «УМНИК»</p><b class="num">245 получателей</b></div>
+      <div class="card" style="padding:14px 16px"><div class="h4" style="font-size:17px">Архив ФНС 2024 · «Если быть точным»</div><p class="t15 ink2" style="margin:4px 0">Доходы и расходы прошлого года</p><b class="num">2&nbsp;495 пар отчётов</b></div>
+    </div>
+  </div>
+  <div class="foot">Коды ОКВЭД шире отрасли: в 74.20 вместе с аэросъёмкой — обычная фотография, в 85.42.9 — учебные центры любого профиля. Сужение периметра — в плане развития.</div>
+  <aside class="notes">Данные. Отдельного кода ОКВЭД для беспилотников нет, поэтому периметр — девять смежных кодов: производство летательных аппаратов и навигационных приборов, аэросъёмка, обучение операторов, сертификация, авиаперевозки. Честно скажем: коды шире отрасли — ядро производителей это 2 % периметра, зато среди компаний с индексом уже 14 %. 89 % периметра — индивидуальные предприниматели, у них нет публичной отчётности. Источники — реестр МСП, отчётность и налоговые долги ФНС, гранты Фонда содействия инновациям и архив ФНС за 2024 год для проверки на следующем году.</aside>
+</section>
+
+<!-- 7 · ДОСТОВЕРНОСТЬ -->
+<section class="slide">
+  <div class="rail"><span class="eyebrow">Достоверность</span><span class="folio"></span></div>
+  <h2 class="title">Оценку получает только то, что подтверждено данными</h2>
+  <div class="content" style="grid-template-rows:auto auto auto;align-content:start;gap:22px">
+    <div class="card line" style="padding:22px 26px">
+      <div class="row" style="justify-content:space-between;margin-bottom:12px"><div class="h4">27&nbsp;291 ИНН периметра</div><span class="t16 muted">доля от периметра</span></div>
+      <div class="seg">
+        <div style="width:88.66%;background:#8ea3bc">ИП — 24&nbsp;196 · публичной отчётности нет · «Недостаточно данных»</div>
+        <div style="width:1.03%;background:#c9d3de;padding:0" title="ЮЛ без достаточных данных — 282"></div>
+        <div style="flex:1;background:var(--accent);justify-content:center;padding:0 8px">2&nbsp;813</div>
+      </div>
+      <div class="row" style="justify-content:space-between;margin-top:12px;align-items:flex-start">
+        <div class="legend"><span><i style="background:#8ea3bc"></i>ИП: 24&nbsp;196 (88,7&nbsp;%)</span><span><i style="background:#c9d3de"></i>юрлица без достаточных данных: 282 (1,0&nbsp;%)</span><span><i style="background:var(--accent)"></i>юрлица с индексом: 2&nbsp;813 (10,3&nbsp;%)</span></div>
+        <p class="t16 ink2" style="text-align:right">2&nbsp;674 — по годовому отчёту за 2025&nbsp;г.<br>139 — по подтверждённому налоговому долгу</p>
+      </div>
+    </div>
+    <div class="rules">
+      <div class="card"><div class="h4">ИНН — единый ключ</div><p class="t16 ink2">Источники соединяются только по ИНН. Наименование служит для поиска и в оценку не входит.</p></div>
+      <div class="card"><div class="h4">Только датированный отчёт</div><p class="t16 ink2">Доход и расходы берутся из годового отчёта на 31.12.2025. Если суммы в&nbsp;документах расходятся, значение не используется.</p></div>
+      <div class="card"><div class="h4">Сверка двух источников</div><p class="t16 ink2">Доход за 2025&nbsp;г. в выгрузке ФНС и в архиве «Если быть точным» совпал до рубля у <b>2&nbsp;547 из 2&nbsp;616</b> ИНН — 97,4&nbsp;%.</p></div>
+      <div class="card"><div class="h4">Пропуск — не ноль</div><p class="t16 ink2">Нули по умолчанию не подтверждают отсутствие долга. Нет отчёта — «Недостаточно данных», без отраслевых средних.</p></div>
+      <div class="card"><div class="h4">Покрытие рядом с оценкой</div><p class="t16 ink2">Видно, какая доля весов подтверждена: у&nbsp;2&nbsp;669 компаний — 50 из 67 баллов, 74,63&nbsp;%.</p></div>
+    </div>
+    <div class="stack" style="gap:10px"><div class="k">Спорные случаи в данных — и что с ними делает система</div>
+      <div class="qa">
+        <div class="card line"><div class="mid">69</div><p class="t15 ink2">расхождений дохода между двумя источниками: берётся более поздний первичный отчёт</p></div>
+        <div class="card line"><div class="mid">551</div><p class="t15 ink2">отчёт с нулевыми доходом и&nbsp;расходами: учитывается только отсутствие дохода — 8 из&nbsp;20 баллов</p></div>
+        <div class="card line"><div class="mid">14</div><p class="t15 ink2">отчётов с&nbsp;отрицательными расходами: расходы не&nbsp;используются, пока их смысл не&nbsp;ясен</p></div>
+        <div class="card line"><div class="mid">24&nbsp;478</div><p class="t15 ink2">компаний получают «Недостаточно данных» вместо выдуманной оценки</p></div>
+      </div>
+    </div>
+  </div>
+  <div class="foot">Расчёт: portfolio/registry.py (сверка дат и сумм), import_fns_turnover.py (архив ФНС за 2024–2025 гг.). Ложных сигналов меньше, когда система умеет сказать «не знаю».</div>
+  <aside class="notes">Про достоверность. Мы не угадываем. 89 % периметра — ИП без публичной отчётности, и система честно пишет «Недостаточно данных», а не подставляет среднюю по отрасли. Индекс получают 2 813 юрлиц: по годовому отчёту или по подтверждённому налоговому долгу. Пять правил на слайде; главное — мы сверили два независимых источника: доход за 2025 год совпал до рубля у 97,4 % компаний. И рядом с каждой оценкой видно покрытие — какая часть факторов подтверждена.</aside>
+</section>
+
+<!-- 8 · ФОРМУЛА -->
+<section class="slide">
+  <div class="rail"><span class="eyebrow">Модель риска</span><span class="folio"></span></div>
+  <h2 class="title">Индекс риска: запас прочности, долг и&nbsp;возраст в&nbsp;единицах «месяц»</h2>
+  <p class="lede">Индекс = 100 × сумма баллов ⁄ сумма доступных весов. Месяц доходов или расходов — общая шкала для компаний любого размера, поэтому микрофирма и завод сравниваются честно.</p>
+  <div class="content formula-cards" style="grid-template-rows:1fr auto">
+    <div class="fcard"><div class="row" style="justify-content:space-between"><div class="h4">Финансовый результат</div><span class="k">до 20 баллов</span></div>
+      <svg id="ch-op" viewBox="0 0 440 250"></svg>
+      <div class="formula">20 × (1 − B ⁄ (|B| + M)) ⁄ 2<br><span class="muted">B = R − E, M = min(R, E) ⁄ 12</span></div>
+      <p class="t15 ink2">Безубыточность — 10; запас в месяц расходов — 5; дефицит в месяц дохода — 15.</p></div>
+    <div class="fcard"><div class="row" style="justify-content:space-between"><div class="h4">Налоговый долг</div><span class="k">до 18 баллов</span></div>
+      <svg id="ch-debt" viewBox="0 0 440 250"></svg>
+      <div class="formula">18 × D ⁄ (D + R ⁄ 12)<br><span class="muted">D — долг, R — годовой доход</span></div>
+      <p class="t15 ink2">Долг в размере месячного дохода — 9 баллов. Подтверждённое отсутствие долга — 0.</p></div>
+    <div class="fcard"><div class="row" style="justify-content:space-between"><div class="h4">Срок в реестре МСП</div><span class="k">до 6 баллов</span></div>
+      <svg id="ch-age" viewBox="0 0 440 250"></svg>
+      <div class="formula">6 ⁄ (1 + t)<br><span class="muted">t — годы с даты включения</span></div>
+      <p class="t15 ink2">В день включения — 6, через год — 3, через пять лет — 1. Без порога на годовщине.</p></div>
+    <p class="t17 ink2" style="grid-column:1/-1">Грант Фонда содействия инновациям снижает вклад результата на 6⁄20. Дисквалификация руководителя (13 баллов) и&nbsp;динамика штата (4) в&nbsp;срезе не наблюдаются — их веса <b>исключены из знаменателя</b>, а не заменены нулями.</p>
+  </div>
+  <div class="foot">R — годовой доход, E — расходы, D — налоговый долг. Реализация: portfolio/registry_risk.py; обоснование весов и шкалы — docs/risk-review.md. Точки на графиках — значения из примеров в тексте.</div>
+  <aside class="notes">Формула. Индекс — это сумма баллов, делённая на сумму весов тех факторов, по которым есть данные. Ключевая идея — общая единица «месяц»: запас прибыли меряем в месяцах расходов, налоговый долг — в месяцах дохода. Поэтому микрофирма и крупное МСП сравниваются честно. Все кривые плавные — без порогов, на которых оценка прыгает. Факторы, которых нет в срезе, мы не обнуляем, а исключаем из знаменателя — иначе отсутствие данных выглядело бы как хорошая новость.</aside>
+</section>
+
+<!-- 9 · ОБЪЯСНИМОСТЬ -->
+<section class="slide">
+  <div class="rail"><span class="eyebrow">Объяснимость</span><span class="folio"></span></div>
+  <h2 class="title">Каждая оценка раскладывается на&nbsp;факторы с&nbsp;суммами из&nbsp;отчётности</h2>
+  <div class="content explain">
+    <div class="card line" style="padding:24px 28px">
+      <div class="row" style="justify-content:space-between;align-items:flex-start">
+        <div><p class="h3">ООО НПО «Грань»</p><p class="mono t15 muted" style="margin-top:6px">ИНН 7451461159 · ОКВЭД 30.30 · Челябинская обл. · в реестре МСП с 10.12.2022</p></div>
+        <div style="text-align:right"><div class="big accent">24,59&nbsp;%</div><p class="t15 muted" style="margin-top:4px">индекс риска · покрытие 74,63&nbsp;%</p></div>
+      </div>
+      <div style="margin:22px 0 4px">
+        <div class="seg" style="height:40px;background:#eef2f6">
+          <div style="width:17.236%;background:var(--accent);padding:0 10px;font-size:16px">17,24</div>
+          <div style="width:4.615%;background:var(--blue);padding:0;justify-content:center;font-size:15px">4,6</div>
+          <div style="width:2.736%;background:var(--aqua);padding:0"></div>
+          <div style="flex:1;background:#eef2f6"></div>
+        </div>
+        <div class="row t15 muted" style="justify-content:space-between;margin-top:6px"><span>0</span><span>шкала индекса, п. п.</span><span>100</span></div>
+      </div>
+      <div class="factor"><i class="dot" style="background:var(--accent)"></i><div class="h4" style="font-size:19px">Финансовый результат<span class="src-chip">ФНС · отчётность 2025</span></div><span class="pp">+17,24 п.&nbsp;п.</span>
+        <span></span><p class="t16 ink2" style="grid-column:2/4">Доходы 1&nbsp;856,7 млн ₽, расходы 1&nbsp;808,7 млн ₽. Прибыль 48,0 млн ₽ — 2,59&nbsp;% дохода: запас всего на 0,32 месяца расходов.</p></div>
+      <div class="factor"><i class="dot" style="background:var(--blue)"></i><div class="h4" style="font-size:19px">Налоговый долг<span class="src-chip">ФНС · задолженность</span></div><span class="pp">+4,62 п.&nbsp;п.</span>
+        <span></span><p class="t16 ink2" style="grid-column:2/4">19,68 млн ₽ — 0,13 месячного дохода.</p></div>
+      <div class="factor"><i class="dot" style="background:var(--aqua)"></i><div class="h4" style="font-size:19px">Срок в реестре МСП<span class="src-chip">реестр МСП</span></div><span class="pp">+2,74 п.&nbsp;п.</span>
+        <span></span><p class="t16 ink2" style="grid-column:2/4">3 года 11 месяцев: короткая история — нижняя граница возраста бизнеса.</p></div>
+      <div class="factor" style="padding-bottom:0"><i class="dot" style="background:#c9d3de"></i><div class="h4" style="font-size:19px">Грант</div><span class="pp muted">0 п.&nbsp;п.</span>
+        <span></span><p class="t16 ink2" style="grid-column:2/4">Документа о гранте нет — смягчения нет. Сумма вкладов равна индексу.</p></div>
+    </div>
+    <div class="card" style="padding:24px 28px;display:flex;flex-direction:column;gap:14px">
+      <div class="k">Сценарий для риск-менеджера</div>
+      <div class="facts">
+        <div><span>Условная задолженность</span><b>334&nbsp;200&nbsp;600 ₽</b></div>
+        <div><span>× индекс риска</span><b>24,59&nbsp;%</b></div>
+        <div><span>× доля потерь (LGD)</span><b>45&nbsp;%</b></div>
+        <div class="total"><span>Сценарный убыток за 12 месяцев</span><b>36&nbsp;980&nbsp;967 ₽</b></div>
+      </div>
+      <p class="t17 ink2"><b style="color:var(--ink)">№ 1 из 6&nbsp;822</b> в очереди рисков. Мера — плановый мониторинг: индекс ниже порога 40&nbsp;%, на первое место компанию выводит размер задолженности.</p>
+      <div class="card line" style="padding:14px 18px">
+        <div class="k">Для сравнения · № 2 в очереди</div>
+        <p class="t16 ink2" style="margin-top:6px"><b style="color:var(--ink)">ООО «Авиационный центр»</b>, ИНН 9706029777: индекс <b style="color:var(--ink)">49,7&nbsp;%</b>, убыток 34&nbsp;007&nbsp;423 ₽ → мера «Проверить долговую нагрузку и&nbsp;отчётность».</p>
+      </div>
+      <p class="t15 muted" style="margin-top:auto">Задолженность условная: связи компаний с банком в открытых данных нет. 45&nbsp;% — надзорная оценка LGD для необеспеченных требований в базовом IRB-подходе (Базель&nbsp;II).</p>
+    </div>
+  </div>
+  <div class="foot">Так выглядит карточка в интерфейсе: /company?source=registry&amp;segment=current&amp;inn=7451461159. Вклады — в процентных пунктах индекса; сумма вкладов равна индексу.</div>
+  <aside class="notes">Объяснимость на живом примере. НПО «Грань», производство летательных аппаратов. Индекс 24,59 % — и он раскладывается на три вклада. Главный — финансовый результат: при выручке почти в 1,9 миллиарда прибыль всего 2,6 %, это запас на треть месяца расходов. Плюс налоговый долг почти 20 миллионов и короткая история в реестре. Справа — сценарий для риск-менеджера: условная задолженность, умноженная на индекс и на долю потерь 45 %, даёт 37 миллионов — это первое место в очереди рисков. Менеджер видит не чёрный ящик, а причины в рублях.</aside>
+</section>
+
+<!-- 10 · ПРОВЕРКА 1 -->
+<section class="slide">
+  <div class="rail"><span class="eyebrow">Проверка 1 · логика</span><span class="folio"></span></div>
+  <h2 class="title">Индекс упорядочивает компании так, как подсказывает здравый смысл: 406 тыс. пар</h2>
+  <div class="content ev1">
+    <div class="card line" style="padding:16px 20px 8px">
+      <table class="tbl" id="tbl-pairs">
+        <thead><tr><th>Компания с худшим признаком выше по риску, чем…</th><th class="r">Пар</th><th class="r">Исходная формула</th><th class="r">Наша формула</th></tr></thead>
+        <tbody>
+          <tr><td>Убыток от 10&nbsp;% дохода — против компаний без убытка и долга</td><td class="r">222&nbsp;360</td><td class="r" data-p="100">100&nbsp;%</td><td class="r" data-p="100" data-ours="1">100&nbsp;%</td></tr>
+          <tr><td>Налоговый долг от 10&nbsp;% дохода — против той же группы</td><td class="r">34&nbsp;880</td><td class="r" data-p="100">100&nbsp;%</td><td class="r" data-p="99.99" data-ours="1">99,99&nbsp;%</td></tr>
+          <tr><td>Убыток и долг одновременно — против той же группы</td><td class="r">25&nbsp;070</td><td class="r" data-p="100">100&nbsp;%</td><td class="r" data-p="100" data-ours="1">100&nbsp;%</td></tr>
+          <tr><td>Маржа 0–5&nbsp;% — против маржи от 20&nbsp;% (без долга)</td><td class="r">112&nbsp;812</td><td class="r" data-p="0">0&nbsp;%</td><td class="r" data-p="100" data-ours="1">100&nbsp;%</td></tr>
+          <tr><td>Убыток от 20&nbsp;% дохода — против убытка до 5&nbsp;%</td><td class="r">11&nbsp;256</td><td class="r" data-p="0">0&nbsp;%</td><td class="r" data-p="100" data-ours="1">100&nbsp;%</td></tr>
+          <tr><td>1–3 года в реестре — против 5 лет и более при одинаковой марже</td><td class="r">48</td><td class="r" data-p="0">0&nbsp;%</td><td class="r" data-p="100" data-ours="1">100&nbsp;%</td></tr>
+          <tr class="sub"><td colspan="4">Те же финансовые сравнения при одинаковом сроке в реестре</td></tr>
+          <tr><td>Убыток · долг · убыток и долг одновременно</td><td class="r">85&nbsp;623</td><td class="r" data-p="100">100&nbsp;%</td><td class="r" data-p="100" data-ours="1">100&nbsp;%</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="stack" style="gap:14px">
+      <div class="card"><div class="mid accent">1&nbsp;790</div><p class="t16 ink2" style="margin-top:8px">различных значений индекса вместо 252: можно ранжировать внутри группы</p></div>
+      <div class="card"><div class="mid">0 <span style="font-size:24px" class="muted">вместо 1&nbsp;223</span></div><p class="t16 ink2" style="margin-top:8px">компаний с индексом ровно 0&nbsp;% — прибыль больше не «обнуляет» риск</p></div>
+      <div class="card"><div class="mid">5 <span style="font-size:24px" class="muted">из 282&nbsp;310</span></div><p class="t16 ink2" style="margin-top:8px">пар с расхождением: короткая история и маржа 0–0,3&nbsp;% против долга 10–12&nbsp;% при марже 52–62&nbsp;%</p></div>
+    </div>
+  </div>
+  <div class="foot">Пары — из одного отчётного периода; засчитывается строго больший индекс у компании с худшим признаком. Исходная формула: в строках 1–3 и 6 — буквальная сумма весов экспертной таблицы критериев, в 4–5 — прежняя версия индекса. Воспроизводится: python -m tests.test_registry_benchmark.</div>
+  <aside class="notes">Первая проверка — логика. Мы взяли пары компаний из одного отчётного периода, где у одной заведомо хуже признак: убыток против прибыли, долг против его отсутствия, тонкая маржа против высокой. Всего 406 тысяч пар. Новая формула сохранила все правильные упорядочивания исходной экспертной таблицы и научилась различать то, что исходная сливала: маржу 2 % и 20 %, глубокий и неглубокий убыток, молодую и зрелую компанию. Различных значений индекса стало 1 790 вместо 252 — по такому индексу можно строить топ-100. Пять расхождений из 282 тысяч мы нашли сами и описали.</aside>
+</section>
+
+<!-- 11 · ПРОВЕРКА 2 -->
+<section class="slide">
+  <div class="rail"><span class="eyebrow">Проверка 2 · следующий год</span><span class="folio"></span></div>
+  <h2 class="title">Индекс по данным 2024 года предсказал убытки 2025-го</h2>
+  <p class="lede" style="font-size:19px;margin-bottom:18px">2&nbsp;470 компаний с отчётами за оба года · признаки на 31.12.2024 · исход — убыток в&nbsp;отчёте за 2025&nbsp;г. (580&nbsp;компаний, 23,5&nbsp;%) · веса зафиксированы до проверки</p>
+  <div class="content ev2" style="align-items:start">
+    <figure class="card line" style="padding:14px 16px 12px">
+      <svg id="ch-roc" viewBox="0 0 440 430" style="width:100%;height:auto;display:block"></svg>
+      <div class="legend" style="margin-top:4px;font-size:14.5px;gap:6px 16px"><span><i class="ln" style="background:var(--accent)"></i>наша формула · AUC 0,689</span><span><i class="ln" style="background:var(--blue)"></i>правило «убыток в 2024» · 0,686</span><span><i class="ln" style="background:var(--base-line)"></i>исходная формула · 0,662</span></div>
+    </figure>
+    <div class="stack" style="gap:14px">
+      <figure class="card line" style="padding:14px 20px 8px">
+        <div class="h4">Доля убыточных в 2025 году по пятым долям индекса 2024 года</div>
+        <svg id="ch-quint" viewBox="0 0 880 214" style="width:100%;height:auto;display:block;margin-top:2px"></svg>
+      </figure>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+        <div class="card" style="padding:16px 20px"><div class="mid accent" style="font-size:36px">в 2,4 раза</div><p class="t16 ink2" style="margin-top:6px">чаще убыток у 20&nbsp;% компаний с&nbsp;самым высоким индексом: 55,5&nbsp;% против 23,5&nbsp;% в&nbsp;среднем</p></div>
+        <div class="card" style="padding:16px 20px"><div class="k">Честное сравнение</div><p class="t16 ink2" style="margin-top:6px">Правило «был убыток в&nbsp;2024» даёт 0,686 — по всей группе разница в&nbsp;пределах погрешности. Индекс выигрывает там, где правило слепо: среди прибыльных — <b style="color:var(--ink)">0,542 против 0,500</b> (95&nbsp;% ДИ разницы +0,002…+0,083).</p></div>
+      </div>
+      <div class="parable"><span class="k" style="color:#93a7bf">Притча<br>эксперта</span><p><q>Сначала стреляет, потом рисует мишень вокруг стрелы</q> <span class="t15" style="color:#c8d5e6">— мы наоборот: зафиксировали веса, проверили на&nbsp;исходах и&nbsp;сравнили с&nbsp;простым правилом.</span></p></div>
+    </div>
+  </div>
+  <div class="foot">ROC AUC — вероятность, что случайная убыточная компания получит индекс выше случайной прибыльной; 0,5 — угадывание. ДИ — парный интервал DeLong. Воспроизводится: python -m tests.test_registry_benchmark и python -m tests.registry_audit.</div>
+  <aside class="notes">Вторая проверка — на будущем. Мы взяли данные на конец 2024 года, посчитали индекс с заранее зафиксированными весами и посмотрели, кто оказался в убытке по отчёту за 2025-й. AUC 0,689 против 0,662 у исходной формулы; у пятой части компаний с самым высоким индексом убыток случился в 55 % случаев — в 2,4 раза чаще среднего. И сразу честное сравнение: простое правило «был убыток в прошлом году» даёт почти столько же, 0,686 — убытки устойчивы. Но правило ничего не говорит о прибыльных компаниях, а индекс среди них различает риск лучше случайного, и это статистически значимо. Именно здесь новости и вероятностная модель дадут основной прирост. Это ответ на притчу Алексея Николаевича про лучника: мишень нарисована до выстрела, и мы сравнили себя с самым простым соперником.</aside>
+</section>
+
+<!-- 12 · ЭКОНОМИКА СДЕЛКИ -->
+<section class="slide">
+  <div class="rail"><span class="eyebrow">Экономика сделки</span><span class="folio"></span></div>
+  <h2 class="title">Доход банка считается от&nbsp;способности компании обслуживать долг</h2>
+  <div class="content income">
+    <div class="card line" style="padding:16px 20px 8px">
+      <table class="tbl" style="font-size:16px">
+        <thead><tr><th>Продукт</th><th>Объём сделки по отчётности</th><th class="r">Доход банка</th></tr></thead>
+        <tbody>
+          <tr><td><b>Оборотный кредит</b></td><td>На платежи — половина свободного результата после резерва под налоговый долг; выдача не больше месяца расходов. Средний остаток — 13⁄24 выдачи</td><td class="r">7,5&nbsp;% маржи</td></tr>
+          <tr><td><b>Лизинг оборудования</b></td><td>Платежи первого года трёхлетнего графика в том же бюджете. Средний остаток — 61⁄72</td><td class="r">5,5&nbsp;% маржи</td></tr>
+          <tr><td><b>Депозит</b></td><td>Половина свободного результата поступает равномерно; средний остаток — четверть годового</td><td class="r">1,8&nbsp;% маржи</td></tr>
+          <tr><td><b>Банковская гарантия</b></td><td>Гарантия 5&nbsp;% по контракту размером в месячный доход</td><td class="r">2,8&nbsp;% комиссии</td></tr>
+          <tr><td><b>Эквайринг</b></td><td>Безналичные оплаты в объёме месячного дохода за год</td><td class="r">1,3&nbsp;% комиссии</td></tr>
+        </tbody>
+      </table>
+      <p class="t15 ink2" style="margin:10px 12px 8px">Ставка клиенту = маржа + фондирование 16&nbsp;% (ключевая ставка Банка России на конец 2025&nbsp;г.). Платёж ограничен способностью обслуживать долг из операционной деятельности — подход EBA GL/2020/06, п.&nbsp;5.2.5. Убыток или долг «съедают» бюджет — сценарий даёт 0.</p>
+    </div>
+    <figure class="card" style="padding:20px 22px 14px">
+      <div class="h4">ООО «Новый интегратор» · оборотный кредит</div>
+      <p class="mono t15 muted" style="margin:6px 0 4px">ИНН 5321199852 · ОКВЭД 30.30 · Москва · индекс риска 13,43&nbsp;%</p>
+      <svg id="ch-cascade" viewBox="0 0 600 300" style="width:100%;height:auto;display:block;background:#fff;border-radius:6px;margin-top:8px"></svg>
+      <figcaption class="cap">Месячные расходы 147,3 млн ₽ — ограничение выдачи не срабатывает.</figcaption>
+      <div class="k" style="margin-top:14px">Тот же клиент, пять продуктов: первым предложить лизинг</div>
+      <table class="mini" style="margin-top:6px">
+        <tr><td>Лизинг</td><td class="r">6&nbsp;153&nbsp;982 ₽</td><td style="width:28px"></td><td>Депозит</td><td class="r">612&nbsp;711 ₽</td></tr>
+        <tr><td>Оборотный кредит</td><td class="r">2&nbsp;453&nbsp;411 ₽</td><td></td><td>Гарантия</td><td class="r">222&nbsp;078 ₽</td></tr>
+        <tr><td>Эквайринг</td><td class="r">2&nbsp;062&nbsp;155 ₽</td><td></td><td></td><td></td></tr>
+      </table>
+    </figure>
+  </div>
+  <div class="foot">Маржи и комиссии — учебный каталог data/products.json; ориентиры — страницы продуктов ПСБ (оборотный кредит, тарифы эквайринга). Реализация: portfolio/registry_income.py.</div>
+  <aside class="notes">Как мы считаем деньги. Не «оборот умножить на коэффициент», а способность обслуживать долг, как в руководстве EBA по выдаче кредитов. Половина свободного результата после резерва под налоговый долг идёт на платежи, вторая остаётся фирме. Пример — «Новый интегратор»: 136 миллионов результата, бюджет платежей 68, при ставке 23,5 % можно выдать 60 миллионов, средний остаток за год — 33, при марже 7,5 % банк заработает 2,45 миллиона. Если у компании убыток или долг больше результата — сценарий честно даёт ноль. Маржи — учебные, их банк подставит свои.</aside>
+</section>
+
+<!-- 13 · ЧТО ПОЛУЧАЕТ БАНК -->
+<section class="slide">
+  <div class="rail"><span class="eyebrow">Что получает банк</span><span class="folio"></span></div>
+  <h2 class="title">Очередь продаж и&nbsp;очередь рисков&nbsp;— с&nbsp;суммами на&nbsp;12&nbsp;месяцев вперёд</h2>
+  <div class="content money">
+    <figure class="card line" style="padding:20px 24px 14px">
+      <div class="h4">Сценарный доход банка с топ-100 компаний, по продуктам</div>
+      <p class="t15 muted" style="margin:4px 0 8px">Сумма за первые 12 месяцев при заключении сделок, млн ₽</p>
+      <svg id="ch-products" viewBox="0 0 620 270" style="width:100%;height:auto;display:block"></svg>
+      <figcaption class="cap">Для каждого продукта — свой топ-100 из 2&nbsp;011 возможных клиентов с&nbsp;отчётностью (из&nbsp;20&nbsp;469).</figcaption>
+      <div class="k" style="margin-top:16px">Первые в очереди продаж · оборотный кредит</div>
+      <table class="mini" style="margin-top:6px">
+        <tr><td>1. ООО «Симбирсктехнолидер» <span class="mono t15 muted">7327097392 · 30.30</span></td><td class="r">4&nbsp;192&nbsp;947 ₽</td></tr>
+        <tr><td>2. ООО «Ойлгис» <span class="mono t15 muted">0278106553 · 26.51.1</span></td><td class="r">2&nbsp;764&nbsp;426 ₽</td></tr>
+        <tr><td>3. ООО «Новый интегратор» <span class="mono t15 muted">5321199852 · 30.30</span></td><td class="r">2&nbsp;453&nbsp;411 ₽</td></tr>
+      </table>
+    </figure>
+    <div class="stack" style="gap:16px">
+      <div class="card"><div class="big accent">234,7&nbsp;млн&nbsp;₽</div><p class="t18 ink2" style="margin-top:10px">сценарный убыток в топ-100 условно текущих клиентов — с этих компаний риск-менеджеру стоит начинать</p></div>
+      <div class="card"><div class="big">0,3&nbsp;с</div><p class="t18 ink2" style="margin-top:10px">на запрос: чтение среза 27&nbsp;291 ИНН, расчёт индекса и&nbsp;сценариев, ранжирование очереди — на&nbsp;ноутбуке в&nbsp;один поток</p></div>
+      <div class="card"><div class="big">100&nbsp;%</div><p class="t18 ink2" style="margin-top:10px">сумм раскрываются до формулы и первичного отчёта — менеджер может проверить расчёт</p></div>
+    </div>
+  </div>
+  <div class="foot">Сценарные оценки: маржи учебные; принадлежность к клиентам банка смоделирована (¼ ИНН по хешу). Время — замер read_registry_portfolio на срезе 04.12.2026: 0,25–0,38 с на запрос.</div>
+  <aside class="notes">Что получает банк. Две очереди с деньгами: для продаж — сценарный доход с топ-100 по каждому продукту. Больше всего — лизинг оборудования, почти 188 миллионов за первый год, дальше оборотный кредит. Для рисков — 235 миллионов сценарного убытка в первой сотне условно текущих клиентов: с них стоит начинать проверку. И каждая очередь по всем 27 тысячам ИНН пересчитывается за треть секунды на ноутбуке, то есть масштаб — не проблема. Цифры сценарные, но каждая раскрывается до формулы.</aside>
+</section>
+
+<!-- 14 · ДЕМО -->
+<section class="slide">
+  <div class="rail"><span class="eyebrow">Демонстрация</span><span class="folio"></span></div>
+  <h2 class="title">Сценарий показа: от запуска до расчёта за три минуты</h2>
+  <div class="content demo">
+    <ol class="steps" style="padding:0">
+      <li><p><b>Запуск.</b> Двойной щелчок по start.cmd — локальный сервер, браузер открывается сам, данные лежат в проекте.</p></li>
+      <li><p><b>Возможные клиенты.</b> Выбираем продукт — топ-100 пересчитывается по доходу банка.</p></li>
+      <li><p><b>Карточка «Нового интегратора».</b> Индекс 13,43&nbsp;%, факторы и пошаговый расчёт 2&nbsp;453&nbsp;411 ₽.</p></li>
+      <li><p><b>Текущие клиенты.</b> НПО «Грань» — сценарный убыток 36&nbsp;980&nbsp;967 ₽ и мера.</p></li>
+      <li><p><b>API.</b> Тот же расчёт в JSON: <span class="mono t15">/api/company?inn=5321199852…</span></p></li>
+    </ol>
+    <div class="shots-pair">
+      <figure class="shot" style="position:absolute;left:0;top:0;width:640px"><div class="bar"><i></i><i></i><i></i><span>Текущие клиенты · прогноз убытка</span></div>
+        <div class="view" style="height:420px"><img src="assets/current.png" alt="Список текущих клиентов по сценарному убытку"></div></figure>
+      <figure class="shot" style="position:absolute;right:0;top:150px;width:600px"><div class="bar"><i></i><i></i><i></i><span>Карточка · Новый интегратор</span></div>
+        <div class="view" style="height:440px"><img src="assets/card_integrator.png" alt="Карточка компании: индекс риска и расчёт дохода банка"></div></figure>
+    </div>
+  </div>
+  <div class="foot">Резервный вариант без сети и без запуска: эти экраны и JSON-ответы воспроизводятся из репозитория; тесты — python -m unittest discover -s tests -v (29 тестов).</div>
+  <aside class="notes">Демо займёт три минуты. Запускаем start.cmd — это обычный Python без зависимостей. Открываем возможных клиентов, переключаем продукт — список пересчитывается. Открываем карточку «Нового интегратора» и показываем расчёт до рубля. Переходим в текущих клиентов — «Грань» с убытком и мерой. И показываем, что всё это доступно через API в JSON для систем банка. Если что-то пойдёт не так с техникой — экраны на этом слайде.</aside>
+</section>
+
+<!-- 15 · ГОТОВНОСТЬ -->
+<section class="slide">
+  <div class="rail"><span class="eyebrow">Готовность</span><span class="folio"></span></div>
+  <h2 class="title">Где мы по критериям кейса: работает, в работе, в плане</h2>
+  <div class="content">
+    <table class="tbl crit">
+      <thead><tr><th>Критерий кейса</th><th>Работает сейчас</th><th>В работе</th><th>В плане</th></tr></thead>
+      <tbody>
+        <tr><td>1. Сбор и извлечение</td><td>Парсеры пяти открытых источников; 27&nbsp;291 ИНН загружены и разобраны в документы с датой и источником</td><td>Сбор новостей и извлечение событий</td><td>Ежедневный инкрементальный сбор по расписанию</td></tr>
+        <tr><td>2. Достоверность, ИНН, обогащение</td><td>ИНН-ключ; сверка двух источников — 97,4&nbsp;%; только датированные отчёты; покрытие факторов</td><td>Привязка новостей к ИНН с отказом при неоднозначности</td><td>ЕИС закупки, арбитраж, ФССП, вакансии</td></tr>
+        <tr><td>3. Триггеры и риск-сигналы</td><td>Индекс риска с мерой; сценарии дохода по 5 продуктам; объяснение каждого числа</td><td>Событие → несколько продуктовых триггеров и риск-сигналов</td><td>ВЭД, расчётный счёт для новой компании холдинга</td></tr>
+        <tr><td>4. Работоспособность и автономность</td><td>Офлайн, запуск в один щелчок; 29 автотестов; проверки воспроизводятся одной командой</td><td>Вероятностная модель на когорте 2022 года</td><td>Уведомления о новых событиях: webhook, бот, почта</td></tr>
+        <tr><td>5. Удобство и внедрение</td><td>JSON API; README; методика с формулами; каталог продуктов в JSON меняется без кода</td><td>Описание ограничений и подхода к масштабу</td><td>Интеграция с CRM, развёртывание в контуре банка</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="foot">Критерии — раздел 5 кейса ПСБ (0–5 баллов каждый, всего 25). Подробные ограничения — в приложении.</div>
+  <aside class="notes">Мы сами сопоставили себя с пятью критериями кейса, чтобы было видно, что работает уже сейчас, а что в работе. Сильная сторона — данные, достоверность и воспроизводимость: сверка источников, автотесты, проверки на будущем. Что в работе — новости и события, из которых пойдут триггеры и уведомления. Мы сознательно сначала сделали надёжное ядро оценки, на которое события будут опираться.</aside>
+</section>
+
+<!-- 16 · В РАБОТЕ -->
+<section class="slide">
+  <div class="rail"><span class="eyebrow">В работе</span><span class="folio"></span></div>
+  <h2 class="title">Добавляем новости в&nbsp;формулу и&nbsp;переходим от&nbsp;индекса к&nbsp;вероятности дефолта</h2>
+  <div class="content next">
+    <div class="card" style="display:flex;flex-direction:column;gap:12px">
+      <div class="row" style="justify-content:space-between"><div class="h3">Новости → события → вес в индексе</div><span class="chip wip">в работе</span></div>
+      <div class="vsteps">
+        <div>Источники: РБК, РИА Новости, Интерфакс, Финам, сайты ведомств</div>
+        <div>Событие: участник, роль, стадия (план, факт, отмена), дата, сумма</div>
+        <div>Привязка к ИНН: явный ИНН или название + регион + ОКВЭД; неоднозначно — не выдаём</div>
+        <div>Перепечатки одного сообщения — одно событие, а не пять</div>
+        <div>Оценка −1…+1 по 20 темам → вклад в индекс и продуктовые триггеры</div>
+      </div>
+      <div class="row" style="gap:16px;align-items:flex-start;margin-top:auto">
+        <figure class="shot" style="width:320px;flex:none"><div class="view" style="height:180px"><img src="assets/demo_card.png" alt="Учебная карточка: подбор продукта по новостям" style="width:600px;max-width:none;margin:-104px 0 0 -300px"></div></figure>
+        <p class="t16 ink2">Механизм весов уже в коде: в учебном портфеле 20 компаний × 20 тем = 400 оценок новостей, продукт подбирается по соответствию новостям. Остаётся подключить реальный поток.</p>
+      </div>
+    </div>
+    <div class="card" style="display:flex;flex-direction:column;gap:10px">
+      <div class="row" style="justify-content:space-between"><div class="h3">Вероятностная модель на когорте 2022</div><span class="chip wip">в работе</span></div>
+      <ul class="check">
+        <li><span><b>Когорты</b> — снимки реестра МСП на начало 2022 и 2023 гг. по всем отраслям, включая компании, закрывшиеся позже</span></li>
+        <li><span><b>Признаки</b> — только сведения, опубликованные к дате среза, и отдельные признаки пропусков</span></li>
+        <li><span><b>Исход за 12 месяцев</b> — первое решение суда о банкротстве; прочие закрытия — отдельные, конкурирующие события</span></li>
+        <li><span><b>Модели</b> — средняя частота → калибровка готового индекса → регуляризованная логистическая регрессия; ЮЛ и ИП отдельно</span></li>
+        <li><span><b>Проверка</b> — обучение на 2022, проверка на 2023 и позже: ROC AUC, PR AUC, доля событий в топ-100, Brier</span></li>
+        <li><span><b>Поправка</b> — мораторий на банкротство 01.04–01.10.2022 (Пост. № 497) занижает число дел</span></li>
+      </ul>
+      <div class="card line" style="padding:12px 16px"><div class="k">Первый шаг уже сделан</div><p class="t16 ink2" style="margin-top:4px">Логистическая калибровка индекса на 2024→2025, пятикратная проверка по хешу ИНН: ошибка Brier <b style="color:var(--ink)">0,155</b> против 0,176 у «индекс / 100» и 0,180 у средней частоты.</p></div>
+      <p class="message" style="font-size:20px;margin-top:auto">Итог: индекс → <b>вероятность дефолта (PD)</b>, ожидаемые потери = PD × LGD × EAD.</p>
+    </div>
+  </div>
+  <div class="foot">Учебный портфель: «Данные → Учебный портфель» в интерфейсе, seed_demo.py. Мораторий: Постановление Правительства РФ от 28.03.2022 № 497.</div>
+  <aside class="notes">Что делаем сейчас. Первое — новости: собираем, извлекаем событие с участником и стадией, привязываем к ИНН, а при неоднозначности сигнал не выдаём; перепечатки склеиваем. Оценка новости от минус одного до плюс одного входит в индекс с весом и включает продуктовые триггеры — механизм весов уже работает на учебном портфеле. Второе — вероятностная модель: берём реестр 2022 года по всем отраслям, размечаем банкротства и закрытия за следующий год и обучаем логистическую регрессию на тех же факторах. Так экспертные веса заменятся откалиброванной вероятностью дефолта, и ожидаемые потери станут стандартной банковской формулой PD × LGD × EAD.</aside>
+</section>
+
+<!-- 17 · ДОРОЖНАЯ КАРТА -->
+<section class="slide">
+  <div class="rail"><span class="eyebrow">Дорожная карта</span><span class="folio"></span></div>
+  <h2 class="title">От MVP на&nbsp;одной отрасли —&nbsp;к&nbsp;пилоту в&nbsp;ПСБ на&nbsp;всём реестре МСП</h2>
+  <div class="content" style="align-content:space-between">
+    <div class="road">
+      <div class="stage now"><span class="k accent">Декабрь 2026 · сделано</span><div class="h3">MVP</div>
+        <ul><li>Периметр БАС: 27&nbsp;291 ИНН, 5 открытых источников</li><li>Индекс риска и сценарии дохода по 5 продуктам</li><li>Рабочее место менеджера и JSON API</li><li>Проверка на исходах 2025 года</li></ul>
+        <div class="gate"><b>Результат</b>Проверки на 406 тыс. парах и на исходах 2025 года; 29 автотестов</div></div>
+      <div class="stage"><span class="k">I квартал 2027</span><div class="h3">События и PD</div>
+        <ul><li>Новости → события → триггеры по продуктам</li><li>Уведомления: webhook, бот, почта</li><li>Логистическая регрессия на когорте 2022 → PD</li><li>Сужение периметра до ядра БАС</li></ul>
+        <div class="gate"><b>Критерий перехода</b>Новый документ доходит до уведомления без участия команды; повтор не дублирует сигнал</div></div>
+      <div class="stage"><span class="k">II квартал 2027</span><div class="h3">Масштаб</div>
+        <ul><li>Весь реестр МСП — около 6,6 млн субъектов</li><li>Ежедневный инкрементальный сбор</li><li>ЕИС закупки, арбитраж, ФССП, вакансии</li><li>PostgreSQL, планировщик, Docker</li></ul>
+        <div class="gate"><b>Критерий перехода</b>Ежедневный цикл по всему реестру укладывается в ночное окно</div></div>
+      <div class="stage"><span class="k">II полугодие 2027</span><div class="h3">Пилот в ПСБ</div>
+        <ul><li>Интеграция с CRM и клиентской базой банка</li><li>A/B-тест с менеджерами: конверсия офферов</li><li>Калибровка на фактических дефолтах банка</li><li>Мониторинг качества и дрейфа модели</li></ul>
+        <div class="gate"><b>Критерий успеха</b>Рост конверсии и раннее выявление проблемных клиентов против контрольной группы</div></div>
+    </div>
+    <div class="ask">
+      <span class="k">Что нужно<br>от ПСБ<br>для пилота</span>
+      <p><b>Сопоставление по ИНН</b>Сверка потока с клиентской базой — на стороне банка, без передачи нам персональных данных</p>
+      <p><b>Исходы для калибровки</b>Обезличенная история дефолтов и просрочек по МСП для перехода к PD</p>
+      <p><b>Тестовый контур</b>Среда для API и webhook, куда приходят уведомления</p>
+      <p><b>Продуктовый эксперт</b>Согласование правил триггеров и реальных маржей по продуктам</p>
+    </div>
+  </div>
+  <div class="foot">Сроки — план команды; этапы 3–4 предполагают доступ к инфраструктуре и данным банка. Число субъектов МСП — по данным ФНС на 10.07.2026.</div>
+  <aside class="notes">Дорожная карта в четыре шага. Сделано — MVP на отрасли БАС с проверкой на следующем году. В первом квартале — события, уведомления и вероятностная модель на когорте 2022 года. Во втором — масштаб на весь реестр, около 6,6 миллиона субъектов, ежедневный сбор и новые источники: закупки, арбитраж, ФССП, вакансии. Во втором полугодии — пилот в ПСБ: интеграция с CRM, A/B-тест с менеджерами и калибровка на реальных дефолтах банка. У каждого этапа есть проверяемый критерий перехода.</aside>
+</section>
+
+<!-- 18 · ПЛАНЫ РАЗВИТИЯ -->
+<section class="slide">
+  <div class="rail"><span class="eyebrow">Развитие</span><span class="folio"></span></div>
+  <h2 class="title">Планы развития: данные, модель, продукт, внедрение</h2>
+  <div class="content dirs" style="align-content:space-between;gap:30px">
+    <div class="dir"><div class="h3">Данные</div><ul>
+      <li>Весь реестр МСП вместо одной отрасли</li>
+      <li>Ежедневные обновления вместо разовой загрузки</li>
+      <li>ЕИС закупки, арбитражные дела, ФССП, вакансии, СМИ</li>
+      <li>ИП (89&nbsp;% периметра) — оценка без бухотчётности: долги, закупки, события</li></ul></div>
+    <div class="dir"><div class="h3">Модель</div><ul>
+      <li>Вероятность дефолта вместо экспертного индекса</li>
+      <li>Новости и события как факторы с весами</li>
+      <li>Отраслевые поправки по ОКВЭД</li>
+      <li>Регулярная перекалибровка и контроль дрейфа</li></ul></div>
+    <div class="dir"><div class="h3">Продукт</div><ul>
+      <li>Поток событий и уведомления о новых сигналах</li>
+      <li>Триггеры для всех продуктов кейса: кредиты, депозиты, ВЭД, расчётный счёт новой компании холдинга, эквайринг</li>
+      <li>Приоритет с учётом и дохода, и риска одновременно</li></ul></div>
+    <div class="dir"><div class="h3">Внедрение</div><ul>
+      <li>API и webhook для CRM банка</li>
+      <li>Развёртывание в контуре банка без внешних зависимостей</li>
+      <li>Документация модели для валидации риск-подразделением</li>
+      <li>Сопоставление с клиентской базой — на стороне банка</li></ul></div>
+    <div class="card" style="grid-column:1/-1;display:grid;grid-template-columns:auto 1fr 1fr 1fr;gap:30px;align-items:center;padding:22px 28px">
+      <span class="k">Масштаб<br>в цифрах</span>
+      <div><div class="mid" style="font-size:38px">×240</div><p class="t16 ink2" style="margin-top:6px">данных при переходе с&nbsp;27&nbsp;291 ИНН периметра на&nbsp;≈&nbsp;6,6&nbsp;млн субъектов реестра МСП</p></div>
+      <div><div class="mid" style="font-size:38px">0,6&nbsp;с → ~2,5&nbsp;мин</div><p class="t16 ink2" style="margin-top:6px">оценка пересчёта обеих очередей по&nbsp;всему реестру в&nbsp;один поток: расчёт построчный, время растёт линейно, параллелится по&nbsp;регионам</p></div>
+      <div><div class="mid" style="font-size:38px">0</div><p class="t16 ink2" style="margin-top:6px">внешних зависимостей и&nbsp;платных API — ядро переносится в&nbsp;контур банка как есть</p></div>
+    </div>
+  </div>
+  <div class="foot">Направления развития — предложение команды; детали этапов уточняются.</div>
+  <aside class="notes">Планы развития по четырём направлениям. Данные — весь реестр, ежедневно и с новыми источниками; отдельная задача — ИП, это 89 % периметра, их нужно оценивать без бухотчётности. Модель — вероятность дефолта, новости как факторы и отраслевые поправки. Продукт — поток событий, уведомления и триггеры для всех продуктов из кейса. Внедрение — API для CRM и развёртывание в контуре банка: у нас нет внешних зависимостей, это упрощает согласование с безопасностью.</aside>
+</section>
+
+<!-- 19 · КОМАНДА -->
+<section class="slide">
+  <div class="rail"><span class="eyebrow">Команда</span><span class="folio"></span></div>
+  <h2 class="title">Команда «Название команды»</h2>
+  <div class="content team">
+    <div class="member"><div class="avatar">?</div><div class="h3 fill">Имя Фамилия</div><div class="k">Роль</div><p class="t16 fill">Что сделал в проекте</p></div>
+    <div class="member"><div class="avatar">?</div><div class="h3 fill">Имя Фамилия</div><div class="k">Роль</div><p class="t16 fill">Что сделал в проекте</p></div>
+    <div class="member"><div class="avatar">?</div><div class="h3 fill">Имя Фамилия</div><div class="k">Роль</div><p class="t16 fill">Что сделал в проекте</p></div>
+    <div class="member"><div class="avatar">?</div><div class="h3 fill">Имя Фамилия</div><div class="k">Роль</div><p class="t16 fill">Что сделал в проекте</p></div>
+  </div>
+  <div class="foot">Заполнить: имена, роли и вклад участников.</div>
+  <aside class="notes">Команда: [кто за что отвечал].</aside>
+</section>
+
+<!-- 20 · ФИНАЛ -->
+<section class="slide dark closing">
+  <div class="rail"><span class="eyebrow">Итог</span><span class="folio"></span></div>
+  <div class="closing-grid">
+    <div>
+      <h2>Банк видит, кому предложить продукт и&nbsp;у&nbsp;кого растёт риск&nbsp;— <em>и&nbsp;знает почему</em></h2>
+      <p class="cover-sub" style="margin-top:28px;max-width:900px">Работающий MVP на&nbsp;открытых данных: проверенный на&nbsp;исходах следующего года индекс риска, сценарии дохода по&nbsp;пяти продуктам и&nbsp;прозрачный расчёт каждой суммы. Следующий шаг&nbsp;— события, уведомления и&nbsp;весь реестр МСП.</p>
+    </div>
+    <svg id="radar2" viewBox="-80 -30 800 700" role="img" aria-label="Компании периметра на радаре риска"></svg>
+  </div>
+  <div class="cover-stats">
+    <div><div class="mid">27&nbsp;291</div><p>ИНН в периметре БАС</p></div>
+    <div><div class="mid">2&nbsp;813</div><p>компаний с индексом и объяснением каждого фактора</p></div>
+    <div><div class="mid">97,4&nbsp;%</div><p>совпадение доходов в двух источниках ФНС</p></div>
+    <div><div class="mid">Спасибо!</div><p>Готовы ответить на вопросы и показать демо</p></div>
+  </div>
+  <aside class="notes">Итог: банк видит, кому предложить продукт и у кого растёт риск, и знает почему. У нас работающий MVP на открытых данных, индекс проверен на исходах следующего года, каждая сумма раскрывается до формулы. Следующий шаг — события, уведомления и весь реестр. Спасибо, готовы ответить на вопросы.</aside>
+</section>
+
+<!-- ПРИЛОЖЕНИЕ A1 · ФОРМУЛА -->
+<section class="slide appx">
+  <div class="rail"><span class="eyebrow">Приложение · формула индекса</span><span class="folio"></span></div>
+  <h2 class="title">Индекс риска: полная спецификация</h2>
+  <div class="content" style="grid-template-columns:1fr 470px">
+    <table class="tbl">
+      <thead><tr><th>Наблюдение</th><th>Баллы</th><th>Правило и основание</th></tr></thead>
+      <tbody>
+        <tr><td><b>Доход и расходы</b></td><td class="r">до 20</td><td>B = R − E, M = min(R, E) ⁄ 12; вклад 20 × (1 − B ⁄ (|B| + M)) ⁄ 2. Безубыточность — 10, запас в месяц расходов — 5, дефицит в месяц дохода — 15. Оба нуля — 8 из 20 за отсутствие дохода; отрицательные расходы — учитывается только доход с весом 8.</td></tr>
+        <tr><td><b>Налоговый долг</b></td><td class="r">до 18</td><td>18 × D ⁄ (D + R ⁄ 12); при нулевом доходе и долге — 18. Известен только факт долга — 8 из 18 (в знаменателе остаются 18). Подтверждённое отсутствие — 0.</td></tr>
+        <tr><td><b>Срок в реестре</b></td><td class="r">до 6</td><td>6 ⁄ (1 + t), t — дни ⁄ 365,2425. Дата включения — нижняя граница возраста бизнеса.</td></tr>
+        <tr><td><b>Грант</b></td><td class="r">−6 × вклад ⁄ 20</td><td>Снижает только операционный вклад; 245 подтверждений гранта, суммы и сроки неизвестны.</td></tr>
+        <tr><td><b>Дисквалификация, штат</b></td><td class="r">13 и 4</td><td>В срезе не наблюдаются: даты двух замеров численности нет, источник дисквалификаций не подключён. Исключены из знаменателя.</td></tr>
+        <tr><td><b>Итог</b></td><td class="r">0–100&nbsp;%</td><td>100 × Σ баллов ⁄ Σ доступных весов, ограничение 0–100, округление до сотых. Без отчёта индекс публикуется только при подтверждённом неблагоприятном факте.</td></tr>
+      </tbody>
+    </table>
+    <div class="stack" style="gap:14px">
+      <div class="card"><div class="k">Покрытие</div><p class="t16 ink2" style="margin-top:6px">Доля известного веса из 67 баллов (включая 6 за грант). У 2&nbsp;669 компаний — 50 из 67 (74,63&nbsp;%).</p></div>
+      <div class="card"><div class="k">Чувствительность</div><p class="t16 ink2" style="margin-top:6px">Ориентир «месяц» → полмесяца / два месяца: медиана топ-100 текущих 16,51 / 20,56&nbsp;% (база 18,63&nbsp;%). Без сведений о долге — 28,16&nbsp;%.</p></div>
+      <div class="card"><div class="k">Почему «месяц»</div><p class="t16 ink2" style="margin-top:6px">Медианная прибыль 1&nbsp;460 прибыльных компаний — 10,46&nbsp;% дохода; запас в месяц расходов — 7,69&nbsp;%. Медианный долг 444 должников — 1,09&nbsp;% дохода против 8,33&nbsp;% за месяц.</p></div>
+    </div>
+  </div>
+  <div class="foot">docs/risk-review.md · portfolio/registry_risk.py · tests/test_registry_risk.py</div>
+  <aside class="notes">Резервный слайд с полной формулой — на случай вопросов о краевых случаях: нулевой доход, отрицательные расходы, долг без суммы, покрытие и чувствительность к выбору шкалы.</aside>
+</section>
+
+<!-- ПРИЛОЖЕНИЕ A2 · ПРОВЕРКИ -->
+<section class="slide appx">
+  <div class="rail"><span class="eyebrow">Приложение · все проверки</span><span class="folio"></span></div>
+  <h2 class="title">Проверки индекса: полные результаты, включая неудачные</h2>
+  <div class="content" style="grid-template-columns:1fr 1fr;align-content:start">
+    <div class="stack" style="gap:14px">
+      <div class="h4">Одинаковый срок наблюдения</div>
+      <table class="tbl"><thead><tr><th>Сравнение</th><th class="r">Пар</th><th class="r">Исходная</th><th class="r">Наша</th></tr></thead><tbody>
+        <tr><td>Убыток от 10&nbsp;%</td><td class="r">70&nbsp;593</td><td class="r">70&nbsp;593</td><td class="r">70&nbsp;593</td></tr>
+        <tr><td>Долг от 10&nbsp;%</td><td class="r">7&nbsp;857</td><td class="r">7&nbsp;857</td><td class="r">7&nbsp;857</td></tr>
+        <tr><td>Убыток и долг</td><td class="r">7&nbsp;173</td><td class="r">7&nbsp;173</td><td class="r">7&nbsp;173</td></tr></tbody></table>
+      <div class="h4" style="margin-top:8px">Скрытые расходы: может ли индекс угадать убыток без них</div>
+      <table class="tbl"><thead><tr><th>Выборка</th><th class="r">С оценкой</th><th class="r">Убыточных</th><th class="r">AUC исх.</th><th class="r">AUC наша</th></tr></thead><tbody>
+        <tr><td>2&nbsp;669 компаний</td><td class="r">1&nbsp;166</td><td class="r">290</td><td class="r">0,472</td><td class="r">0,488</td></tr>
+        <tr><td>547 ИНН, подвыборка по хешу</td><td class="r">237</td><td class="r">50</td><td class="r">0,455</td><td class="r">0,476</td></tr></tbody></table>
+      <p class="t15 ink2">Без расходов обе формулы не лучше случайного порядка: долг и возраст сами по себе убыток не предсказывают. Поэтому индекс публикуется только при наличии финансового результата или подтверждённого неблагоприятного факта.</p>
+    </div>
+    <div class="stack" style="gap:14px">
+      <div class="h4">Признаки 2024 года → убыток в 2025 году</div>
+      <table class="tbl"><thead><tr><th>Выборка</th><th class="r">Компаний</th><th class="r">Убыток</th><th class="r">AUC исх.</th><th class="r">Правило*</th><th class="r">AUC наша</th></tr></thead><tbody>
+        <tr><td>Все пары отчётов</td><td class="r">2&nbsp;470</td><td class="r">580 (23,5&nbsp;%)</td><td class="r">0,662</td><td class="r">0,686</td><td class="r">0,689</td></tr>
+        <tr><td>Прибыль в 2024&nbsp;г.</td><td class="r">1&nbsp;445</td><td class="r">245 (17,0&nbsp;%)</td><td class="r">0,520</td><td class="r">0,500</td><td class="r">0,542</td></tr></tbody></table>
+      <p class="t15 ink2">* Правило «был убыток в 2024 году». Разница с индексом: +0,002 по всем (95&nbsp;% ДИ DeLong −0,014…+0,019), +0,042 среди прибыльных (+0,002…+0,083). Логистическая калибровка индекса: Brier 0,155 против 0,176 («индекс / 100») и 0,180 (средняя частота).</p>
+      <div class="h4" style="margin-top:8px">Доля убыточных в 2025&nbsp;г. по пятым долям индекса</div>
+      <table class="tbl"><thead><tr><th>Пятая доля</th><th class="r">Индекс 2024, %</th><th class="r">Компаний</th><th class="r">Убыток в 2025</th></tr></thead><tbody id="tbl-quint"></tbody></table>
+      <p class="t15 ink2">Выборка — компании реестра 2026 года, у которых сохранились оба отчёта: ушедшие с рынка не учтены. Вероятность дефолта требует истории выдач и погашений.</p>
+    </div>
+  </div>
+  <div class="foot">python -m tests.test_registry_benchmark · tests/test_registry_benchmark.py · docs/risk-review.md</div>
+  <aside class="notes">Здесь все проверки, включая неудачную: если скрыть расходы, индекс не предсказывает убыток — это аргумент, почему мы не публикуем оценку без финансового результата. И ограничение ретроспективы: выборка состоит из выживших компаний — это закрывает модель на когорте 2022 года.</aside>
+</section>
+
+<!-- ПРИЛОЖЕНИЕ A3 · ОГРАНИЧЕНИЯ -->
+<section class="slide appx">
+  <div class="rail"><span class="eyebrow">Приложение · ограничения</span><span class="folio"></span></div>
+  <h2 class="title">Ограничения MVP и как мы их закрываем</h2>
+  <div class="content">
+    <table class="tbl">
+      <thead><tr><th>Ограничение</th><th>Почему так</th><th>Как закрываем</th></tr></thead>
+      <tbody>
+        <tr><td><b>Индекс ≠ вероятность дефолта</b></td><td>Нет наблюдаемых исходов кредитов; проверка — на бухгалтерском убытке</td><td>Логистическая регрессия на когорте 2022 года; калибровка на дефолтах банка в пилоте</td></tr>
+        <tr><td><b>89&nbsp;% периметра — ИП без оценки</b></td><td>У ИП нет публичной бухотчётности</td><td>Признаки без отчётности: долги, закупки, суды, события</td></tr>
+        <tr><td><b>Клиенты банка смоделированы</b></td><td>Банковская тайна: ¼ ИНН отнесена к «текущим» по хешу</td><td>Сопоставление с клиентской базой — на стороне банка через API</td></tr>
+        <tr><td><b>Разовая загрузка данных</b></td><td>Время хакатона</td><td>Ежедневный инкрементальный сбор по расписанию</td></tr>
+        <tr><td><b>Нет потока событий и уведомлений</b></td><td>Сначала построили надёжное ядро оценки</td><td>Новости → события → триггеры; webhook и бот</td></tr>
+        <tr><td><b>Периметр по ОКВЭД шире отрасли</b></td><td>Нет единого кода для БАС</td><td>Реестр производителей БАС, ключевые слова, сертификаты эксплуатантов</td></tr>
+        <tr><td><b>Маржи и доли — учебные</b></td><td>Внутренние ставки банка закрыты</td><td>Каталог в data/products.json — банк подставляет свои значения</td></tr>
+        <tr><td><b>Ретроспектива на «выживших»</b></td><td>Взят реестр 2026 года</td><td>Когорта из снимка 2022 года, включая закрывшиеся компании</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="foot">Ограничения перечислены в README и docs/risk-review.md.</div>
+  <aside class="notes">Список ограничений — честно и с планом закрытия каждого. Самые важные: индекс пока не вероятность дефолта, ИП не оцениваются, клиенты банка смоделированы.</aside>
+</section>
+
+<!-- ПРИЛОЖЕНИЕ A4 · СЦЕНАРИИ ДОХОДА -->
+<section class="slide appx">
+  <div class="rail"><span class="eyebrow">Приложение · сценарии дохода</span><span class="folio"></span></div>
+  <h2 class="title">Сценарии дохода банка: формулы и допущения</h2>
+  <div class="content" style="grid-template-columns:1fr 440px">
+    <table class="tbl">
+      <thead><tr><th>Продукт</th><th>Сумма сделки</th><th>Доход банка за 12 месяцев</th></tr></thead>
+      <tbody>
+        <tr><td><b>Оборотный кредит</b></td><td>Свободный ресурс S = max(0, R − E − D). Бюджет платежей S ⁄ 2. Выдача = бюджет ⁄ (1 + ставка × 13⁄24), но не больше E ⁄ 12</td><td>Средний остаток 13⁄24 выдачи × 7,5&nbsp;%</td></tr>
+        <tr><td><b>Лизинг</b></td><td>Тот же бюджет на платежи первого года трёхлетнего графика: выдача = бюджет ⁄ (1⁄3 + ставка × 61⁄72)</td><td>Средний остаток 61⁄72 × 5,5&nbsp;%</td></tr>
+        <tr><td><b>Депозит</b></td><td>Половина S поступает равномерно в течение года</td><td>Средний остаток S ⁄ 4 × 1,8&nbsp;%</td></tr>
+        <tr><td><b>Гарантия</b></td><td>Контракт = R ⁄ 12, гарантия 5&nbsp;% от контракта</td><td>Сумма гарантии × 2,8&nbsp;%</td></tr>
+        <tr><td><b>Эквайринг</b></td><td>Безналичные оплаты за год = R ⁄ 12</td><td>Оборот × 1,3&nbsp;% до расходов на обработку</td></tr>
+      </tbody>
+    </table>
+    <div class="stack" style="gap:14px">
+      <div class="card"><div class="k">Ставка клиенту</div><p class="t16 ink2" style="margin-top:6px">Маржа + 16&nbsp;% — ключевая ставка Банка России на конец 2025&nbsp;г. (решение от 19.12.2025). Стоимость ресурсов конкретного банка неизвестна.</p></div>
+      <div class="card"><div class="k">Принцип</div><p class="t16 ink2" style="margin-top:6px">Платёж ограничен способностью обслуживать долг из операционной деятельности — EBA GL/2020/06, п.&nbsp;5.2.5. Выдача округляется вниз до рубля.</p></div>
+      <div class="card"><div class="k">Чего нет в данных</div><p class="t16 ink2" style="margin-top:6px">Выписки, графика действующих кредитов, заявки и истории откликов. Поэтому суммы — сценарии «при заключении сделки».</p></div>
+    </div>
+  </div>
+  <div class="foot">portfolio/registry_income.py · data/products.json · README.md, раздел «Потенциальный доход банка в реестре». R — доход, E — расходы, D — налоговый долг.</div>
+  <aside class="notes">Резервный слайд с формулами по каждому продукту — если спросят, откуда суммы дохода и почему именно такие допущения.</aside>
+</section>
+
+<!-- ПРИЛОЖЕНИЕ A5 · ЗАПУСК -->
+<section class="slide appx">
+  <div class="rail"><span class="eyebrow">Приложение · запуск и API</span><span class="folio"></span></div>
+  <h2 class="title">Запуск, API и воспроизводимость</h2>
+  <div class="content" style="grid-template-columns:1fr 1fr;align-content:start">
+    <div class="stack" style="gap:14px">
+      <div class="card"><div class="k">Запуск</div><p class="t17 ink2" style="margin-top:8px">Windows: двойной щелчок по <span class="mono">start.cmd</span>. Любая ОС с Python 3.9+: <span class="mono">python main.py</span>. Браузер откроется сам, данные в проекте, сеть не нужна.</p></div>
+      <div class="card"><div class="k">Тесты и проверки</div><p class="mono t15" style="margin-top:8px;line-height:1.7">python -m unittest discover -s tests -v<br>python -m tests.test_registry_benchmark</p><p class="t16 ink2" style="margin-top:6px">29 тестов; бенчмарк печатает все таблицы со слайдов проверки.</p></div>
+      <div class="card"><div class="k">Обновление данных</div><p class="t16 ink2" style="margin-top:8px">Новая SQLite-выгрузка того же формата кладётся на место <span class="mono">data/drones.db</span>; архив ФНС собирается <span class="mono">import_fns_turnover.py</span>.</p></div>
+    </div>
+    <div class="card line">
+      <div class="k">JSON API</div>
+      <table class="tbl" style="margin-top:10px;font-size:15px">
+        <tbody>
+          <tr><td class="code" style="font-size:13.5px">/api/portfolio/potential?source=registry&amp;product=working_capital</td><td>Возможные клиенты: доход по продукту, коды продуктов</td></tr>
+          <tr><td class="code" style="font-size:13.5px">/api/portfolio/current?source=registry</td><td>Текущие клиенты: индекс, покрытие, факторы, сценарий убытка</td></tr>
+          <tr><td class="code" style="font-size:13.5px">/api/company?source=registry&amp;segment=potential&amp;inn=…</td><td>Карточка компании с расчётом</td></tr>
+          <tr><td class="code" style="font-size:13.5px">/api/portfolio/…?source=demo</td><td>Учебный портфель с новостной моделью</td></tr>
+        </tbody>
+      </table>
+      <p class="t15 ink2" style="margin-top:12px">Каждая запись содержит ИНН, факторы с вкладами (<span class="mono">risk_factors</span>), покрытие (<span class="mono">risk_coverage</span>) и шаги расчёта суммы — пригодно для дальнейшей обработки в системах банка.</p>
+    </div>
+  </div>
+  <div class="foot">README.md — инструкция и описание файлов; docs/risk-review.md — методика и проверки.</div>
+  <aside class="notes">Резервный слайд: как запустить, как воспроизвести проверки и какие есть точки API.</aside>
+</section>
+
+<!-- ПРИЛОЖЕНИЕ A6 · ИСТОЧНИКИ -->
+<section class="slide appx">
+  <div class="rail"><span class="eyebrow">Приложение · источники</span><span class="folio"></span></div>
+  <h2 class="title">Источники</h2>
+  <div class="content">
+    <div class="src-list"><ul>
+      <li>Кейс ПСБ «Интеллектуальный движок событий»; презентация «Авиахакатон (ПСБ — МАИ)»; выступление А.&nbsp;Н.&nbsp;Ермолина на открытии<span>материалы организаторов</span></li>
+      <li>ФНС: Единый реестр субъектов МСП, открытые данные<span>nalog.gov.ru/opendata/7707329152-rsmp/</span></li>
+      <li>ФНС: сведения о доходах и расходах организаций<span>nalog.gov.ru/opendata/7707329152-revexp/</span></li>
+      <li>Архив открытых данных ФНС по МСП, обработка «Если быть точным»<span>tochno.st/datasets/sme</span></li>
+      <li>Фонд содействия инновациям — получатели грантов<span>fasie.ru</span></li>
+      <li>Промсвязьбанк будет обслуживать не менее 70&nbsp;% оборонзаказов (2018)<span>pravo.ru/news/209669/</span></li>
+      <li>ПСБ и ЦБСТ запустили инвестиционные фонды на 17 млрд ₽ (2026)<span>kommersant.ru/doc/9063351</span></li>
+      <li>Число МСП — производителей БАС выросло на 15&nbsp;%<span>incrussia.ru/news/v-rossii-na-15-uvelichilos-kolichestvo-msp-proizvodyashhih-bespilotniki/</span></li>
+      <li>«Аэронекст»: гражданский рынок БАС сократился на 33&nbsp;% (Ведомости, 07.03.2026)<span>vedomosti.ru/technology/articles/2026/03/07/1181395-aeronekst-soobschil-sokraschenii</span></li>
+      <li>Нацпроект «Беспилотные авиационные системы» утверждён<span>finance.mail.ru/article/nacproekt-bespilotnye-aviasistemy-utverzhden-na-nego-vydelyat-696-mlrd-rub-do-2030-59264533/</span></li>
+      <li>Реестр МСП: 6,6 млн субъектов на 10.07.2026 (Минтранс со ссылкой на ФНС)<span>mintrans.gov.ru/press-center/branch-news/9176</span></li>
+      <li>Постановление Правительства РФ от 28.03.2022 № 497 (мораторий на банкротство)<span>garant.ru/products/ipo/prime/doc/403706710/</span></li>
+      <li>Банк России: решение по ключевой ставке 19.12.2025<span>cbr.ru/rbr/dir_decisions/rsd_2025-12-19_20_01/</span></li>
+      <li>EBA Guidelines on loan origination and monitoring (EBA/GL/2020/06), п.&nbsp;5.2.5<span>eba.europa.eu</span></li>
+      <li>ПСБ: оборотный кредит; тарифы торгового эквайринга<span>psbank.ru/business/loans/oborotnyy-kredit · psbank.ru/business/acquiring/trade/tarify</span></li>
+    </ul></div>
+  </div>
+  <div class="foot">Все расчёты на слайдах получены из данных репозитория: data/drones.db (срез 04.12.2026) и data/fns_turnover_history.sqlite3.</div>
+  <aside class="notes">Источники всех внешних цифр.</aside>
+</section>
+
+</main>
+
+<div class="hud">
+  <div class="progress"><i id="progress"></i></div>
+  <div class="hud-bar"><span class="hint">? — справка</span><button id="prev" aria-label="Предыдущий слайд">←</button><span id="counter">1 / 1</span><button id="next" aria-label="Следующий слайд">→</button></div>
+</div>
+<div id="notes-panel" hidden></div>
+<div id="help" hidden><div class="box"><h3>Управление</h3>
+  <p><kbd>→</kbd> <kbd>Пробел</kbd> <kbd>PgDn</kbd> — дальше · <kbd>←</kbd> <kbd>PgUp</kbd> — назад</p>
+  <p><kbd>Home</kbd> / <kbd>End</kbd> — первый и последний слайд · номер + <kbd>Enter</kbd> — переход</p>
+  <p><kbd>N</kbd> — заметки выступающего · <kbd>F</kbd> — полный экран · <kbd>Esc</kbd> — закрыть</p>
+  <p><kbd>Ctrl</kbd> + <kbd>P</kbd> → «Сохранить как PDF» — по слайду на страницу</p></div></div>
+
+<script src="assets/chart-data.js"></script>
+<script>
+"use strict";
+(function () {
+  const D = window.DECK_DATA;
+  const NS = "http://www.w3.org/2000/svg";
+  const nf = new Intl.NumberFormat("ru-RU");
+  const nf1 = new Intl.NumberFormat("ru-RU", {minimumFractionDigits: 1, maximumFractionDigits: 1});
+  const nf2 = new Intl.NumberFormat("ru-RU", {minimumFractionDigits: 2, maximumFractionDigits: 2});
+  const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  const C = {accent: css("--accent"), blue: css("--blue"), muted: css("--muted-bar"), base: css("--base-line"), ink: css("--ink"), ink2: css("--ink-2")};
+
+  function E(tag, attrs, parent) {
+    const node = document.createElementNS(NS, tag);
+    if (attrs) for (const key in attrs) node.setAttribute(key, attrs[key]);
+    if (parent) parent.appendChild(node);
+    return node;
+  }
+  function T(parent, x, y, text, cls, anchor) {
+    const node = E("text", {x, y, class: cls || "", "text-anchor": anchor || "start"}, parent);
+    node.textContent = text;
+    return node;
+  }
+  function tip(node, text) { E("title", null, node).textContent = text; }
+  // Полоса с закруглённым концом данных и прямым краем у базовой линии.
+  function hbar(parent, x, y, w, h, fill) {
+    const r = Math.min(4, w, h / 2);
+    if (w <= 0) return null;
+    return E("path", {fill, d: `M${x},${y}H${x + w - r}A${r},${r} 0 0 1 ${x + w},${y + r}V${y + h - r}A${r},${r} 0 0 1 ${x + w - r},${y + h}H${x}Z`}, parent);
+  }
+  function vbar(parent, x, base, w, h, fill) {
+    const r = Math.min(4, h, w / 2);
+    const y = base - h;
+    return E("path", {fill, d: `M${x},${base}V${y + r}A${r},${r} 0 0 1 ${x + r},${y}H${x + w - r}A${r},${r} 0 0 1 ${x + w},${y + r}V${base}Z`}, parent);
+  }
+  const svg = (id) => document.getElementById(id);
+
+  /* ---------- обложка: радар компаний ---------- */
+  function radar(root) {
+    if (!root) return;
+    const cx = 320, cy = 320, R = 262, r0 = 22;
+    const sectors = [["Фото и аэросъёмка", "74.20", 914], ["Обучение", "85.42.9", 1024], ["Метрология и сертификация", "71.12.6", 469],
+                     ["Производство ЛА", "30.30", 281], ["Приборы", "26.51.1", 109], ["Авиаперевозки", "51.21.2", 16]];
+    const step = 2 * Math.PI / sectors.length, start = -Math.PI / 2;
+    const radius = (risk) => r0 + (R - r0) * risk / 100;
+    [25, 50, 75, 100].forEach((p) => E("circle", {cx, cy, r: radius(p), class: "rd-ring"}, root));
+    sectors.forEach((_, k) => { const a = start + k * step; E("line", {x1: cx, y1: cy, x2: cx + R * Math.cos(a), y2: cy + R * Math.sin(a), class: "rd-axis"}, root); });
+    // Луч развёртки: веер полупрозрачных секторов за передним краем.
+    const sweep = E("g", {}, root);
+    const slices = 16, width = 0.045;
+    for (let k = 0; k < slices; k++) {
+      const a2 = start - k * width, a1 = a2 - width;
+      E("path", {fill: "#ff8a50", "fill-opacity": (0.2 * (1 - k / slices)).toFixed(3),
+        d: `M${cx},${cy}L${cx + R * Math.cos(a1)},${cy + R * Math.sin(a1)}A${R},${R} 0 0 1 ${cx + R * Math.cos(a2)},${cy + R * Math.sin(a2)}Z`}, sweep);
+    }
+    E("line", {x1: cx, y1: cy, x2: cx, y2: cy - R, stroke: "#ffa26b", "stroke-opacity": .55, "stroke-width": 1.5}, sweep);
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      E("animateTransform", {attributeName: "transform", type: "rotate", from: `0 ${cx} ${cy}`, to: `360 ${cx} ${cy}`, dur: "9s", repeatCount: "indefinite"}, sweep);
+    }
+    const dots = E("g", {}, root);
+    for (const [s, risk, j] of D.radar) {
+      const a = start + s * step + step * (0.05 + 0.9 * j);
+      const jitter = ((j * 7919) % 1 - 0.5) * 3;
+      const rr = radius(risk) + jitter;
+      const color = risk >= 65 ? "#ffa26b" : risk >= 40 ? "#d8662f" : "#9a5333";
+      E("circle", {cx: (cx + rr * Math.cos(a)).toFixed(1), cy: (cy + rr * Math.sin(a)).toFixed(1), r: risk >= 65 ? 2.8 : 2.2, fill: color}, dots);
+    }
+    [25, 50, 75, 100].forEach((p) => T(root, cx - 6, cy - radius(p) + 13, p + " %", "rd-pct", "end"));
+    sectors.forEach(([name, code, count], k) => {
+      const a = start + (k + 0.5) * step, lr = R + 22;
+      const x = cx + lr * Math.cos(a), y = cy + lr * Math.sin(a);
+      const anchor = Math.cos(a) > 0.25 ? "start" : Math.cos(a) < -0.25 ? "end" : "middle";
+      const dy = Math.sin(a) < -0.5 ? -8 : Math.sin(a) > 0.5 ? 12 : 0;
+      T(root, x, y + dy, name, "rd-lbl", anchor);
+      T(root, x, y + dy + 17, code + " · " + nf.format(count), "rd-code", anchor);
+    });
+  }
+
+  /* ---------- включения в реестр по годам ---------- */
+  function years(root) {
+    if (!root) return;
+    const data = D.years.filter(([y]) => y >= 2017);
+    const W = 500, H = 330, L = 50, Rm = 8, Tm = 26, B = 40, max = 7000;
+    const ph = H - Tm - B, band = (W - L - Rm) / data.length, bw = 24;
+    const y = (v) => H - B - ph * v / max;
+    [0, 2000, 4000, 6000].forEach((v) => { E("line", {x1: L, x2: W - Rm, y1: y(v), y2: y(v), class: v ? "grid-l" : "base-l"}, root); T(root, L - 8, y(v) + 5, nf.format(v), "ax", "end"); });
+    data.forEach(([yr, n], i) => {
+      const x = L + band * i + (band - bw) / 2, hl = yr >= 2024;
+      const bar = vbar(root, x, H - B, bw, ph * n / max, hl ? C.accent : C.muted);
+      tip(bar, `${yr}: ${nf.format(n)} компаний`);
+      T(root, x + bw / 2, H - B + 20, yr === 2026 ? "2026*" : String(yr), "ax", "middle");
+      if (hl || yr === 2017) T(root, x + bw / 2, H - B - ph * n / max - 8, nf.format(n), "val", "middle");
+    });
+  }
+
+  /* ---------- кривые формулы ---------- */
+  function curve(root, opts) {
+    if (!root) return;
+    const W = 440, H = 250, L = 44, Rm = 14, Tm = 18, B = 42;
+    const [x0, x1] = opts.x, ymax = opts.ymax, pw = W - L - Rm, ph = H - Tm - B;
+    const X = (v) => L + pw * (v - x0) / (x1 - x0), Y = (v) => H - B - ph * v / ymax;
+    opts.yt.forEach((v) => { E("line", {x1: L, x2: W - Rm, y1: Y(v), y2: Y(v), class: v ? "grid-l" : "base-l"}, root); T(root, L - 8, Y(v) + 5, nf.format(v), "ax", "end"); });
+    opts.xt.forEach(([v, label]) => T(root, X(v), H - B + 19, label, "ax", "middle"));
+    if (opts.xcap) opts.xcap.forEach(([v, label, anchor]) => T(root, X(v), H - 6, label, "ax-t", anchor || "middle"));
+    if (opts.zero != null) E("line", {x1: X(opts.zero), x2: X(opts.zero), y1: Tm, y2: H - B, class: "base-l"}, root);
+    let d = "";
+    for (let i = 0; i <= 240; i++) { const v = x0 + (x1 - x0) * i / 240; d += (i ? "L" : "M") + X(v).toFixed(1) + "," + Y(opts.f(v)).toFixed(1); }
+    E("path", {d, fill: "none", stroke: C.blue, "stroke-width": 2.5, "stroke-linejoin": "round", "stroke-linecap": "round"}, root);
+    opts.pts.forEach(([v, label, dx, dy, anchor]) => {
+      const px = X(v), py = Y(opts.f(v));
+      E("circle", {cx: px, cy: py, r: 5.5, fill: C.accent, stroke: "#fff", "stroke-width": 2}, root);
+      T(root, px + (dx || 0), py + (dy || 0), label, "lbl-b", anchor || "start");
+    });
+  }
+  const opF = (m) => m >= 0 ? 10 / (1 + m) : 20 - 10 / (1 - m);
+
+  /* ---------- ROC ---------- */
+  function roc(root) {
+    if (!root) return;
+    const W = 440, H = 430, L = 72, Rm = 26, Tm = 10, B = 50, pw = W - L - Rm, ph = H - Tm - B;
+    const X = (v) => L + pw * v, Y = (v) => H - B - ph * v;
+    [0, .25, .5, .75, 1].forEach((v) => {
+      E("line", {x1: L, x2: W - Rm, y1: Y(v), y2: Y(v), class: v ? "grid-l" : "base-l"}, root);
+      E("line", {x1: X(v), x2: X(v), y1: Tm, y2: H - B, class: v ? "grid-l" : "base-l"}, root);
+      T(root, L - 8, Y(v) + 5, nf.format(v * 100) + " %", "ax", "end");
+      T(root, X(v), H - B + 20, nf.format(v * 100) + " %", "ax", "middle");
+    });
+    T(root, L + pw / 2, H - 6, "Доля ложных тревог среди прибыльных", "ax-t", "middle");
+    const yl = T(root, 14, Tm + ph / 2, "Доля найденных убыточных", "ax-t", "middle");
+    yl.setAttribute("transform", `rotate(-90 14 ${Tm + ph / 2})`);
+    E("line", {x1: X(0), y1: Y(0), x2: X(1), y2: Y(1), stroke: "#cfd7e1", "stroke-width": 1}, root);
+    T(root, X(.8), Y(.74), "случайный порядок", "ax", "middle").setAttribute("transform", `rotate(-45 ${X(.8)} ${Y(.74)})`);
+    const line = (pts, color, w) => E("path", {d: pts.map(([fx, ty], i) => (i ? "L" : "M") + X(fx).toFixed(1) + "," + Y(ty).toFixed(1)).join(""), fill: "none", stroke: color, "stroke-width": w, "stroke-linejoin": "round"}, root);
+    const at = (pts, x) => { for (let i = 1; i < pts.length; i++) if (pts[i][0] >= x) { const [a, b] = [pts[i - 1], pts[i]]; return b[0] === a[0] ? b[1] : a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0]); } return 1; };
+    line(D.rocDoc, C.base, 2);
+    // Простое правило «был убыток в 2024 году»: один порог, одна точка излома.
+    line([[0, 0], [0.1312, 0.5034], [1, 1]], C.blue, 2);
+    line(D.rocNew, C.accent, 2.8);
+    // Подписи с выносками: точка на своей кривой, линия к тексту.
+    const callout = (pts, x, tx, ty, text, cls, color) => {
+      const y = at(pts, x);
+      E("line", {x1: X(x), y1: Y(y), x2: X(tx) + 2, y2: Y(ty) + (ty > y ? 6 : -16), stroke: C.ink2, "stroke-width": 1}, root);
+      E("circle", {cx: X(x), cy: Y(y), r: 4.5, fill: color, stroke: "#fff", "stroke-width": 2}, root);
+      T(root, X(tx), Y(ty), text, cls + " halo", "start");
+    };
+    callout(D.rocNew, 0.1, 0.04, 0.80, "наша формула · 0,689", "lbl-b", C.accent);
+  }
+
+  /* ---------- пятые доли индекса ---------- */
+  function quint(root) {
+    if (!root) return;
+    const W = 880, H = 214, L = 50, Rm = 170, Tm = 26, B = 46, max = 60, pw = W - L - Rm, ph = H - Tm - B;
+    const Y = (v) => H - B - ph * v / max, band = pw / 5, bw = 24;
+    [0, 20, 40, 60].forEach((v) => { E("line", {x1: L, x2: W - Rm + 20, y1: Y(v), y2: Y(v), class: v ? "grid-l" : "base-l"}, root); T(root, L - 8, Y(v) + 5, v + " %", "ax", "end"); });
+    const avg = 100 * D.losses / D.n;
+    E("line", {x1: L, x2: W - Rm + 20, y1: Y(avg), y2: Y(avg), stroke: C.ink2, "stroke-width": 1.5}, root);
+    T(root, W - Rm + 28, Y(avg) + 5, "в среднем " + nf1.format(avg) + " %", "lbl", "start");
+    D.quintiles.forEach((q, i) => {
+      const x = L + band * i + (band - bw) / 2, v = q.loss_rate * 100, top = i === 4;
+      const bar = vbar(root, x, H - B, bw, ph * v / max, top ? C.accent : C.muted);
+      tip(bar, `${i + 1}-я пятая: индекс ${nf1.format(q.min)}–${nf1.format(q.max)} %, ${q.n} компаний, убыток у ${nf1.format(v)} %`);
+      T(root, x + bw / 2, Y(v) - 8, nf1.format(v) + " %", (top ? "val-big" : "val") + " halo", "middle");
+      T(root, x + bw / 2, H - B + 20, (i === 0 ? "низкий " : i === 4 ? "высокий " : "") + (i + 1) + "-я", "ax-t", "middle");
+      T(root, x + bw / 2, H - B + 38, nf1.format(q.min) + "–" + nf1.format(q.max), "ax", "middle");
+    });
+  }
+
+  /* ---------- расчёт кредита: каскад ---------- */
+  function cascade(root) {
+    if (!root) return;
+    const rows = [["Доходы − расходы 2025", 136158000, "136,16"], ["Бюджет платежей (½)", 68079000, "68,08"], ["Выдача при ставке 23,5 %", 60391646, "60,39"],
+                  ["Средний остаток (13⁄24)", 32712142, "32,71"], ["Доход банка (× 7,5 %)", 2453411, "2,45"]];
+    const W = 600, H = 300, L = 214, Rm = 104, Tm = 22, rowH = 56, bw = 24, max = 136158000, pw = W - L - Rm;
+    rows.forEach(([label, v, txt], i) => {
+      const y = Tm + rowH * i, last = i === rows.length - 1;
+      T(root, L - 14, y + bw / 2 + 6, label, last ? "lbl-b" : "lbl", "end");
+      const w = Math.max(3, pw * v / max);
+      const bar = hbar(root, L, y, w, bw, last ? C.accent : C.blue);
+      tip(bar, label + ": " + nf.format(v) + " ₽");
+      T(root, L + w + 10, y + bw / 2 + 6, txt + " млн ₽", last ? "val-big" : "val", "start");
+    });
+    E("line", {x1: L, x2: L, y1: Tm - 8, y2: Tm + rowH * (rows.length - 1) + bw + 8, class: "base-l"}, root);
+  }
+
+  /* ---------- доход по продуктам ---------- */
+  function products(root) {
+    if (!root) return;
+    const rows = [["Лизинг оборудования", 187888667], ["Оборотный кредит", 39245664], ["Эквайринг", 28087127], ["Депозит", 18706847], ["Банковская гарантия", 3024765]];
+    const W = 620, H = 270, L = 200, Rm = 110, Tm = 14, rowH = 52, bw = 24, max = 190000000, pw = W - L - Rm;
+    rows.forEach(([label, v], i) => {
+      const y = Tm + rowH * i;
+      T(root, L - 14, y + bw / 2 + 6, label, "lbl", "end");
+      const w = Math.max(3, pw * v / max);
+      tip(hbar(root, L, y, w, bw, C.blue), label + ": " + nf.format(v) + " ₽");
+      T(root, L + w + 10, y + bw / 2 + 6, nf1.format(v / 1e6), "val", "start");
+    });
+    E("line", {x1: L, x2: L, y1: Tm - 8, y2: Tm + rowH * (rows.length - 1) + bw + 8, class: "base-l"}, root);
+  }
+
+  /* ---------- полосы долей в таблице пар ---------- */
+  function pairBars() {
+    document.querySelectorAll("#tbl-pairs td[data-p]").forEach((cell) => {
+      const p = Number(cell.dataset.p), wrap = document.createElement("div");
+      wrap.className = "pairbar"; wrap.style.marginLeft = "auto";
+      const fill = document.createElement("i");
+      fill.style.width = p + "%"; fill.style.background = cell.dataset.ours ? C.accent : C.muted;
+      wrap.appendChild(fill); cell.appendChild(wrap);
+    });
+  }
+  function quintTable() {
+    const body = document.getElementById("tbl-quint");
+    if (!body) return;
+    D.quintiles.forEach((q, i) => {
+      const tr = document.createElement("tr");
+      [`${i + 1}-я`, `${nf2.format(q.min)}–${nf2.format(q.max)}`, nf.format(q.n), nf1.format(q.loss_rate * 100) + " %"].forEach((text, k) => {
+        const td = document.createElement("td"); td.textContent = text; if (k) td.className = "r"; tr.appendChild(td);
+      });
+      body.appendChild(tr);
+    });
+  }
+
+  radar(svg("radar"));
+  radar(svg("radar2"));
+  years(svg("ch-years"));
+  curve(svg("ch-op"), {x: [-6, 6], ymax: 20, yt: [0, 10, 20], zero: 0, f: opF,
+    xt: [[-6, "6"], [-3, "3"], [0, "0"], [3, "3"], [6, "6"]],
+    xcap: [[-6, "← дефицит, мес. дохода", "start"], [6, "запас, мес. расходов →", "end"]],
+    pts: [[-1, "15", 10, -8], [0, "10", 10, -8], [1, "5", 10, -10], [0.32, "«Грань» · 7,6", -12, 22, "end"]]});
+  curve(svg("ch-debt"), {x: [0, 6], ymax: 18, yt: [0, 9, 18], f: (x) => 18 * x / (1 + x),
+    xt: [[0, "0"], [1, "1"], [2, "2"], [3, "3"], [4, "4"], [5, "5"], [6, "6"]],
+    xcap: [[6, "долг, месяцев дохода", "end"]],
+    pts: [[1, "9", 10, 18], [0.127, "«Грань» · 2,0", 12, 4]]});
+  curve(svg("ch-age"), {x: [0, 10], ymax: 6, yt: [0, 3, 6], f: (t) => 6 / (1 + t),
+    xt: [[0, "0"], [2, "2"], [4, "4"], [6, "6"], [8, "8"], [10, "10"]],
+    xcap: [[10, "лет в реестре МСП", "end"]],
+    pts: [[0, "", 0, 0], [1, "3", 10, -8], [5, "1", 4, -12]]});
+  roc(svg("ch-roc"));
+  quint(svg("ch-quint"));
+  cascade(svg("ch-cascade"));
+  products(svg("ch-products"));
+  pairBars();
+  quintTable();
+})();
+
+/* ---------- навигация ---------- */
+(function () {
+  const slides = Array.from(document.querySelectorAll(".slide"));
+  const total = slides.length;
+  const counter = document.getElementById("counter"), progress = document.getElementById("progress");
+  const notes = document.getElementById("notes-panel"), help = document.getElementById("help");
+  slides.forEach((slide, i) => { const folio = slide.querySelector(".folio"); if (folio) folio.textContent = String(i + 1).padStart(2, "0") + " / " + total; });
+  let current = -1, typed = "";
+
+  function fit() { document.documentElement.style.setProperty("--s", Math.min(innerWidth / 1600, innerHeight / 900)); }
+  function renderNotes() {
+    const source = slides[current].querySelector(".notes");
+    notes.innerHTML = "<h4>Заметки · слайд " + (current + 1) + "</h4>";
+    const p = document.createElement("p"); p.style.margin = "0";
+    p.textContent = source ? source.textContent : "Заметок нет.";
+    notes.appendChild(p);
+  }
+  function go(index) {
+    index = Math.max(0, Math.min(total - 1, index));
+    if (index === current) return;
+    if (current >= 0) slides[current].classList.remove("active");
+    current = index;
+    slides[current].classList.add("active");
+    counter.textContent = (current + 1) + " / " + total;
+    progress.style.width = ((current + 1) / total * 100) + "%";
+    if (location.hash !== "#" + (current + 1)) history.replaceState(null, "", "#" + (current + 1));
+    if (!notes.hidden) renderNotes();
+  }
+  const fromHash = () => { const n = parseInt(location.hash.slice(1), 10); return Number.isFinite(n) ? n - 1 : 0; };
+
+  document.addEventListener("keydown", (event) => {
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
+    const key = event.key;
+    if (/^[0-9]$/.test(key)) { typed += key; return; }
+    if (key === "Enter" && typed) { go(parseInt(typed, 10) - 1); typed = ""; event.preventDefault(); return; }
+    typed = "";
+    if (["ArrowRight", "PageDown", " ", "Enter"].includes(key)) { go(current + 1); event.preventDefault(); }
+    else if (["ArrowLeft", "PageUp", "Backspace"].includes(key)) { go(current - 1); event.preventDefault(); }
+    else if (key === "Home") go(0);
+    else if (key === "End") go(total - 1);
+    else if (key === "n" || key === "N" || key === "т" || key === "Т") { notes.hidden = !notes.hidden; if (!notes.hidden) renderNotes(); }
+    else if (key === "f" || key === "F" || key === "а" || key === "А") { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => {}); }
+    else if (key === "?" || key === "h" || key === "H" || key === "р" || key === "Р") help.hidden = !help.hidden;
+    else if (key === "Escape") { help.hidden = true; notes.hidden = true; }
+  });
+  document.getElementById("next").addEventListener("click", () => go(current + 1));
+  document.getElementById("prev").addEventListener("click", () => go(current - 1));
+  help.addEventListener("click", () => { help.hidden = true; });
+  let touchX = null;
+  addEventListener("touchstart", (e) => { touchX = e.touches[0].clientX; }, {passive: true});
+  addEventListener("touchend", (e) => { if (touchX === null) return; const dx = e.changedTouches[0].clientX - touchX; if (Math.abs(dx) > 50) go(current + (dx < 0 ? 1 : -1)); touchX = null; });
+  let idle;
+  const wake = () => { document.body.classList.remove("idle"); clearTimeout(idle); idle = setTimeout(() => document.body.classList.add("idle"), 2500); };
+  addEventListener("mousemove", wake);
+  wake();
+  addEventListener("resize", fit);
+  addEventListener("hashchange", () => go(fromHash()));
+  fit();
+  go(fromHash());
+})();
+</script>
+</body>
+</html>
