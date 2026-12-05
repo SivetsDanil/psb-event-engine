@@ -1,5 +1,6 @@
 """Incremental publisher polling. This stage never invokes an LLM."""
 
+import json
 import re
 import sqlite3
 import time
@@ -19,6 +20,10 @@ _SCHEMA = """
 CREATE TABLE IF NOT EXISTS articles (
     id TEXT PRIMARY KEY, title TEXT NOT NULL, text TEXT NOT NULL, url TEXT NOT NULL,
     published_at TEXT NOT NULL, source TEXT NOT NULL, source_rank INTEGER CHECK(source_rank >= 1)
+);
+CREATE TABLE IF NOT EXISTS article_triggers (
+    article_id TEXT NOT NULL REFERENCES articles(id), code TEXT NOT NULL, keywords TEXT NOT NULL,
+    PRIMARY KEY(article_id, code)
 );
 CREATE TABLE IF NOT EXISTS publisher_state (
     url TEXT PRIMARY KEY, name TEXT NOT NULL, rank INTEGER NOT NULL CHECK(rank >= 1),
@@ -130,21 +135,32 @@ def _sync_catalogue(db, sources):
                     _best_source(db, article_id)
 
 
-def _accept(db, source, link_id, data, registry, extras, keep_all):
+def _accept(db, source, link_id, data, registry, extras, keep_all, triggers):
     data = {**data, "source": source["name"]}
     raw = _article(data)
-    if not keep_all and not _matches(raw[1], raw[2], registry, extras):
-        db.execute("UPDATE publisher_links SET status='filtered',last_error=NULL WHERE id=?", (link_id,))
-        return "filtered"
-    inserted = db.execute("""
-        INSERT OR IGNORE INTO articles(id,title,text,url,published_at,source,source_rank)
-        VALUES (?,?,?,?,?,?,?)
-    """, (*raw, source["rank"])).rowcount
+    # Both callers hold the write lock. A reprint can improve provenance but
+    # must keep the original set of categories, even when that set is empty.
+    existing = db.execute("SELECT 1 FROM articles WHERE id=?", (raw[0],)).fetchone()
+    if not existing:
+        matches = {}
+        if triggers:
+            from portfolio.workspace import matching_triggers
+            matches = matching_triggers(triggers, raw[1] + "\n" + raw[2])
+        if not keep_all and not matches and not _matches(raw[1], raw[2], registry, extras):
+            db.execute("UPDATE publisher_links SET status='filtered',last_error=NULL WHERE id=?", (link_id,))
+            return "filtered"
+        db.execute("""
+            INSERT INTO articles(id,title,text,url,published_at,source,source_rank)
+            VALUES (?,?,?,?,?,?,?)
+        """, (*raw, source["rank"]))
+        db.executemany("INSERT INTO article_triggers(article_id,code,keywords) VALUES (?,?,?)",
+                       ((raw[0], code, json.dumps(words, ensure_ascii=False))
+                        for code, words in matches.items()))
     db.execute("""
         UPDATE publisher_links SET status='saved',article_id=?,last_error=NULL WHERE id=?
     """, (raw[0], link_id))
     _best_source(db, raw[0])
-    return "articles" if inserted else "duplicates"
+    return "duplicates" if existing else "articles"
 
 
 def _retry(attempts, now):
@@ -239,12 +255,13 @@ def _poll_publisher(news_db, source, options, per_source, fetch, now):
     return stats
 
 
-def poll_sources(news_db, sources, *, registry=None, extra_keywords=(), keep_all=False, per_source=20,
-                 fetch=None, now=None):
+def poll_sources(news_db, sources, *, registry=None, extra_keywords=(), triggers=(), keep_all=False,
+                 per_source=20, fetch=None, now=None):
     """One polling cycle; return counts/errors. Source rank comes only from the catalogue.
 
     Discover available listings, resume previously queued articles even on listing
-    failure, persist only matching content. Day is always the publication date.
+    failure, persist only matching content. Workspace trigger matches admit a
+    new article and fix its eligible categories for subsequent company scoring.
     No news model, hosted provider or ongoing scheduler is required by this stage.
     """
     sources = validate_sources(sources)
@@ -254,7 +271,7 @@ def poll_sources(news_db, sources, *, registry=None, extra_keywords=(), keep_all
     if isinstance(extra_keywords, str):
         extra_keywords = [extra_keywords]
     values = [re.escape(_normalized(word)) for word in extra_keywords if word.strip()]
-    options = registry, _words("|".join(values)) if values else None, keep_all
+    options = registry, _words("|".join(values)) if values else None, keep_all, tuple(triggers)
     stats = dict(sources=len(sources), polled=0, discovered=0, articles=0,
                  duplicates=0, filtered=0, failures=0, errors=[])
     fetch = fetch or _fetch

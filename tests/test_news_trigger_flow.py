@@ -1,0 +1,130 @@
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+from news_mvp.collector import poll_sources
+from news_mvp.demo import FixtureModels, INN, prepare
+from news_mvp.funnel import load_registry
+from news_mvp.parser import parse_pending, read_company_news
+from portfolio import workspace
+
+
+NEUTRAL_INN = "9900000024"
+OTHER_INN = "9900000031"
+OLD = f"Компания с ИНН {OTHER_INN} обновила ассортимент диванов."
+SALE = f"Компания с ИНН {INN} продала партию диванов."
+OTHER = f"Компания с ИНН {OTHER_INN} продлила аренду офиса."
+NEUTRAL = f"Компания с ИНН {NEUTRAL_INN} сохранила прежнюю цену дивана."
+UNRELATED = "В выставочном зале показали новые диваны."
+
+
+class EventModels(FixtureModels):
+    """Verified company facts in a small feed, including two events in one story."""
+
+    def __init__(self):
+        self.calls = []
+
+    def settings(self):
+        return {"provider": "unit-test"}
+
+    def extract(self, article):
+        self.calls.append(article["id"])
+        events = []
+        for quote, inn in [(OLD, OTHER_INN), (SALE, INN), (OTHER, OTHER_INN), (NEUTRAL, NEUTRAL_INN)]:
+            if quote in article["text"]:
+                subject = {"quote": quote, "fields": {"inn": inn}, "role": "компания"}
+                events.append({"quote": quote, "fact": quote, "stage": "occurred",
+                               "subjects": [subject], "scope": None})
+        return events
+
+    def impact(self, article, event, target, as_of):
+        return {"quote": event["quote"], "impact": 0 if event["quote"] == NEUTRAL else 0.5}
+
+
+class NewsTriggerFlowTests(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        root = Path(folder.name)
+        self.registry_path, _ = prepare(root)
+        self.registry = load_registry(self.registry_path)
+        self.app, self.news = root / "app.sqlite3", root / "news.sqlite3"
+        workspace.init(self.app, self.registry.by_inn, seed=False)
+        self.models = EventModels()
+        self.source = {"name": "Дайджест", "url": "https://news.test/feed", "rank": 3}
+        self.entries = {}
+
+    def add_category(self):
+        workspace.add_trigger(self.app, code="furniture", title="Мебель", keywords="диван", kind="sales")
+
+    def collect(self):
+        def fetch(url, source_url, headers):
+            feed = "".join(f'<entry><link href="/{slug}"/><title>Сводка</title>'
+                           f'<published>2026-12-01</published><content>{body}</content></entry>'
+                           for slug, body in self.entries.items())
+            return ("<feed>" + feed + "</feed>").encode(), "utf-8", url, {}
+        return poll_sources(self.news, [self.source], registry=self.registry, fetch=fetch,
+                            triggers=workspace.list_triggers(self.app))
+
+    def parse(self):
+        return parse_pending(self.news, self.registry_path, self.models,
+                             as_of="2026-12-02", workspace_path=self.app)
+
+    def test_new_category_only_applies_to_new_articles_and_their_confirmed_companies(self):
+        self.entries = {"old": OLD, "old-filtered": UNRELATED}
+        before = self.collect()
+        self.assertEqual((before["articles"], before["filtered"]), (1, 1))
+        initial = self.parse()
+        self.assertEqual(initial["processed_now"], 1)
+        old_story = read_company_news(self.news, OTHER_INN)["items"][0]
+        self.add_category()
+        self.assertEqual(workspace.list_triggers(self.app, with_counts=True)[0]["filled"], 0)
+        self.entries.update({"old-copy": OLD, "sales": SALE + " " + OTHER, "neutral": NEUTRAL,
+                        "no-company": "Сегодня: " + UNRELATED,
+                        "off-topic": OTHER + " Анонс выставки: " + UNRELATED})
+        stats = self.collect()
+        self.assertEqual((stats["articles"], stats["duplicates"], stats["filtered"]), (4, 1, 0))
+        after = self.parse()
+        self.assertEqual((after["run_id"], after["processed_now"], after["failed_attempts"]),
+                         (initial["run_id"], 4, 0))
+        counts = workspace.list_triggers(self.app, with_counts=True)[0]
+        self.assertEqual((counts["filled"], counts["rows"]), (2, 3))
+        for inn, expected, slug in [(INN, 0.25, "sales"), (NEUTRAL_INN, 0, "neutral")]:
+            signals = workspace.company_signals(self.app, inn)
+            self.assertEqual([(s["code"], s["score"]) for s in signals], [("furniture", expected)])
+            self.assertEqual(signals[0]["news"]["source_url"], "https://news.test/" + slug)
+        self.assertEqual(workspace.company_signals(self.app, OTHER_INN), [])
+        self.assertIn(old_story, read_company_news(self.news, OTHER_INN)["items"])
+        self.assertEqual(self.collect()["articles"], 0)
+        self.assertEqual(self.parse()["processed_now"], 0)
+        self.assertEqual(len(self.models.calls), len(set(self.models.calls)))
+        self.assertEqual(len(self.models.calls), 5)
+
+    def test_delivery_recovers_after_workspace_commit_and_updates_corrected_source_rank(self):
+        self.add_category()
+        self.entries = {"sales": SALE}
+        self.collect()
+        write = workspace.apply_stream_signals
+
+        def interrupted(*args, **kwargs):
+            write(*args, **kwargs)
+            raise OSError("delivery interrupted after workspace commit")
+
+        with patch.object(workspace, "apply_stream_signals", side_effect=interrupted):
+            with self.assertRaisesRegex(OSError, "delivery interrupted"):
+                self.parse()
+        saved = workspace.company_signals(self.app, INN)
+        self.assertEqual(saved[0]["score"], 0.25)
+        self.assertEqual(self.parse()["processed_now"], 0)
+        self.assertEqual(workspace.company_signals(self.app, INN), saved)
+
+        self.source = {"name": "Первоисточник", "url": "https://primary.test/feed", "rank": 1}
+        self.assertEqual(self.collect()["duplicates"], 1)
+        self.assertEqual(self.parse()["processed_now"], 0)
+        signals = workspace.company_signals(self.app, INN)
+        self.assertEqual(len(signals), 1)
+        self.assertEqual((signals[0]["score"], signals[0]["news"]["source_url"]),
+                         (0.5, "https://primary.test/sales"))
+        self.assertEqual(workspace.list_triggers(self.app, with_counts=True)[0]["filled"], 1)
+        self.assertEqual(len(self.models.calls), 1)

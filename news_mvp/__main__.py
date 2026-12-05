@@ -10,6 +10,9 @@ import time
 from contextlib import closing
 from pathlib import Path
 
+from portfolio import workspace
+from portfolio.registry import company_names
+
 from .collector import init_stream, poll_sources
 from .demo import DIRECT, INN, prepare
 from .funnel import load_registry
@@ -41,6 +44,7 @@ def arguments(argv):
         cmd.add_argument("--db", type=Path, default=ROOT / "data/news.sqlite3", help="новостная SQLite")
     for cmd in (collect, parse):
         cmd.add_argument("--registry", type=Path, default=ROOT / "data/drones.db", help="реестр МСП")
+        cmd.add_argument("--app-db", type=Path, help="база триггеров (по умолчанию app.sqlite3 рядом с новостной БД)")
         cmd.add_argument("--watch", action="store_true", help="повторять до Ctrl+C")
         cmd.add_argument("--interval", type=positive, default=300 if cmd is collect else 30,
                          help="пауза между циклами в секундах")
@@ -138,16 +142,21 @@ def main(argv=None):
             return 0
         if not args.registry.is_file() or args.registry.resolve() == args.db.resolve():
             raise ValueError("Нужен существующий реестр МСП и отдельный файл для новостей")
+        app_db = args.app_db or args.db.with_name("app.sqlite3")
+        if app_db.resolve() in (args.db.resolve(), args.registry.resolve()):
+            raise ValueError("Для триггеров нужен отдельный файл рабочей базы")
+        workspace.init(app_db, company_names(db_path=args.registry))
         if args.command == "collect":
             registry = load_registry(args.registry)
 
             def cycle():
                 return poll_sources(args.db, load_sources(args.sources), registry=registry,
-                                    extra_keywords=args.keyword, per_source=args.per_source)
+                                    extra_keywords=args.keyword, per_source=args.per_source,
+                                    triggers=workspace.list_triggers(app_db))
         else:
             def cycle():
                 return parse_pending(args.db, args.registry, selected_models(), as_of=args.as_of, limit=args.limit,
-                                     article_id=args.article_id)
+                                     article_id=args.article_id, workspace_path=app_db)
         while True:
             try:
                 report = cycle()

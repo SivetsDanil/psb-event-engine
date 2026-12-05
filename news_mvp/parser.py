@@ -11,6 +11,7 @@ from pathlib import Path
 
 from .batch import SCHEMA, _connect, _evaluate, _json, _persist_article
 from .funnel import load_registry
+from . import trigger_signals
 
 
 # Store the LLM's discrete score once. This ordinary SQLite view exposes the
@@ -130,7 +131,7 @@ def _activate(db, slot, run_id, through):
     """, (through, slot, run_id))
 
 
-def parse_pending(news_db, registry_db, models, *, as_of=None, limit=50, article_id=None):
+def parse_pending(news_db, registry_db, models, *, as_of=None, limit=50, article_id=None, workspace_path=None):
     """Process at most limit due articles. The model's horizon starts at publication.
 
     The cutoff controls admission of future articles. Advancing it does not
@@ -140,6 +141,8 @@ def parse_pending(news_db, registry_db, models, *, as_of=None, limit=50, article
         raise ValueError("limit должен быть положительным целым")
     if Path(news_db).resolve() == Path(registry_db).resolve():
         raise ValueError("Корпус и реестр должны быть разными файлами")
+    if workspace_path is not None and Path(workspace_path).resolve() in (Path(news_db).resolve(), Path(registry_db).resolve()):
+        raise ValueError("Для триггеров нужен отдельный файл рабочей базы")
     through = date.today().isoformat() if as_of is None else date.fromisoformat(as_of).isoformat()
     from .collector import init_stream
 
@@ -155,7 +158,7 @@ def parse_pending(news_db, registry_db, models, *, as_of=None, limit=50, article
     processed, scored_articles, estimates = 0, 0, 0
     errors = []
     with closing(_connect(news_db, "rw")) as db:
-        db.executescript(SCHEMA + STREAM_SCHEMA)
+        db.executescript(SCHEMA + STREAM_SCHEMA + trigger_signals.SCHEMA)
         if article_id is not None and not db.execute("SELECT 1 FROM articles WHERE id=?",
                                                      (article_id,)).fetchone():
             raise ValueError("Указанная публикация отсутствует в очереди")
@@ -178,8 +181,13 @@ def parse_pending(news_db, registry_db, models, *, as_of=None, limit=50, article
                 # The collector already applied the configured keyword selection.
                 # All providers see the text before any reliability multiplier.
                 evidence = {k: article[k] for k in ("id", "title", "text", "published_at")}
-                scores, _trace = _evaluate(evidence, registry, models, article["published_at"],
-                                           False, heartbeat=lambda: _renew(db, key, lease))
+                triggers = []
+                if slot == "live":
+                    triggers = [{"code": code, "keywords": json.loads(words)} for code, words in
+                                db.execute("SELECT code,keywords FROM article_triggers WHERE article_id=?",
+                                           (article["id"],))]
+                scores, trace = _evaluate(evidence, registry, models, article["published_at"],
+                                          bool(triggers), heartbeat=lambda: _renew(db, key, lease))
                 with db:
                     held = db.execute("DELETE FROM news_stream_work WHERE run_id=? "
                                       "AND article_id=? AND token=?", key).rowcount
@@ -187,6 +195,8 @@ def parse_pending(news_db, registry_db, models, *, as_of=None, limit=50, article
                         numeric = sum(impact is not None for _, _, impact, _, _ in scores)
                         if numeric:
                             _activate(db, slot, run_id, through)
+                            if triggers:
+                                trigger_signals.queue_signals(db, article, run_id, triggers, trace, scores)
                         processed += 1
                         scored_articles += int(numeric > 0)
                         estimates += numeric
@@ -207,6 +217,8 @@ def parse_pending(news_db, registry_db, models, *, as_of=None, limit=50, article
         if not remaining:
             with db:
                 _activate(db, slot, run_id, through)
+        if workspace_path is not None and slot == "live":
+            trigger_signals.deliver_pending(db, workspace_path)
     return {"run_id": run_id, "total": total, "done": total-remaining, "remaining": remaining,
             "processed_now": processed, "scored_articles_now": scored_articles,
             "estimates_now": estimates, "failed_attempts": len(errors), "errors": errors,

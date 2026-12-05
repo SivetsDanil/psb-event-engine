@@ -345,13 +345,16 @@ def main():
     parser.add_argument("--news-sources", type=Path, default=DEFAULT_SOURCES, help="Каталог новостных источников")
     parser.add_argument("--registry-db", type=Path, default=REGISTRY, help="Рабочий реестр МСП")
     args = parser.parse_args()
+    if len({p.resolve() for p in (args.app_db, args.registry_db, args.news_db)}) != 3:
+        parser.error("Для реестра, новостей и триггеров нужны три разных файла.")
     create_demo(DATABASE)
     PortfolioHandler.workspace_path = args.app_db
     workspace.init(args.app_db, company_names(db_path=args.registry_db))
     with ThreadingHTTPServer(("127.0.0.1", args.port), PortfolioHandler) as server:
         server.news_db = args.news_db
         server.registry_db = args.registry_db
-        server.news_jobs = NewsJobs(args.news_db, args.registry_db, sources_path=args.news_sources)
+        server.news_jobs = NewsJobs(args.news_db, args.registry_db, sources_path=args.news_sources,
+                                    workspace_path=args.app_db)
         server.news_jobs.start()
         url = f"http://127.0.0.1:{server.server_port}/"
         print(url, "· админка:", url + "admin", flush=True)

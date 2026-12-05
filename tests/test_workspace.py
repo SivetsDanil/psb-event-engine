@@ -71,6 +71,60 @@ class WorkspaceTests(unittest.TestCase):
                 workspace.process_news(self.path, **kwargs)
         self.assertEqual(len(workspace.recent_news(self.path)), 1)
 
+    def test_title_without_keywords_matches_future_news_only(self):
+        workspace.process_news(self.path, inn=GRAN, text="Мягкая мебель поступила вчера.")
+        trigger = workspace.add_trigger(self.path, code="furniture", title="Мягкая мебель", kind="sales")
+        self.assertEqual(trigger["keywords"], ["мягкая мебель"])
+        self.assertEqual(self.column("furniture"), {GRAN: None, INTEGRATOR: None})
+        self.assertEqual(workspace.recent_news(self.path)[0]["signals"], {})
+        self.assertEqual(workspace.matching_triggers([trigger], "Сегодня — МЯГКАЯ\nМЕБЕЛЬ"),
+                         {"furniture": ["мягкая мебель"]})
+        workspace.process_news(self.path, inn=INTEGRATOR, text="Новая мягкая мебель уже в продаже.")
+        self.assertEqual(self.column("furniture"), {GRAN: None, INTEGRATOR: 1.0})
+        title = "Присуждение премии регионального конкурса производителей мягкой мебели"
+        awards = workspace.add_trigger(self.path, code="awards", title=title, kind="sales")
+        self.assertIn("awards", workspace.matching_triggers([awards], title))
+
+    def test_stream_retry_rank_correction_and_out_of_order_publication(self):
+        workspace.add_trigger(self.path, code="sales_topic", title="Продажи", kind="sales")
+        workspace.add_trigger(self.path, code="court", title="Суд", kind="risk")
+        publication = dict(article_id="article1", published_at="2025-12-03", text="Итоги торгов",
+                           source_url="https://example.org/a")
+        impacts = {GRAN: {"sales_topic": 0.0, "court": -0.5}, INTEGRATOR: {"sales_topic": 0.5}}
+        for _ in range(2):
+            workspace.apply_stream_signals(self.path, **publication, signals_by_inn=impacts)
+        with workspace.reading(self.path) as db:
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM stream_trigger_articles").fetchone()[0], 1)
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM trigger_signal_sources").fetchone()[0], 3)
+        self.assertEqual({t["code"]: t["filled"] for t in workspace.list_triggers(self.path, with_counts=True)},
+                         {"court": 1, "sales_topic": 2})
+        workspace.apply_stream_signals(self.path, **publication, signals_by_inn={GRAN: {"court": -0.75}})
+        earlier = dict(publication, article_id="article2", published_at="2025-12-02", text="Более ранняя новость")
+        workspace.apply_stream_signals(self.path, **earlier, signals_by_inn={GRAN: {"court": 1.0}})
+        self.assertEqual(self.column("court"), {GRAN: -0.75, INTEGRATOR: None})
+        self.assertEqual(self.column("sales_topic"), {GRAN: 0.0, INTEGRATOR: 0.5})
+        for signal in workspace.company_signals(self.path, GRAN):
+            self.assertEqual(signal["news"]["text"], "Итоги торгов")
+        workspace.process_news(self.path, inn=GRAN, text="Уточнение", scores={"court": -0.9},
+                               published_at="2025-12-04")
+        workspace.apply_stream_signals(self.path, **publication, signals_by_inn=impacts)
+        court = next(s for s in workspace.company_signals(self.path, GRAN) if s["code"] == "court")
+        self.assertEqual((court["score"], court["news"]["text"]), (-0.9, "Уточнение"))
+
+    def test_legacy_signal_keeps_its_value_and_source_after_upgrade(self):
+        workspace.add_trigger(self.path, code="court", title="Суд", kind="risk")
+        with workspace.writing(self.path) as db:
+            db.execute("UPDATE news_signals SET court=-0.5 WHERE inn=?", (GRAN,))
+            db.execute("""INSERT INTO news_items (inn,text,received_at,method,signals)
+                          VALUES (?, 'Сообщение из прежней базы', '2025-11-28T13:00:00+00:00', 'scores', ?)""",
+                       (GRAN, '{"court":-0.5}'))
+        workspace.process_news(self.path, inn=GRAN, text="Задержавшееся сообщение", scores={"court": 0.1},
+                               published_at="2025-08-01")
+        workspace.apply_stream_signals(self.path, article_id="old", published_at="2025-10-10",
+                                       text="Старое решение", source_url=None, signals_by_inn={GRAN: {"court": -1}})
+        signal, = workspace.company_signals(self.path, GRAN)
+        self.assertEqual((signal["score"], signal["news"]["text"]), (-0.5, "Сообщение из прежней базы"))
+
     def test_feedback_keeps_history_and_reports_latest_mark(self):
         first = workspace.save_feedback(self.path, inn=GRAN, segment="current", product_code=None,
                                         advice="Плановый мониторинг", useful=True)

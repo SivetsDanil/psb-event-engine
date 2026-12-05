@@ -7,9 +7,12 @@ function showResult(content, error = false) {
   $("trigger-result").replaceChildren(box);
 }
 
+let listRequest = 0;
 async function loadTriggers() {
+  const request = ++listRequest;
   try {
     const data = await getJSON("/api/admin/triggers");
+    if (request !== listRequest) return;
     $("trigger-rows").replaceChildren(...data.triggers.map((trigger) => {
       const row = el("tr");
       row.insertCell().append(el("span", "mono", trigger.code));
@@ -33,13 +36,13 @@ async function loadTriggers() {
       count.append(link);
     }
   } catch (error) {
-    showResult("Не удалось загрузить триггеры: " + error.message, true);
+    if (request === listRequest) showResult("Не удалось загрузить триггеры: " + error.message, true);
   }
 }
 
 $("trigger-form").addEventListener("submit", async (event) => {
   event.preventDefault();
-  const button = event.submitter;
+  const button = event.submitter || event.target.querySelector('button[type="submit"]');
   button.disabled = true;
   try {
     const {trigger} = await postJSON("/api/admin/triggers", {
@@ -50,7 +53,7 @@ $("trigger-form").addEventListener("submit", async (event) => {
                 " компаний в ней NULL.");
     showResult(text);
     event.target.reset();
-    loadTriggers();
+    await loadTriggers();
   } catch (error) {
     showResult(error.message, true);
   } finally {
@@ -58,3 +61,8 @@ $("trigger-form").addEventListener("submit", async (event) => {
   }
 });
 loadTriggers();
+function refreshVisible() {
+  if (!document.hidden) loadTriggers();
+}
+document.addEventListener("visibilitychange", refreshVisible);
+window.setInterval(refreshVisible, 30000);

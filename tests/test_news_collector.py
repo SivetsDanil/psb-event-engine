@@ -1,4 +1,5 @@
 from contextlib import closing
+import json
 import sqlite3
 from concurrent.futures import ThreadPoolExecutor
 from threading import Barrier
@@ -74,6 +75,46 @@ class PublisherTests(unittest.TestCase):
             self.assertEqual((stats["articles"],stats["filtered"],stats["failures"]),(0,expected,0))
         with closing(sqlite3.connect(self.db)) as db, db:
             self.assertEqual(db.execute("SELECT count(*) FROM publisher_links").fetchone()[0], 1)
+
+    def test_trigger_only_admits_new_content_and_freezes_categories(self):
+        triggers = [{"code": "sofas", "keywords": ["диван", "мебель"]},
+                    {"code": "fabric", "keywords": ["шелк"]}]
+        feed = {
+            "old-filtered": ("Диван", "Выставка диванов."),
+            "old-saved": ("Налоговая льгота для МСП", "Выставка диванов."),
+        }
+        def fetch(url, source, headers):
+            entries = (f'<entry><link href="/{slug}"/><title>{title}</title>'
+                       f'<published>2026-07-12</published><content>{body}</content></entry>'
+                       for slug, (title, body) in feed.items())
+            return ("<feed>" + "".join(entries) + "</feed>").encode(), None, url, {}
+
+        before = poll_sources(self.db, [self.primary], fetch=fetch)
+        self.assertEqual((before["articles"], before["filtered"]), (1, 1))
+        feed.update({"repost": feed["old-saved"],
+                     "new": ("ДИВАНЫ", "Для обивки выбрали шёлк."),
+                     "unrelated": ("Погода", "Похолодание ожидается завтра.")})
+        after = poll_sources(self.db, [self.primary], fetch=fetch, triggers=triggers)
+        self.assertEqual((after["articles"], after["duplicates"], after["filtered"]), (1, 1, 1))
+        poll_sources(self.db, [self.primary], fetch=fetch, triggers=triggers)
+        with closing(sqlite3.connect(self.db)) as db:
+            matches = db.execute("SELECT a.title,t.code,t.keywords FROM article_triggers t "
+                                 "JOIN articles a ON a.id=t.article_id ORDER BY t.code").fetchall()
+            self.assertEqual([(title, code, json.loads(words)) for title, code, words in matches],
+                             [("ДИВАНЫ", "fabric", ["шелк"]), ("ДИВАНЫ", "sofas", ["диван"])])
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM articles").fetchone()[0], 2)
+
+    def test_custom_trigger_matches_downloaded_html_body(self):
+        def fetch(url, source, headers):
+            if url == source:
+                listing = self._feed(self.url, full=False, text="Анонс").replace("Налог для МСП".encode(), b"Design")
+                return listing, None, url, {}
+            return "<article><h1>Design</h1><p>Поступление кресел.</p></article>".encode(), "utf-8", url, {}
+        stats = poll_sources(self.db, [self.primary], fetch=fetch,
+                             triggers=[{"code": "seats", "keywords": ["кресел"]}])
+        self.assertEqual((stats["articles"], stats["failures"]), (1, 0))
+        with closing(sqlite3.connect(self.db)) as db:
+            self.assertEqual(db.execute("SELECT code FROM article_triggers").fetchall(), [("seats",)])
 
     def test_html_listing_body_and_external_origin(self):
         listing = b'<a href="/business/87?utm_medium=x#test">A</a><a href="/business/87">B</a>' \

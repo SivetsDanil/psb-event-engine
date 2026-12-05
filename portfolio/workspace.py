@@ -52,6 +52,14 @@ SCHEMA = (
         signals TEXT NOT NULL,
         matched TEXT NOT NULL DEFAULT '{}')""",
     "CREATE INDEX IF NOT EXISTS news_items_inn ON news_items(inn, id)",
+    """CREATE TABLE IF NOT EXISTS stream_trigger_articles (
+        article_id TEXT PRIMARY KEY, text TEXT NOT NULL, source_url TEXT,
+        published_at TEXT NOT NULL, received_at TEXT NOT NULL)""",
+    """CREATE TABLE IF NOT EXISTS trigger_signal_sources (
+        inn TEXT NOT NULL, code TEXT NOT NULL, news_day TEXT NOT NULL,
+        article_id TEXT REFERENCES stream_trigger_articles(article_id),
+        item_id INTEGER REFERENCES news_items(id),
+        PRIMARY KEY (inn, code), CHECK ((article_id IS NULL) <> (item_id IS NULL)))""",
     """CREATE TABLE IF NOT EXISTS feedback (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         inn TEXT NOT NULL,
@@ -101,7 +109,7 @@ def _now() -> str:
 
 
 def _norm(text: str) -> str:
-    return text.casefold().replace("ё", "е")
+    return " ".join(text.casefold().replace("ё", "е").split())
 
 
 def connect(path: Path = WORKSPACE) -> sqlite3.Connection:
@@ -128,6 +136,7 @@ def writing(path: Path = WORKSPACE):
 @contextmanager
 def reading(path: Path = WORKSPACE):
     with closing(connect(path)) as db:
+        db.execute("BEGIN")
         yield db
 
 
@@ -177,6 +186,17 @@ def _score(value, label="Оценка") -> float:
     return number
 
 
+def matching_triggers(triggers, text: str) -> dict:
+    """Найти ключевые фразы из каталога, включая указанные администратором части слов."""
+    haystack = _norm(text)
+    matches = {}
+    for trigger in triggers:
+        found = [word for word in trigger["keywords"] if _norm(word) in haystack]
+        if found:
+            matches[trigger["code"]] = found
+    return matches
+
+
 def _text(value, label, limit, required=False) -> str:
     text = "" if value is None else str(value).strip()
     if required and not text:
@@ -197,9 +217,13 @@ def _add_trigger(db, code, title, kind, action="", keywords=None, default_score=
     score = (1.0 if kind == "sales" else -1.0) if default_score in (None, "") else _score(default_score, "Оценка по умолчанию")
     if score == 0:
         raise WorkspaceError("Оценка по умолчанию не может быть нулевой: нулевой сигнал ничего не сообщает.")
-    trigger = {"code": code, "title": _text(title, "Название", 120, required=True), "kind": kind,
+    title = _text(title, "Название", 120, required=True)
+    keywords = _keywords(keywords)
+    if not keywords and len(title) < 2:
+        raise WorkspaceError("Укажите ключевое слово или название длиной хотя бы в два символа.")
+    trigger = {"code": code, "title": title, "kind": kind,
                "action": _text(action, "Что предложить или сделать", 200),
-               "keywords": _keywords(keywords), "default_score": score,
+               "keywords": keywords or [_norm(title)], "default_score": score,
                "description": _text(description, "Описание", 500), "created_at": _now()}
     db.execute("INSERT INTO news_triggers VALUES (:code, :title, :kind, :action, :keywords, :default_score, "
                ":description, :created_at)", {**trigger, "keywords": json.dumps(trigger["keywords"], ensure_ascii=False)})
@@ -229,15 +253,71 @@ def _trigger_rows(db) -> List[dict]:
 def list_triggers(path: Path = WORKSPACE, with_counts: bool = False) -> List[dict]:
     with reading(path) as db:
         triggers = _trigger_rows(db)
-        if with_counts:
-            for trigger in triggers:
-                code = trigger["code"]
-                trigger["filled"] = db.execute(f'SELECT COUNT("{code}") FROM news_signals').fetchone()[0]
-                trigger["rows"] = db.execute("SELECT COUNT(*) FROM news_signals").fetchone()[0]
+        if with_counts and triggers:
+            fields = ", ".join(f'COUNT("{t["code"]}")' for t in triggers)
+            total, *counts = db.execute(f"SELECT COUNT(*), {fields} FROM news_signals").fetchone()
+            for trigger, filled in zip(triggers, counts):
+                trigger.update(rows=total, filled=filled)
     return triggers
 
 
 # ---------- новости ----------
+
+def _last_manual_news(db, inn, code, before_id=None):
+    # У старых баз нет указателей на источник: действующим было последнее ручное поступление по коду.
+    return db.execute("""
+        SELECT id, text, source_url, published_at, received_at
+        FROM news_items WHERE inn=? AND (? IS NULL OR id < ?)
+          AND json_type(signals, ?) IS NOT NULL ORDER BY id DESC LIMIT 1
+    """, (inn, before_id, before_id, "$." + code)).fetchone()
+
+
+def _write_latest(db, inn, signals, day, stamp, *, article_id=None, item_id=None):
+    """Записать новые значения вместе с указателем именно на объясняющую их публикацию."""
+    for code, value in signals.items():
+        old = db.execute(f"""
+            SELECT s."{code}" AS value, p.news_day, p.article_id, p.item_id
+            FROM news_signals s LEFT JOIN trigger_signal_sources p ON p.inn=s.inn AND p.code=?
+            WHERE s.inn=?
+        """, (code, inn)).fetchone()
+        if old is None:
+            continue
+        old_day, old_article, old_item = old["news_day"], old["article_id"], old["item_id"]
+        if old_day is None and old["value"] is not None:
+            legacy = _last_manual_news(db, inn, code, before_id=item_id)
+            if legacy:
+                old_day = date.fromisoformat(legacy["published_at"] or legacy["received_at"][:10]).isoformat()
+                old_item = legacy["id"]
+                db.execute("INSERT INTO trigger_signal_sources (inn,code,news_day,item_id) VALUES (?,?,?,?)",
+                           (inn, code, old_day, old_item))
+        # На одну дату ручной сигнал имеет приоритет; порядок статей одного дня не зависит от очереди.
+        priority = (day, item_id is not None, item_id or article_id)
+        if old_day is not None and priority < (old_day, old_item is not None, old_item or old_article):
+            continue
+        if (old["news_day"], old_article, old_item, old["value"]) == (day, article_id, item_id, value):
+            continue
+        db.execute("""INSERT OR REPLACE INTO trigger_signal_sources (inn,code,news_day,article_id,item_id)
+                      VALUES (?,?,?,?,?)""", (inn, code, day, article_id, item_id))
+        db.execute(f'UPDATE news_signals SET "{code}"=?, updated_at=? WHERE inn=?', (value, stamp, inn))
+
+
+def apply_stream_signals(path, *, article_id, published_at, text, source_url, signals_by_inn):
+    """Опубликовать подтверждённые оценки потока. Текст статьи общий для всех её адресатов."""
+    if not signals_by_inn:
+        return
+    day = date.fromisoformat(published_at).isoformat()
+    stamp = _now()
+    with writing(path) as db:
+        db.execute("""
+            INSERT INTO stream_trigger_articles(article_id,text,source_url,published_at,received_at)
+            VALUES (?,?,?,?,?) ON CONFLICT(article_id) DO UPDATE SET text=excluded.text, source_url=excluded.source_url
+            WHERE text IS NOT excluded.text OR source_url IS NOT excluded.source_url
+        """, (article_id, text[:MAX_TEXT], source_url, day, stamp))
+        codes = {row[0] for row in db.execute("SELECT code FROM news_triggers")}
+        for inn, signals in signals_by_inn.items():
+            values = {code: _score(value) for code, value in signals.items() if code in codes and value is not None}
+            _write_latest(db, inn, values, day, stamp, article_id=article_id)
+
 
 def process_news(path: Path = WORKSPACE, *, inn, text, source_url=None, published_at=None,
                  scores: Optional[Mapping[str, float]] = None) -> dict:
@@ -256,7 +336,7 @@ def process_news(path: Path = WORKSPACE, *, inn, text, source_url=None, publishe
     published_at = _text(published_at, "Дата публикации", 10) or None
     if published_at:
         try:
-            date.fromisoformat(published_at)
+            published_at = date.fromisoformat(published_at).isoformat()
         except ValueError:
             raise WorkspaceError("Дата публикации в формате ГГГГ-ММ-ДД.") from None
     with writing(path) as db:
@@ -271,19 +351,15 @@ def process_news(path: Path = WORKSPACE, *, inn, text, source_url=None, publishe
                 signals[code] = _score(value, f"Оценка триггера «{code}»")
             method = "scores"
         else:
-            haystack = _norm(text)
-            for code, trigger in triggers.items():
-                found = [word for word in trigger["keywords"] if word in haystack]
-                if found:
-                    signals[code], matched[code] = trigger["default_score"], found
+            matched = matching_triggers(triggers.values(), text)
+            signals = {code: triggers[code]["default_score"] for code in matched}
             method = "keywords"
         stamp = _now()
-        for code, value in signals.items():
-            db.execute(f'UPDATE news_signals SET "{code}" = ?, updated_at = ? WHERE inn = ?', (value, stamp, inn))
         cursor = db.execute(
             "INSERT INTO news_items(inn, text, source_url, published_at, received_at, method, signals, matched) "
             "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
             (inn, text, source_url, published_at, stamp, method, json.dumps(signals), json.dumps(matched, ensure_ascii=False)))
+        _write_latest(db, inn, signals, published_at or stamp[:10], stamp, item_id=cursor.lastrowid)
         return {"id": cursor.lastrowid, "inn": inn, "method": method, "received_at": stamp,
                 "signals": [{"code": code, "title": triggers[code]["title"], "kind": triggers[code]["kind"],
                              "action": triggers[code]["action"], "score": value, "keywords": matched.get(code, [])}
@@ -311,14 +387,18 @@ def company_signals(path: Path = WORKSPACE, inn: str = "") -> List[dict]:
         row = db.execute("SELECT * FROM news_signals WHERE inn = ?", (inn,)).fetchone()
         if row is None:
             return []
-        news = [_news_row(item) for item in db.execute(
-            "SELECT * FROM news_items WHERE inn = ? ORDER BY id DESC LIMIT 200", (inn,))]
+        sources = {item["code"]: item for item in db.execute("""
+            SELECT p.code, COALESCE(a.text,m.text) AS text, COALESCE(a.source_url,m.source_url) AS source_url,
+                   COALESCE(a.published_at,m.published_at) AS published_at, COALESCE(a.received_at,m.received_at) AS received_at
+            FROM trigger_signal_sources p LEFT JOIN stream_trigger_articles a ON a.article_id=p.article_id
+            LEFT JOIN news_items m ON m.id=p.item_id WHERE p.inn=?
+        """, (inn,))}
         result = []
         for trigger in _trigger_rows(db):
             value = row[trigger["code"]] if trigger["code"] in row.keys() else None
             if value is None:
                 continue
-            source = next((item for item in news if trigger["code"] in item["signals"]), None)
+            source = sources.get(trigger["code"]) or _last_manual_news(db, inn, trigger["code"])
             result.append({"code": trigger["code"], "title": trigger["title"], "kind": trigger["kind"],
                            "action": trigger["action"], "score": value,
                            "news": {key: source[key] for key in ("text", "source_url", "published_at", "received_at")}

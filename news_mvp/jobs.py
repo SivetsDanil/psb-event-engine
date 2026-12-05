@@ -10,6 +10,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from uuid import uuid4
 
+from portfolio import workspace
+
 from .collector import poll_sources
 from .funnel import load_registry
 from .model_profile import models_from_profile, normalize_profile
@@ -32,10 +34,11 @@ def _next_due(due, now):
 class NewsJobs:
     """The application process must be running to execute scheduled jobs."""
 
-    def __init__(self, news_db, registry_db, *, sources_path=DEFAULT_SOURCES,
+    def __init__(self, news_db, registry_db, *, workspace_path=None, sources_path=DEFAULT_SOURCES,
                  per_source=20, batch_size=20, clock=time.time):
         self.news_db = Path(news_db).resolve()
         self.registry_db = Path(registry_db).resolve()
+        self.workspace_path = workspace_path
         self.sources_path = Path(sources_path)
         self.per_source = per_source
         self.batch_size = batch_size
@@ -204,8 +207,9 @@ class NewsJobs:
             self._save(db, job)
 
     def _collect(self):
+        triggers = workspace.list_triggers(self.workspace_path) if self.workspace_path is not None else ()
         return poll_sources(self.news_db, load_sources(self.sources_path),
-                            registry=load_registry(self.registry_db), per_source=self.per_source)
+                            registry=load_registry(self.registry_db), per_source=self.per_source, triggers=triggers)
 
     def _parse(self, job):
         models = models_from_profile(job["model_profile"])
@@ -217,7 +221,8 @@ class NewsJobs:
         first_error = None
         while not self._closed.is_set():
             limit = self.batch_size if budget is None else min(budget, self.batch_size)
-            report = parse_pending(self.news_db, self.registry_db, models, limit=limit)
+            report = parse_pending(self.news_db, self.registry_db, models, limit=limit,
+                                   workspace_path=self.workspace_path)
             count = report["processed_now"]
             attempted = count + report["failed_attempts"]
             stat["processed"] += count
