@@ -109,4 +109,4 @@ class NewsGatewayTests(unittest.TestCase):
         self.assertEqual(post.call_count, 2)
         self.assertEqual(result["input"], "учебная новость")
         self.assertEqual(result["inn"], INN)
-        self.assertAlmostEqual(result["impact"], -2/3)
+        self.assertAlmostEqual(result["impact"], -0.75)

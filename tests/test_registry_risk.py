@@ -68,10 +68,10 @@ class RegistryRiskTests(unittest.TestCase):
         base = self.assess(revenue=120, expense=120, has_grants=True)
         # A registered grant already accounts for 6.818 pp. Add only the excess.
         facts = dict(revenue=120, expense=120, has_grants=True)
-        self.assertEqual(score({"grant": .5}, **facts)["risk_news_delta_pp"], 0)
-        self.assertAlmostEqual(score({"grant": 1}, **facts)["risk_news_delta_pp"], -1.18)
+        self.assertEqual(score({"grant": .25}, **facts)["risk_news_delta_pp"], 0)
+        self.assertAlmostEqual(score({"grant": 1}, **facts)["risk_news_delta_pp"], -17.18)
         mixed = score({"grant": 1, "positive": .5, "negative": -.25}, **facts)
-        self.assertEqual(mixed["risk_news_delta_pp"], -2)
+        self.assertEqual(mixed["risk_news_delta_pp"], -11.18)
         self.assertEqual(mixed["risk_coverage"], base["risk_coverage"])
         self.assertEqual(score({"positive": 1}, revenue=100, expense=0, age_years=None)["risk_score"], 0)
         self.assertEqual(score({"negative": -1}, revenue=0, expense=1, tax_debt=1, age_years=0)["risk_news_delta_pp"], 0)

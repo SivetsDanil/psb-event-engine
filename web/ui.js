@@ -53,7 +53,7 @@ function shortName(name) {
 
 function signalChip(signal) {
   const chip = el("span", "sig " + signal.kind, signal.title);
-  chip.title = (signal.kind === "risk" ? "Риск-сигнал" : "Возможность продаж") + " · оценка " + signedPoints.format(signal.score);
+  chip.title = (signal.kind === "risk" ? "Риск-сигнал" : "Возможность продаж") + " · сигнал " + signedPoints.format(100 * signal.score) + " по шкале от −100 до +100";
   return chip;
 }
 

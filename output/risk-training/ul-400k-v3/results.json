@@ -1,0 +1,934 @@
+{
+  "format": "psb-logistic-experiment-v3",
+  "config": {
+    "seed": 42,
+    "source_file": "ml_final_ul.db",
+    "source_sha256": "605c93e795bad24c71ed5b68aeaf7c5710d97b3112dd2f70ab196229501529d0",
+    "source_table": "final_ml_data",
+    "numpy_version": "2.3.5",
+    "positive_exit_share": 0.1
+  },
+  "audit": {
+    "table": "final_ml_data",
+    "income_equals_industry": 400000,
+    "expense_equals_80pct_income": 400000,
+    "missing_worker_count": 71533,
+    "age_reference_test_day": "2022-12-01",
+    "by_dropped": {
+      "0": {
+        "rows": 200000,
+        "missing_worker_count": 13387,
+        "valid_age_and_entry_date": 200000,
+        "age_matches_reference": 200000,
+        "registered_after_reference": 16507
+      },
+      "1": {
+        "rows": 200000,
+        "missing_worker_count": 58146,
+        "valid_age_and_entry_date": 200000,
+        "age_matches_reference": 200000,
+        "registered_after_reference": 120969
+      }
+    },
+    "missing_fields": [
+      "worker_trend",
+      "news_impact",
+      "industry_news_flag",
+      "region_event",
+      "industry_event",
+      "category_support_loss",
+      "staff_shortage",
+      "legal_form_funding_restriction"
+    ],
+    "rows": 400000,
+    "unique_inns": 400000,
+    "dropped_count": 200000,
+    "features": {
+      "operating_balance": {
+        "known": 400000,
+        "min": 0.125,
+        "max": 0.125,
+        "variable": false
+      },
+      "tax_debt_sum": {
+        "known": 400000,
+        "min": 0.0,
+        "max": 0.0,
+        "variable": false
+      },
+      "registry_date": {
+        "known": 400000,
+        "min": 0.14285714285714285,
+        "max": 1.0,
+        "variable": true
+      },
+      "has_disqualified_director": {
+        "known": 400000,
+        "min": 0.0,
+        "max": 0.0,
+        "variable": false
+      },
+      "worker_trend": {
+        "known": 0,
+        "min": null,
+        "max": null,
+        "variable": false
+      },
+      "has_grants": {
+        "known": 400000,
+        "min": 0.0,
+        "max": 0.0,
+        "variable": false
+      },
+      "news_impact": {
+        "known": 0,
+        "min": null,
+        "max": null,
+        "variable": false
+      },
+      "region_event": {
+        "known": 0,
+        "min": null,
+        "max": null,
+        "variable": false
+      },
+      "industry_event": {
+        "known": 0,
+        "min": null,
+        "max": null,
+        "variable": false
+      },
+      "category_support_loss": {
+        "known": 0,
+        "min": null,
+        "max": null,
+        "variable": false
+      },
+      "staff_shortage": {
+        "known": 0,
+        "min": null,
+        "max": null,
+        "variable": false
+      },
+      "legal_form_funding_restriction": {
+        "known": 0,
+        "min": null,
+        "max": null,
+        "variable": false
+      }
+    }
+  },
+  "observed_exit": {
+    "feature_names": [
+      "operating_balance",
+      "tax_debt_sum",
+      "registry_date",
+      "has_disqualified_director",
+      "worker_trend",
+      "has_grants",
+      "news_impact",
+      "region_event",
+      "industry_event",
+      "category_support_loss",
+      "staff_shortage",
+      "legal_form_funding_restriction"
+    ],
+    "feature_status": {
+      "operating_balance": "constant",
+      "tax_debt_sum": "constant",
+      "registry_date": "estimated",
+      "has_disqualified_director": "constant",
+      "worker_trend": "missing",
+      "has_grants": "constant",
+      "news_impact": "missing",
+      "region_event": "missing",
+      "industry_event": "missing",
+      "category_support_loss": "missing",
+      "staff_shortage": "missing",
+      "legal_form_funding_restriction": "missing"
+    },
+    "coefficients": {
+      "operating_balance": null,
+      "tax_debt_sum": null,
+      "registry_date": 3.2892007161664174,
+      "has_disqualified_director": null,
+      "worker_trend": null,
+      "has_grants": null,
+      "news_impact": null,
+      "region_event": null,
+      "industry_event": null,
+      "category_support_loss": null,
+      "staff_shortage": null,
+      "legal_form_funding_restriction": null
+    },
+    "scaled_coefficients": null,
+    "weight_scale": null,
+    "ci95_hc0": {
+      "operating_balance": null,
+      "tax_debt_sum": null,
+      "registry_date": [
+        3.26601789818248,
+        3.3123835341503547
+      ],
+      "has_disqualified_director": null,
+      "worker_trend": null,
+      "has_grants": null,
+      "news_impact": null,
+      "region_event": null,
+      "industry_event": null,
+      "category_support_loss": null,
+      "staff_shortage": null,
+      "legal_form_funding_restriction": null
+    },
+    "standard_errors_hc0": {
+      "operating_balance": null,
+      "tax_debt_sum": null,
+      "registry_date": 0.011827968359151576,
+      "has_disqualified_director": null,
+      "worker_trend": null,
+      "has_grants": null,
+      "news_impact": null,
+      "region_event": null,
+      "industry_event": null,
+      "category_support_loss": null,
+      "staff_shortage": null,
+      "legal_form_funding_restriction": null
+    },
+    "intercept": -1.8612883454560316,
+    "model_coefficients": {
+      "operating_balance": 0.0,
+      "tax_debt_sum": 0.0,
+      "registry_date": 3.2892007161664174,
+      "has_disqualified_director": 0.0,
+      "worker_trend": 0.0,
+      "has_grants": 0.0,
+      "news_impact": 0.0,
+      "region_event": 0.0,
+      "industry_event": 0.0,
+      "category_support_loss": 0.0,
+      "staff_shortage": 0.0,
+      "legal_form_funding_restriction": 0.0
+    },
+    "imputation_medians": {
+      "operating_balance": 0.125,
+      "tax_debt_sum": 0.0,
+      "registry_date": 0.5,
+      "has_disqualified_director": 0.0,
+      "worker_trend": 0.0,
+      "has_grants": 0.0,
+      "news_impact": 0.0,
+      "region_event": 0.0,
+      "industry_event": 0.0,
+      "category_support_loss": 0.0,
+      "staff_shortage": 0.0,
+      "legal_form_funding_restriction": 0.0
+    },
+    "train_rate": 0.5005842561722108,
+    "selected_penalty": 0.0001,
+    "validation": [
+      {
+        "penalty": 0.001,
+        "log_loss": 0.5218916846162935
+      },
+      {
+        "penalty": 0.0001,
+        "log_loss": 0.5218882975296438
+      },
+      {
+        "penalty": 1e-05,
+        "log_loss": 0.5218884258086152
+      }
+    ],
+    "split_counts": {
+      "train": 279843,
+      "val": 59791,
+      "test": 60366
+    },
+    "metrics": {
+      "train": {
+        "n": 279843,
+        "observed_rate": 0.5005842561722108,
+        "mean_probability": 0.5005842561434669,
+        "log_loss": 0.5209095651697544,
+        "brier": 0.16956688108967471,
+        "roc_auc": 0.8001971632246595,
+        "baseline_log_loss": 0.6931464978492405,
+        "baseline_brier": 0.2499996586447253
+      },
+      "val": {
+        "n": 59791,
+        "observed_rate": 0.4990884915790002,
+        "mean_probability": 0.49937047976260757,
+        "log_loss": 0.5218882975296438,
+        "brier": 0.17000594665001412,
+        "roc_auc": 0.7995863552621885,
+        "baseline_log_loss": 0.6931499934896146,
+        "baseline_brier": 0.2500014064641167
+      },
+      "test": {
+        "n": 60366,
+        "observed_rate": 0.4981943478116821,
+        "mean_probability": 0.4979054841126172,
+        "log_loss": 0.5240619057457993,
+        "brier": 0.17090891437980543,
+        "roc_auc": 0.7969052141343751,
+        "baseline_log_loss": 0.6931520831266252,
+        "baseline_brier": 0.25000245128214654
+      }
+    }
+  },
+  "filled_exit_control": {
+    "fully_simulated_columns": [
+      "operating_balance",
+      "tax_debt_sum",
+      "has_disqualified_director",
+      "worker_trend",
+      "has_grants",
+      "news_impact",
+      "region_event",
+      "industry_event",
+      "category_support_loss",
+      "staff_shortage",
+      "legal_form_funding_restriction"
+    ],
+    "model": {
+      "feature_names": [
+        "operating_balance",
+        "tax_debt_sum",
+        "registry_date",
+        "has_disqualified_director",
+        "worker_trend",
+        "has_grants",
+        "news_impact",
+        "region_event",
+        "industry_event",
+        "category_support_loss",
+        "staff_shortage",
+        "legal_form_funding_restriction"
+      ],
+      "feature_status": {
+        "operating_balance": "estimated",
+        "tax_debt_sum": "estimated",
+        "registry_date": "estimated",
+        "has_disqualified_director": "estimated",
+        "worker_trend": "estimated",
+        "has_grants": "estimated",
+        "news_impact": "estimated",
+        "region_event": "estimated",
+        "industry_event": "estimated",
+        "category_support_loss": "estimated",
+        "staff_shortage": "estimated",
+        "legal_form_funding_restriction": "estimated"
+      },
+      "coefficients": {
+        "operating_balance": 0.019118689395363934,
+        "tax_debt_sum": 0.006220700506168515,
+        "registry_date": 3.2893569127027535,
+        "has_disqualified_director": 0.010070267454523758,
+        "worker_trend": -0.0015103318364734937,
+        "has_grants": -0.012473905604731203,
+        "news_impact": -0.0008914006556094871,
+        "region_event": 0.0028475664397295958,
+        "industry_event": -0.0026886871800129272,
+        "category_support_loss": 0.0012506487015684397,
+        "staff_shortage": -0.025300944023116837,
+        "legal_form_funding_restriction": -0.00167128679296141
+      },
+      "scaled_coefficients": null,
+      "weight_scale": null,
+      "ci95_hc0": {
+        "operating_balance": [
+          -0.015821804200933775,
+          0.05405918299166164
+        ],
+        "tax_debt_sum": [
+          -0.020877932265518262,
+          0.033319333277855294
+        ],
+        "registry_date": [
+          3.2661727903224356,
+          3.3125410350830715
+        ],
+        "has_disqualified_director": [
+          -0.010694250356453884,
+          0.030834785265501402
+        ],
+        "worker_trend": [
+          -0.012525762222925584,
+          0.009505098549978597
+        ],
+        "has_grants": [
+          -0.04368915633687662,
+          0.018741345127414207
+        ],
+        "news_impact": [
+          -0.01723583901085891,
+          0.015453037699639936
+        ],
+        "region_event": [
+          -0.008175344381453365,
+          0.013870477260912556
+        ],
+        "industry_event": [
+          -0.013693389526607218,
+          0.008316015166581365
+        ],
+        "category_support_loss": [
+          -0.017595645020900493,
+          0.02009694242403737
+        ],
+        "staff_shortage": [
+          -0.044134634932673084,
+          -0.006467253113560587
+        ],
+        "legal_form_funding_restriction": [
+          -0.020539553412593465,
+          0.017196979826670646
+        ]
+      },
+      "standard_errors_hc0": {
+        "operating_balance": 0.01782678244709067,
+        "tax_debt_sum": 0.013825833046778969,
+        "registry_date": 0.01182863386750906,
+        "has_disqualified_director": 0.010594141740294716,
+        "worker_trend": 0.00562011754410821,
+        "has_grants": 0.01592614833272725,
+        "news_impact": 0.008338999160841543,
+        "region_event": 0.005623934092440286,
+        "industry_event": 0.005614644054384842,
+        "category_support_loss": 0.009615455980851496,
+        "staff_shortage": 0.009609025974263392,
+        "legal_form_funding_restriction": 0.009626666642669417
+      },
+      "intercept": -1.8632001873948796,
+      "model_coefficients": {
+        "operating_balance": 0.019118689395363934,
+        "tax_debt_sum": 0.006220700506168515,
+        "registry_date": 3.2893569127027535,
+        "has_disqualified_director": 0.010070267454523758,
+        "worker_trend": -0.0015103318364734937,
+        "has_grants": -0.012473905604731203,
+        "news_impact": -0.0008914006556094871,
+        "region_event": 0.0028475664397295958,
+        "industry_event": -0.0026886871800129272,
+        "category_support_loss": 0.0012506487015684397,
+        "staff_shortage": -0.025300944023116837,
+        "legal_form_funding_restriction": -0.00167128679296141
+      },
+      "imputation_medians": {
+        "operating_balance": 0.4993403851538276,
+        "tax_debt_sum": 0.16776764596268245,
+        "registry_date": 0.5,
+        "has_disqualified_director": 0.0,
+        "worker_trend": 0.0,
+        "has_grants": 0.001640484963914557,
+        "news_impact": 0.0,
+        "region_event": 0.0,
+        "industry_event": 0.0,
+        "category_support_loss": 0.0,
+        "staff_shortage": 0.0,
+        "legal_form_funding_restriction": 0.0
+      },
+      "train_rate": 0.5005842561722108,
+      "selected_penalty": 0.0001,
+      "validation": [
+        {
+          "penalty": 0.001,
+          "log_loss": 0.5219326908543854
+        },
+        {
+          "penalty": 0.0001,
+          "log_loss": 0.5219300318943961
+        },
+        {
+          "penalty": 1e-05,
+          "log_loss": 0.5219302343640893
+        }
+      ],
+      "split_counts": {
+        "train": 279843,
+        "val": 59791,
+        "test": 60366
+      },
+      "metrics": {
+        "train": {
+          "n": 279843,
+          "observed_rate": 0.5005842561722108,
+          "mean_probability": 0.5005842561432668,
+          "log_loss": 0.5208918574786484,
+          "brier": 0.16956075805670637,
+          "roc_auc": 0.8009019701457821,
+          "baseline_log_loss": 0.6931464978492405,
+          "baseline_brier": 0.2499996586447253
+        },
+        "val": {
+          "n": 59791,
+          "observed_rate": 0.4990884915790002,
+          "mean_probability": 0.49935038302689405,
+          "log_loss": 0.5219300318943961,
+          "brier": 0.17001838318082577,
+          "roc_auc": 0.7986607785872806,
+          "baseline_log_loss": 0.6931499934896146,
+          "baseline_brier": 0.2500014064641167
+        },
+        "test": {
+          "n": 60366,
+          "observed_rate": 0.4981943478116821,
+          "mean_probability": 0.49791046906692477,
+          "log_loss": 0.5240779092908137,
+          "brier": 0.17091292788774737,
+          "roc_auc": 0.7965831340223057,
+          "baseline_log_loss": 0.6931520831266252,
+          "baseline_brier": 0.25000245128214654
+        }
+      }
+    }
+  },
+  "assumed_adverse_exit": {
+    "formula": "(1 - positive_exit_share) * P(dropped=1 | X)",
+    "expected_positive_exits_in_sample": 20000.0,
+    "test_sensitivity": [
+      {
+        "positive_share_among_dropped": 0.0,
+        "assumed_adverse_rate": 0.4981943478116821,
+        "predicted_adverse_rate": 0.4979054841126172,
+        "expected_brier_under_assumption": 0.17090891437980543
+      },
+      {
+        "positive_share_among_dropped": 0.1,
+        "assumed_adverse_rate": 0.44837491303051397,
+        "predicted_adverse_rate": 0.44811493570135547,
+        "expected_brier_under_assumption": 0.18327371195069375
+      },
+      {
+        "positive_share_among_dropped": 0.25,
+        "assumed_adverse_rate": 0.37364576085876156,
+        "predicted_adverse_rate": 0.3734291130844629,
+        "expected_brier_under_assumption": 0.18954770455333095
+      }
+    ]
+  },
+  "synthetic_recovery": {
+    "model": {
+      "feature_names": [
+        "operating_balance",
+        "tax_debt_sum",
+        "registry_date",
+        "has_disqualified_director",
+        "worker_trend",
+        "has_grants",
+        "news_impact",
+        "region_event",
+        "industry_event",
+        "category_support_loss",
+        "staff_shortage",
+        "legal_form_funding_restriction"
+      ],
+      "feature_status": {
+        "operating_balance": "estimated",
+        "tax_debt_sum": "estimated",
+        "registry_date": "estimated",
+        "has_disqualified_director": "estimated",
+        "worker_trend": "estimated",
+        "has_grants": "estimated",
+        "news_impact": "estimated",
+        "region_event": "estimated",
+        "industry_event": "estimated",
+        "category_support_loss": "estimated",
+        "staff_shortage": "estimated",
+        "legal_form_funding_restriction": "estimated"
+      },
+      "coefficients": {
+        "operating_balance": 1.2228607724278977,
+        "tax_debt_sum": 1.414690061467861,
+        "registry_date": 0.27701686025888966,
+        "has_disqualified_director": 1.0614800206286705,
+        "worker_trend": 0.13584035092025246,
+        "has_grants": -0.24735484546314518,
+        "news_impact": 1.505280819803146,
+        "region_event": 0.540000159151123,
+        "industry_event": 0.5784821320330776,
+        "category_support_loss": 0.42046865707633063,
+        "staff_shortage": 0.06764307360664706,
+        "legal_form_funding_restriction": 0.3191897056135746
+      },
+      "scaled_coefficients": {
+        "operating_balance": 17.642151720793752,
+        "tax_debt_sum": 20.40966336074586,
+        "registry_date": 3.996508505381311,
+        "has_disqualified_director": 15.313919617636977,
+        "worker_trend": 1.9597620062526477,
+        "has_grants": -3.568576088895355,
+        "news_impact": 21.71661173875272,
+        "region_event": 7.790555516865761,
+        "industry_event": 8.345733031269956,
+        "category_support_loss": 6.066080464132644,
+        "staff_shortage": 0.9758832684279685,
+        "legal_form_funding_restriction": 4.604934053915122
+      },
+      "weight_scale": 14.426950408889635,
+      "ci95_hc0": {
+        "operating_balance": [
+          1.1890817558098756,
+          1.2566397890459198
+        ],
+        "tax_debt_sum": [
+          1.3881100391182908,
+          1.4412700838174313
+        ],
+        "registry_date": [
+          0.2461098159152268,
+          0.30792390460255253
+        ],
+        "has_disqualified_director": [
+          1.0410707775494334,
+          1.0818892637079076
+        ],
+        "worker_trend": [
+          0.12530169515108897,
+          0.14637900668941595
+        ],
+        "has_grants": [
+          -0.27717609019777917,
+          -0.21753360072851122
+        ],
+        "news_impact": [
+          1.4881781592587473,
+          1.5223834803475447
+        ],
+        "region_event": [
+          0.5292529342264745,
+          0.5507473840757715
+        ],
+        "industry_event": [
+          0.5677157965583184,
+          0.5892484675078369
+        ],
+        "category_support_loss": [
+          0.4024165358182471,
+          0.43852077833441416
+        ],
+        "staff_shortage": [
+          0.04966317711677146,
+          0.08562297009652267
+        ],
+        "legal_form_funding_restriction": [
+          0.30115898725148355,
+          0.3372204239756657
+        ]
+      },
+      "standard_errors_hc0": {
+        "operating_balance": 0.017234192152052092,
+        "tax_debt_sum": 0.013561235892637876,
+        "registry_date": 0.015768900175338198,
+        "has_disqualified_director": 0.010412879122059775,
+        "worker_trend": 0.005376865188348727,
+        "has_grants": 0.015214920782976517,
+        "news_impact": 0.008725847216529983,
+        "region_event": 0.005483278022779868,
+        "industry_event": 0.005493028303448583,
+        "category_support_loss": 0.00921026594800181,
+        "staff_shortage": 0.009173416576467143,
+        "legal_form_funding_restriction": 0.009199346103107691
+      },
+      "intercept": -1.6733048357892992,
+      "model_coefficients": {
+        "operating_balance": 1.2228607724278977,
+        "tax_debt_sum": 1.414690061467861,
+        "registry_date": 0.27701686025888966,
+        "has_disqualified_director": 1.0614800206286705,
+        "worker_trend": 0.13584035092025246,
+        "has_grants": -0.24735484546314518,
+        "news_impact": 1.505280819803146,
+        "region_event": 0.540000159151123,
+        "industry_event": 0.5784821320330776,
+        "category_support_loss": 0.42046865707633063,
+        "staff_shortage": 0.06764307360664706,
+        "legal_form_funding_restriction": 0.3191897056135746
+      },
+      "imputation_medians": {
+        "operating_balance": 0.4993403851538276,
+        "tax_debt_sum": 0.16776764596268245,
+        "registry_date": 0.5181716475465914,
+        "has_disqualified_director": 0.0,
+        "worker_trend": 0.0,
+        "has_grants": 0.001640484963914557,
+        "news_impact": 0.0,
+        "region_event": 0.0,
+        "industry_event": 0.0,
+        "category_support_loss": 0.0,
+        "staff_shortage": 0.0,
+        "legal_form_funding_restriction": 0.0
+      },
+      "train_rate": 0.4972716844802264,
+      "selected_penalty": 1e-05,
+      "validation": [
+        {
+          "penalty": 0.001,
+          "log_loss": 0.550211814402333
+        },
+        {
+          "penalty": 0.0001,
+          "log_loss": 0.5502042749606337
+        },
+        {
+          "penalty": 1e-05,
+          "log_loss": 0.5502042238541924
+        }
+      ],
+      "split_counts": {
+        "train": 279843,
+        "val": 59791,
+        "test": 60366
+      },
+      "metrics": {
+        "train": {
+          "n": 279843,
+          "observed_rate": 0.4972716844802264,
+          "mean_probability": 0.4972716844802264,
+          "log_loss": 0.5519932480394132,
+          "brier": 0.1865657890432664,
+          "roc_auc": 0.7906381355907014,
+          "baseline_log_loss": 0.6931322930749152,
+          "baseline_brier": 0.24999255629442457
+        },
+        "val": {
+          "n": 59791,
+          "observed_rate": 0.4966968272816979,
+          "mean_probability": 0.4956700962521733,
+          "log_loss": 0.5502042238541924,
+          "brier": 0.18562924210102466,
+          "roc_auc": 0.7928890482380684,
+          "baseline_log_loss": 0.6931260194453837,
+          "baseline_brier": 0.24998941951079176
+        },
+        "test": {
+          "n": 60366,
+          "observed_rate": 0.4968028360335288,
+          "mean_probability": 0.49833334711341964,
+          "log_loss": 0.5512562243585027,
+          "brier": 0.1861298317260886,
+          "roc_auc": 0.7917068934750702,
+          "baseline_log_loss": 0.6931271763581576,
+          "baseline_brier": 0.24998999796143748
+        }
+      }
+    },
+    "generator_intercept": -1.6625104501324162,
+    "scenario": {
+      "name": "shifted",
+      "seed": 42,
+      "jitter_half_width_points": 0.15,
+      "adjustments": {
+        "operating_balance": {
+          "centre_points": -2.2,
+          "shift_points": -2.118
+        },
+        "tax_debt_sum": {
+          "centre_points": 2.3,
+          "shift_points": 2.282
+        },
+        "registry_date": {
+          "centre_points": -2.4,
+          "shift_points": -2.292
+        },
+        "has_disqualified_director": {
+          "centre_points": 2.15,
+          "shift_points": 2.209
+        },
+        "worker_trend": {
+          "centre_points": -1.95,
+          "shift_points": -2.072
+        },
+        "has_grants": {
+          "centre_points": 2.05,
+          "shift_points": 2.193
+        },
+        "news_impact": {
+          "centre_points": -2.25,
+          "shift_points": -2.172
+        },
+        "region_event": {
+          "centre_points": -2.3,
+          "shift_points": -2.214
+        },
+        "industry_event": {
+          "centre_points": 2.35,
+          "shift_points": 2.238
+        },
+        "category_support_loss": {
+          "centre_points": 2.4,
+          "shift_points": 2.385
+        },
+        "staff_shortage": {
+          "centre_points": -2.0,
+          "shift_points": -2.039
+        },
+        "legal_form_funding_restriction": {
+          "centre_points": 2.45,
+          "shift_points": 2.578
+        }
+      }
+    },
+    "points_per_log_odds": 14.426950408889635,
+    "tolerance_points": 2.0,
+    "recovery": {
+      "operating_balance": {
+        "reference_points": 20,
+        "generator_points": 17.882,
+        "estimated_points": 17.642151720793752,
+        "difference_from_reference_points": -2.357848279206248,
+        "proposed_midpoint_points": 18.821075860396874,
+        "error_points": -0.23984827920624952,
+        "within_tolerance": true,
+        "ci95_points": [
+          17.15482352318449,
+          18.129479918403018
+        ]
+      },
+      "tax_debt_sum": {
+        "reference_points": 18,
+        "generator_points": 20.282,
+        "estimated_points": 20.40966336074586,
+        "difference_from_reference_points": 2.40966336074586,
+        "proposed_midpoint_points": 19.20483168037293,
+        "error_points": 0.12766336074585993,
+        "within_tolerance": true,
+        "ci95_points": [
+          20.026194696441433,
+          20.793132025050287
+        ]
+      },
+      "registry_date": {
+        "reference_points": 6,
+        "generator_points": 3.708,
+        "estimated_points": 3.996508505381311,
+        "difference_from_reference_points": -2.003491494618689,
+        "proposed_midpoint_points": 4.998254252690655,
+        "error_points": 0.2885085053813108,
+        "within_tolerance": true,
+        "ci95_points": [
+          3.550614109349934,
+          4.442402901412688
+        ]
+      },
+      "has_disqualified_director": {
+        "reference_points": 13,
+        "generator_points": 15.209,
+        "estimated_points": 15.313919617636977,
+        "difference_from_reference_points": 2.3139196176369765,
+        "proposed_midpoint_points": 14.156959808818488,
+        "error_points": 0.10491961763697688,
+        "within_tolerance": true,
+        "ci95_points": [
+          15.01947647984985,
+          15.608362755424103
+        ]
+      },
+      "worker_trend": {
+        "reference_points": 4,
+        "generator_points": 1.928,
+        "estimated_points": 1.9597620062526477,
+        "difference_from_reference_points": -2.0402379937473523,
+        "proposed_midpoint_points": 2.979881003126324,
+        "error_points": 0.0317620062526478,
+        "within_tolerance": true,
+        "ci95_points": [
+          1.8077213420945673,
+          2.111802670410728
+        ]
+      },
+      "has_grants": {
+        "reference_points": -6,
+        "generator_points": -3.807,
+        "estimated_points": -3.568576088895355,
+        "difference_from_reference_points": 2.431423911104645,
+        "proposed_midpoint_points": -4.784288044447678,
+        "error_points": 0.23842391110464511,
+        "within_tolerance": true,
+        "ci95_points": [
+          -3.9988057078132804,
+          -3.1383464699774293
+        ]
+      },
+      "news_impact": {
+        "reference_points": 24,
+        "generator_points": 21.828,
+        "estimated_points": 21.71661173875272,
+        "difference_from_reference_points": -2.2833882612472785,
+        "proposed_midpoint_points": 22.85830586937636,
+        "error_points": -0.11138826124727785,
+        "within_tolerance": true,
+        "ci95_points": [
+          21.469872503218607,
+          21.963350974286836
+        ]
+      },
+      "region_event": {
+        "reference_points": 10,
+        "generator_points": 7.786,
+        "estimated_points": 7.790555516865761,
+        "difference_from_reference_points": -2.209444483134239,
+        "proposed_midpoint_points": 8.895277758432881,
+        "error_points": 0.004555516865761611,
+        "within_tolerance": true,
+        "ci95_points": [
+          7.635505835844675,
+          7.945605197886849
+        ]
+      },
+      "industry_event": {
+        "reference_points": 6,
+        "generator_points": 8.238,
+        "estimated_points": 8.345733031269956,
+        "difference_from_reference_points": 2.3457330312699565,
+        "proposed_midpoint_points": 7.172866515634978,
+        "error_points": 0.10773303126995692,
+        "within_tolerance": true,
+        "ci95_points": [
+          8.190407643290136,
+          8.501058419249778
+        ]
+      },
+      "category_support_loss": {
+        "reference_points": 4,
+        "generator_points": 6.385,
+        "estimated_points": 6.066080464132644,
+        "difference_from_reference_points": 2.066080464132644,
+        "proposed_midpoint_points": 5.0330402320663215,
+        "error_points": -0.318919535867356,
+        "within_tolerance": true,
+        "ci95_points": [
+          5.80564340596701,
+          6.3265175222982775
+        ]
+      },
+      "staff_shortage": {
+        "reference_points": 3,
+        "generator_points": 0.9609999999999999,
+        "estimated_points": 0.9758832684279685,
+        "difference_from_reference_points": -2.0241167315720316,
+        "proposed_midpoint_points": 1.9879416342139842,
+        "error_points": 0.01488326842796861,
+        "within_tolerance": true,
+        "ci95_points": [
+          0.7164881934115644,
+          1.2352783434443728
+        ]
+      },
+      "legal_form_funding_restriction": {
+        "reference_points": 2,
+        "generator_points": 4.577999999999999,
+        "estimated_points": 4.604934053915122,
+        "difference_from_reference_points": 2.6049340539151222,
+        "proposed_midpoint_points": 3.302467026957561,
+        "error_points": 0.026934053915122824,
+        "within_tolerance": true,
+        "ci95_points": [
+          4.344805774268579,
+          4.865062333561666
+        ]
+      }
+    }
+  }
+}

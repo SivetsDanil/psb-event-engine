@@ -24,10 +24,18 @@ SCENARIO_JITTER = .15
 # Signed changes in nominal POINTS, used only to sample the synthetic outcome.
 # They describe one sensitivity scenario, not estimates of economic effects.
 SHIFT_CENTRES = {
-    "tax_debt_sum": 2.5,
-    "has_grants": 1.0,
-    "news_impact": -1.5,
-    "category_support_loss": 2.0,
+    "operating_balance": -2.20,
+    "tax_debt_sum": 2.30,
+    "registry_date": -2.40,
+    "has_disqualified_director": 2.15,
+    "worker_trend": -1.95,
+    "has_grants": 2.05,
+    "news_impact": -2.25,
+    "region_event": -2.30,
+    "industry_event": 2.35,
+    "category_support_loss": 2.40,
+    "staff_shortage": -2.00,
+    "legal_form_funding_restriction": 2.45,
 }
 
 
@@ -76,6 +84,7 @@ def synthetic_experiment(n, split, seed, *, scenario="shifted", scenario_seed=42
         recovery[name] = {
             "reference_points": reference, "generator_points": truth, "estimated_points": estimate,
             "difference_from_reference_points": None if estimate is None else estimate - reference,
+            "proposed_midpoint_points": None if estimate is None else (estimate + reference) / 2,
             "error_points": None if estimate is None else estimate - truth,
             "within_tolerance": estimate is not None and abs(estimate - truth) <= RECOVERY_TOLERANCE,
             "ci95_points": None if ci is None else [v * POINTS_PER_LOG_ODDS for v in ci],
@@ -130,7 +139,7 @@ def train(source, table, output, seed, positive_share, *, scenario="shifted", sc
     config = {"seed": seed, "source_file": source.name, "source_sha256": file_digest(source),
               "source_table": table, "numpy_version": np.__version__, "positive_exit_share": positive_share}
     report = {
-        "format": "psb-logistic-experiment-v2", "config": config, "audit": dataset.audit,
+        "format": "psb-logistic-experiment-v3", "config": config, "audit": dataset.audit,
         "observed_exit": empirical,
         "filled_exit_control": {"fully_simulated_columns": replaced, "model": control},
         "assumed_adverse_exit": {
@@ -163,7 +172,7 @@ def main():
     parser.add_argument("--positive-exit-share", type=float, default=.10, help="Сценарная доля среди выбывших")
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--scenario", choices=("baseline", "shifted"), default="shifted",
-                        help="Исходные экспертные веса или учебный сценарий с четырьмя сдвигами")
+                        help="Исходные ориентиры или учебный сценарий со сдвигом каждого из 12 весов")
     parser.add_argument("--scenario-seed", type=int, default=42, help="Seed разброса сценарных весов")
     args = parser.parse_args()
     output = args.output or Path("output/risk-training") / datetime.now(timezone.utc).strftime("run-%Y%m%dT%H%M%S%fZ")

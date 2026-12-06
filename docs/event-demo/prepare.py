@@ -38,7 +38,7 @@ ARTICLES = {
 }
 
 
-def prepare_registry(path, day):
+def prepare_registry(path, day, companies=COMPANIES):
     # Используем только определения таблиц. Ни одна запись рабочего реестра не копируется.
     with closing(sqlite3.connect(SCHEMA_SOURCE.as_uri() + "?mode=ro", uri=True)) as source:
         schema = [source.execute("SELECT sql FROM sqlite_master WHERE type='table' AND name=?", (table,)).fetchone()[0]
@@ -46,7 +46,7 @@ def prepare_registry(path, day):
     with closing(sqlite3.connect(path)) as db, db:
         for statement in schema:
             db.execute(statement)
-        for inn, name, region, okved in COMPANIES:
+        for inn, name, region, okved in companies:
             db.execute("""INSERT INTO companies (inn, name, clean_name, region, okved, category, type, registry_date)
                           VALUES (?, ?, ?, ?, ?, 'SMALL', 'UL', ?)""",
                        (inn, f"ООО «{name}»", name, region, okved, f"01.01.{day.year - 3}"))

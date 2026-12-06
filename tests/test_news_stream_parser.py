@@ -88,7 +88,7 @@ class StreamParserTests(unittest.TestCase):
         article = self.insert(GROUP, rank=2)
         report = self.process()
         group = read_latest_news_estimate(self.news)
-        self.assertAlmostEqual(group["impact"], 1/3)
+        self.assertAlmostEqual(group["impact"], 0.375)
         blocked = group["inn"]
         with closing(sqlite3.connect(self.news)) as db, db:
             audience = "inn:" + blocked
@@ -118,7 +118,7 @@ class StreamParserTests(unittest.TestCase):
         group, negative = card["items"]
         self.assertEqual((group["scope"], group["source_rank"], group["raw_impact"]),
                          ("group", 2, .5))
-        self.assertAlmostEqual(group["impact"], 1/3)
+        self.assertAlmostEqual(group["impact"], 0.375)
         self.assertEqual((negative["source_weight"], negative["impact"], negative["raw_impact"]),
                          (.5, -.5, -1))
         self.assertEqual(company_news(self.news, INN, first["run_id"]), card["items"])
@@ -215,14 +215,14 @@ class StreamParserTests(unittest.TestCase):
         selected, card = read_portfolio_news(self.news, inn=INN, limit=1)
         self.assertEqual(len(card["items"]), 1)
         self.assertEqual(selected[INN], all_signals[INN])
-        self.assertAlmostEqual(selected[INN]["negative"]["impact"], -2/3)
+        self.assertAlmostEqual(selected[INN]["negative"]["impact"], -0.75)
         self.assertEqual(selected[INN]["positive"]["impact"], .5)
         self.assertEqual(read_portfolio_news(self.news, on_date=date(2026, 11, 24))[0], {})
         self.assertEqual(read_portfolio_news(self.news, on_date=date(2028, 1, 1))[0], {})
         with closing(sqlite3.connect(self.news)) as db, db:
             db.execute("UPDATE articles SET title='Компания получила грант' WHERE id=?", (original,))
             db.execute("UPDATE news_scores SET impact=.5 WHERE article_id=?", (original,))
-        self.assertAlmostEqual(read_portfolio_news(self.news)[0][INN]["grant"]["impact"], 1/3)
+        self.assertAlmostEqual(read_portfolio_news(self.news)[0][INN]["grant"]["impact"], 0.375)
 
     def test_second_parser_does_not_duplicate_active_llm_call(self):
         self.insert(DIRECT)

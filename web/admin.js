@@ -84,7 +84,7 @@ function latestEstimate(item, error) {
     item.source, item.source_rank && "Ранг доверия " + item.source_rank, item.model].filter(Boolean).join(" · ");
   const impact = byId("latest-impact");
   const direction = item.impact > 0 ? "Положительное" : item.impact < 0 ? "Отрицательное" : "Нейтральное";
-  impact.textContent = direction + " влияние " + impactNumber.format(item.impact);
+  impact.textContent = direction + " влияние · " + impactNumber.format(100 * item.impact) + " по шкале от −100 до +100";
   impact.className = item.impact > 0 ? "up" : item.impact < 0 ? "down" : "flat";
   byId("latest-quote").textContent = item.excerpt || "";
   byId("latest-quote").hidden = !item.excerpt;

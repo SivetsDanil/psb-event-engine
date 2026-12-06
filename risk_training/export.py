@@ -20,6 +20,7 @@ def _write_coefficients(path, report):
             "feature", "observed_status", "observed_beta_log_odds", "expert_reference_points",
             "generator_points", "fitted_points", "fitted_minus_expert_points",
             "fitted_minus_generator_points", "fitted_ci95_low_points", "fitted_ci95_high_points",
+            "proposed_midpoint_points",
         ))
         for name in FEATURE_NAMES:
             row = recovery[name]
@@ -28,6 +29,7 @@ def _write_coefficients(path, report):
                 name, observed["feature_status"][name], observed["coefficients"][name],
                 row["reference_points"], row["generator_points"], row["estimated_points"],
                 row["difference_from_reference_points"], row["error_points"], lower, upper,
+                row["proposed_midpoint_points"],
             ))
 
 
@@ -42,7 +44,7 @@ def write_exports(stage, dataset, split, synthetic, report):
 
     groups, counts = np.unique(split, return_counts=True)
     metadata = {
-        "generator_version": 2,
+        "generator_version": 3,
         "scenario": experiment["scenario"],
         "generator_points": {name: row["generator_points"] for name, row in experiment["recovery"].items()},
         "points_per_log_odds": experiment["points_per_log_odds"],

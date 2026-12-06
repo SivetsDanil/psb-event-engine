@@ -78,20 +78,20 @@ class CompanyNewsApiTests(unittest.TestCase):
             parse_pending(self.path, self.registry, models, as_of=day)
         row = self.company()
         self.assertEqual(row["risk_base_score"], self.base_score)
-        self.assertEqual(row["risk_news_delta_pp"], 3.2)
-        self.assertEqual(row["risk_score"], round(self.base_score + 3.2, 2))
+        self.assertEqual(row["risk_news_delta_pp"], 9)
+        self.assertEqual(row["risk_score"], round(self.base_score + 9, 2))
         self.assertEqual(row["news"]["status"], "ready")
         self.assertEqual(row["news"]["as_of"], day)
         self.assertEqual(row["news"]["items"], [{
             "title": "Отмена контракта", "url": "https://example.test/1",
             "source": "Тестовое издание", "published_at": day,
             "excerpt": DIRECT, "raw_impact": -1,
-            "impact": -0.4, "source_rank": 4, "source_weight": 0.4, "scope": "direct"}])
+            "impact": -0.375, "source_rank": 4, "source_weight": 0.375, "scope": "direct"}])
         with urlopen(self.base + "/api/portfolio/potential?source=registry&sort=risk") as response:
             listing = json.load(response)
         top = listing["rows"][0]
         self.assertEqual((listing["news_as_of"], top["inn"], top["risk_score"]), (day, self.inn, row["risk_score"]))
-        self.assertEqual(top["risk_factors"]["news_impact"], 3.2)
+        self.assertEqual(top["risk_factors"]["news_impact"], 9)
         self.assertNotIn("news", top)
 
 

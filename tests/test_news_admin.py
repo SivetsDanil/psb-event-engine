@@ -88,7 +88,7 @@ class NewsAdminTests(unittest.TestCase):
         self.assertEqual(len(self.calls), 2)
         example = state["latest_estimate"]
         self.assertEqual((example["inn"], example["excerpt"]), (INN, DIRECT))
-        self.assertAlmostEqual(example["impact"], -2/3)
+        self.assertAlmostEqual(example["impact"], -0.75)
         with urlopen(self.base + example["company_url"]) as card:
             q = parse_qs(urlsplit(card.url).query)
             self.assertIn(q["segment"][0], ("current", "potential"))

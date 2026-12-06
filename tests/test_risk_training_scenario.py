@@ -40,14 +40,21 @@ class RiskTrainingScenarioTests(unittest.TestCase):
             train(cls.source, "sample", output, 1337, .15, scenario=profile, scenario_seed=scenario_seed)
             cls.runs[case] = json.loads((output / "results.json").read_text(encoding="utf-8"))
 
-    def test_scenario_changes_four_generating_weights_and_preserves_observations(self):
+    def test_scenario_changes_all_generating_weights_and_preserves_observations(self):
+        from risk_training.data import FEATURE_NAMES
+
         def changed_weights(report):
             return {k: v["generator_points"] for k, v in report["synthetic_recovery"]["recovery"].items()
                     if v["generator_points"] != v["reference_points"]}
 
         self.assertEqual(changed_weights(self.runs["base"]), {})
-        self.assertEqual(len(changed_weights(self.runs["shift"])), 4)
-        self.assertEqual(len(changed_weights(self.runs["other"])), 4)
+        for profile in ("shift", "other"):
+            self.assertEqual(set(changed_weights(self.runs[profile])), set(FEATURE_NAMES))
+            recovery = self.runs[profile]["synthetic_recovery"]["recovery"]
+            shifts = [row["generator_points"] - row["reference_points"] for row in recovery.values()]
+            self.assertTrue(all(1.5 <= abs(value) <= 3 for value in shifts))
+            self.assertLess(min(shifts), 0)
+            self.assertGreater(max(shifts), 0)
         self.assertNotEqual(changed_weights(self.runs["shift"]), changed_weights(self.runs["other"]))
         self.assertEqual(self.runs["shift"]["synthetic_recovery"], self.runs["repeat"]["synthetic_recovery"])
         for case, report in self.runs.items():
@@ -58,6 +65,7 @@ class RiskTrainingScenarioTests(unittest.TestCase):
             for name, result in experiment["recovery"].items():
                 estimate = result["estimated_points"]
                 self.assertEqual(estimate, experiment["model"]["scaled_coefficients"][name])
+                self.assertAlmostEqual(result["proposed_midpoint_points"], (estimate + result["reference_points"]) / 2)
                 self.assertAlmostEqual(result["difference_from_reference_points"], estimate - result["reference_points"])
                 self.assertAlmostEqual(result["error_points"], estimate - result["generator_points"])
                 self.assertEqual(result["within_tolerance"], abs(result["error_points"]) <= experiment["tolerance_points"])
@@ -110,7 +118,7 @@ class RiskTrainingScenarioTests(unittest.TestCase):
             for csv_name, json_name in (
                 ("expert_reference_points", "reference_points"), ("generator_points", "generator_points"),
                 ("fitted_points", "estimated_points"), ("fitted_minus_expert_points", "difference_from_reference_points"),
-                ("fitted_minus_generator_points", "error_points")
+                ("fitted_minus_generator_points", "error_points"), ("proposed_midpoint_points", "proposed_midpoint_points")
             ):
                 self.assertAlmostEqual(float(row[csv_name]), result[json_name])
             np.testing.assert_allclose([float(row["fitted_ci95_low_points"]), float(row["fitted_ci95_high_points"])],
@@ -129,7 +137,8 @@ class RiskTrainingScenarioTests(unittest.TestCase):
         with patch("risk_training.__main__.simulate", side_effect=without_news):
             report = train(self.source, "sample", output, 1337, .15)
         result = report["synthetic_recovery"]["recovery"]["news_impact"]
-        for key in ("estimated_points", "error_points", "difference_from_reference_points", "ci95_points"):
+        for key in ("estimated_points", "error_points", "difference_from_reference_points", "ci95_points",
+                    "proposed_midpoint_points"):
             self.assertIsNone(result[key])
         self.assertFalse(result["within_tolerance"])
         with (output / "coefficients.csv").open(newline="", encoding="utf-8-sig") as file:

@@ -86,8 +86,8 @@ def registry_drivers(factors, evidence):
         sources = evidence.get("news_sources", [])
         details = []
         for item in sources:
-            impact = f"{item['impact']:+.3f}".replace(".", ",")
-            details.append(f"«{item['title']}». Оценка с учётом источника {impact}.")
+            impact = f"{100 * item['impact']:+.3f}".rstrip("0").rstrip(".").replace(".", ",")
+            details.append(f"«{item['title']}». Сигнал с учётом источника {impact} по шкале от −100 до +100.")
         facts["news_impact"] = " ".join(details) or "Подтверждённая нейтральная оценка."
         if evidence.get("news_grant_overlap_pp", 0) > 0:
             facts["news_impact"] += " Часть эффекта гранта уже учтена по документу реестра."

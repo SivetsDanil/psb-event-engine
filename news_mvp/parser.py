@@ -33,13 +33,42 @@ CREATE TABLE IF NOT EXISTS news_stream_work (
     PRIMARY KEY(run_id, article_id)
 );
 CREATE INDEX IF NOT EXISTS news_stream_by_date ON articles(published_at, id);
-CREATE VIEW IF NOT EXISTS news_weighted_scores AS
-    SELECT s.run_id, s.article_id, s.event_no, s.audience_id, s.excerpt, s.is_global,
-           s.impact AS raw_impact, a.source_rank, 2.0 / (1.0+a.source_rank) AS source_weight,
-           s.impact * (2.0 / (1.0+a.source_rank)) AS impact
-    FROM news_scores s JOIN articles a ON a.id=s.article_id
-    WHERE a.source_rank >= 1;
 """
+
+_TRUST = "min(1.0, 1.5 / a.source_rank)"
+_WEIGHTED = f"""
+    SELECT s.run_id, s.article_id, s.event_no, s.audience_id, s.excerpt, s.is_global,
+           s.impact AS raw_impact, a.source_rank, {_TRUST} AS source_weight,
+           s.impact * {_TRUST} AS impact
+    FROM news_scores s JOIN articles a ON a.id=s.article_id
+    WHERE a.source_rank >= 1"""
+_VIEW = "CREATE VIEW news_weighted_scores AS" + _WEIGHTED
+STREAM_SCHEMA += "CREATE VIEW IF NOT EXISTS news_weighted_scores AS" + _WEIGHTED + ";"
+
+
+def _install_weights(db):
+    """Keep the permanent SQL view and previously delivered trigger cells in sync."""
+    with db:
+        db.execute("BEGIN IMMEDIATE")
+        old = db.execute("SELECT sql FROM sqlite_master WHERE name='news_weighted_scores' AND type='view'").fetchone()
+        if old and old[0] == _VIEW:
+            return
+        db.execute("DROP VIEW IF EXISTS news_weighted_scores")
+        db.execute(_VIEW)
+        if old and db.execute("SELECT 1 FROM sqlite_master WHERE name='news_trigger_delivery'").fetchone():
+            db.execute("UPDATE news_trigger_delivery SET pending=1")
+
+
+def refresh_stored_weights(news_db, workspace_path):
+    """Upgrade an existing stream without calling the collector or a model."""
+    if not Path(news_db).is_file():
+        return
+    with closing(_connect(news_db, "rw")) as db:
+        if not db.execute("SELECT 1 FROM sqlite_master WHERE name='news_stream_active'").fetchone():
+            return
+        _install_weights(db)
+        if db.execute("SELECT 1 FROM sqlite_master WHERE name='news_trigger_delivery'").fetchone():
+            trigger_signals.deliver_pending(db, workspace_path)
 
 
 def _signature(path):
@@ -156,9 +185,9 @@ def parse_pending(news_db, registry_db, models, *, as_of=None, limit=50, article
     init_stream(news_db)
     registry, registry_digest = _index(registry_db)
     config = models.settings()
-    settings = _json({"stream_version": 4, "horizon_from": "published_at",
-                      "source_weight": "2/(1+rank)", "registry_sha256": registry_digest,
-                      "models": config})
+    identity = {"stream_version": 4, "horizon_from": "published_at", "registry_sha256": registry_digest,
+                "models": config}
+    settings = _json(identity)
     run_id = hashlib.sha256(settings.encode()).hexdigest()
     slot = "fixture" if config.get("provider") == "synthetic-fixtures" else "live"
     lease = max(600, int(2 * getattr(models, "timeout", 180)) + 60)
@@ -169,6 +198,12 @@ def parse_pending(news_db, registry_db, models, *, as_of=None, limit=50, article
     errors = []
     with closing(_connect(news_db, "rw")) as db:
         db.executescript(SCHEMA + STREAM_SCHEMA + trigger_signals.SCHEMA)
+        _install_weights(db)
+        # Older run keys included a presentation weight. Reuse their validated
+        # raw scores when all settings that affect inference still match.
+        previous_id = hashlib.sha256(_json({**identity, "source_weight": "2/(1+rank)"}).encode()).hexdigest()
+        if db.execute("SELECT 1 FROM news_runs WHERE id=?", (previous_id,)).fetchone():
+            run_id = previous_id
         if article_id is not None and not db.execute("SELECT 1 FROM articles WHERE id=?",
                                                      (article_id,)).fetchone():
             raise ValueError("Указанная публикация отсутствует в очереди")
@@ -254,10 +289,10 @@ def read_latest_news_estimate(news_db):
             return None
         # Within a single event an individual decision (even null) overrides the group.
         # Pick one representative member rather than expanding nationwide news to every INN.
-        row = db.execute("""
+        row = db.execute(f"""
             SELECT a.title, a.url, a.source, a.published_at, s.excerpt, s.impact,
                    s.source_rank, member.inn, cfg.settings
-            FROM news_stream_active r JOIN news_weighted_scores s ON s.run_id=r.run_id
+            FROM news_stream_active r JOIN ({_WEIGHTED}) s ON s.run_id=r.run_id
             JOIN news_runs cfg ON cfg.id=r.run_id
             JOIN articles a ON a.id=s.article_id
             JOIN news_audiences g ON g.id=s.audience_id
@@ -298,7 +333,7 @@ def _visible_events(db, inn, run_id, published_through, on_date, limit=-1):
                 PARTITION BY m.inn, s.article_id, s.event_no
                 ORDER BY (g.kind='direct') DESC, g.id
             ) AS priority
-            FROM news_weighted_scores s JOIN news_audiences g ON g.id=s.audience_id
+            FROM ({_WEIGHTED}) s JOIN news_audiences g ON g.id=s.audience_id
             JOIN news_members m ON m.audience_id=g.id
             JOIN articles a ON a.id=s.article_id
             WHERE s.run_id=:run_id {member_filter} AND (:through IS NULL OR

@@ -15,9 +15,9 @@ WEIGHTS = {
 }
 DEBT_FLAG_WEIGHT = 8
 GRANT_CREDIT = 6
-# The source criteria assign 0.08 to industry news. Apply it on the full
-# 100-point scale so incomplete accounts cannot magnify a publication.
-NEWS_LIMIT_PP = 8
+# A maximum confirmed event can move the index by almost one medium risk
+# band (40–65). This is an expert scenario limit on the 100-point scale.
+NEWS_LIMIT_PP = 24
 MONTHS_IN_YEAR = 12
 OPERATING_WEIGHT = WEIGHTS["revenue_sum"] + WEIGHTS["expense_sum"]
 

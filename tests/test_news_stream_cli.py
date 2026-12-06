@@ -88,7 +88,7 @@ class StreamCliTests(unittest.TestCase):
             self.assertEqual(report["processed_now"], 1)
             item, = read_company_news(db, INN)["items"]
             self.assertEqual((item["excerpt"], item["source_rank"], item["raw_impact"]), (DIRECT, 2, -1))
-            self.assertAlmostEqual(item["impact"], -2/3)
+            self.assertAlmostEqual(item["impact"], -0.75)
             run("collect", "--sources", sources)
             self.assertEqual(run("parse", "--provider", "openai-compatible",
                                  "--as-of", "2026-12-06")["processed_now"], 0)

@@ -1,3 +1,4 @@
+import hashlib
 import json
 import sqlite3
 import tempfile
@@ -13,7 +14,7 @@ from main import PortfolioHandler
 from news_mvp.collector import poll_sources
 from news_mvp.demo import FixtureModels, INN, prepare
 from news_mvp.funnel import load_registry
-from news_mvp.parser import parse_pending, read_company_news
+from news_mvp.parser import parse_pending, read_company_news, refresh_stored_weights
 from portfolio import workspace
 
 
@@ -83,6 +84,38 @@ class NewsTriggerFlowTests(unittest.TestCase):
     def parse(self):
         return parse_pending(self.news, self.registry_path, self.models,
                              as_of="2026-12-02", workspace_path=self.app)
+
+    def test_existing_scores_and_delivered_cells_upgrade_without_inference(self):
+        self.add_category()
+        self.source["rank"] = 2
+        self.entries = {"sales": SALE}
+        self.collect()
+        current = self.parse()["run_id"]
+        with closing(sqlite3.connect(self.news)) as db, db:
+            settings = json.loads(db.execute("SELECT settings FROM news_runs WHERE id=?", (current,)).fetchone()[0])
+            settings["source_weight"] = "2/(1+rank)"
+            payload = json.dumps(settings, ensure_ascii=False, sort_keys=True)
+            legacy = hashlib.sha256(payload.encode()).hexdigest()
+            db.execute("INSERT INTO news_runs (id,settings) VALUES (?,?)", (legacy, payload))
+            for table in ("news_scores", "news_done", "news_stream_active", "news_stream_requested",
+                          "news_trigger_delivery"):
+                db.execute(f"UPDATE {table} SET run_id=? WHERE run_id=?", (legacy, current))
+            db.execute("DELETE FROM news_runs WHERE id=?", (current,))
+            db.execute("DROP VIEW news_weighted_scores")
+            db.execute("""CREATE VIEW news_weighted_scores AS
+                          SELECT s.impact * 2.0 / (1 + a.source_rank) AS impact
+                          FROM news_scores s JOIN articles a ON a.id=s.article_id""")
+        with closing(sqlite3.connect(self.app)) as db, db:
+            db.execute("UPDATE news_signals SET furniture=? WHERE inn=?", (1 / 3, INN))
+
+        # Read-only consumers can open frozen databases without upgrading them.
+        self.assertEqual(read_company_news(self.news, INN)["items"][0]["impact"], .375)
+        refresh_stored_weights(self.news, self.app)
+        with closing(sqlite3.connect(self.news)) as db:
+            self.assertEqual(db.execute("SELECT impact FROM news_weighted_scores").fetchone()[0], .375)
+        self.assertEqual(workspace.company_signals(self.app, INN)[0]["score"], .375)
+        report = self.parse()
+        self.assertEqual((report["run_id"], report["processed_now"], len(self.models.calls)), (legacy, 0, 1))
 
     def test_new_category_only_applies_to_new_articles_and_their_confirmed_companies(self):
         self.entries = {"old": OLD, "old-filtered": UNRELATED}

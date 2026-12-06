@@ -15,7 +15,7 @@ from urllib.parse import parse_qs, urlencode, urlsplit
 
 from news_mvp.jobs import NewsJobs
 from news_mvp.model_profile import InvalidProfile, profile_status
-from news_mvp.parser import read_latest_news_estimate
+from news_mvp.parser import read_latest_news_estimate, refresh_stored_weights
 from news_mvp.sources import DEFAULT_SOURCES
 from news_mvp.trigger_signals import read_trigger_progress
 from portfolio import workspace
@@ -359,6 +359,10 @@ def main():
     create_demo(DATABASE)
     PortfolioHandler.workspace_path = args.app_db
     workspace.init(args.app_db, company_names(db_path=args.registry_db))
+    try:
+        refresh_stored_weights(args.news_db, args.app_db)
+    except sqlite3.Error as exc:
+        print(f"Не удалось обновить веса источников в новостной базе: {exc}", file=sys.stderr)
     with ThreadingHTTPServer(("127.0.0.1", args.port), PortfolioHandler) as server:
         server.news_db = args.news_db
         server.registry_db = args.registry_db

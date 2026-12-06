@@ -104,9 +104,9 @@ function showAdvice(data) {
 
 function newsDetails(item) {
   const details = el("details");
-  details.append(el("summary", "", item.title + " · оценка события " + factorPoints.format(item.impact)));
+  details.append(el("summary", "", item.title + " · сигнал " + factorPoints.format(100 * item.impact)));
   if (item.excerpt) details.append(el("p", "", item.excerpt));
-  details.append(el("p", "", "Оценка модели " + factorPoints.format(item.raw_impact) +
+  details.append(el("p", "", "Исходная оценка события " + factorPoints.format(100 * item.raw_impact) + " по шкале от −100 до +100" +
     " · ранг источника " + item.source_rank + " · вес " + percentValue(100 * item.source_weight) + "."));
   const source = el("p");
   source.append(newsLink([item.source, dateText(item.published_at)].filter(Boolean).join(" · "), item.url));
@@ -126,6 +126,10 @@ function showSignals(company) {
     return;
   }
   if (items.length) {
+    const summary = Number.isFinite(company.risk_news_delta_pp)
+      ? "Новости изменили индекс на " + factorPoints.format(company.risk_news_delta_pp) + " п. п."
+      : "Для расчёта изменения индекса нужны финансовые данные.";
+    box.append(el("p", "", summary));
     const row = el("div", "signal");
     const details = newsDetails(items[0]);
     if (items.length > 1) {
