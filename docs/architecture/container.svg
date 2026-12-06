@@ -1,0 +1,145 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1760" height="1126" viewBox="0 0 1760 1126" font-family="'Segoe UI', Inter, Roboto, Arial, sans-serif">
+<title>Портфель МСП — контейнеры</title><defs><marker id="arrow-ui" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#d4541e"/></marker><marker id="arrow-http" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1f5fa8"/></marker><marker id="arrow-web" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#9a6a12"/></marker><marker id="arrow-llm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#7048b8"/></marker><marker id="arrow-sql" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#16806a"/></marker><marker id="arrow-call" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#4f5f73"/></marker></defs>
+<rect width="1760" height="1126" fill="#ffffff"/>
+<text x="40" y="52.0" font-size="28" font-weight="700" fill="#16263b" text-anchor="start">Портфель МСП — контейнеры</text>
+<text x="40" y="82.0" font-size="15.5" font-weight="400" fill="#5e6f84" text-anchor="start">Уровень 2 · контейнеры: из каких запускаемых частей состоит система и как они связаны</text>
+<rect x="470" y="95" width="1270" height="440" rx="16" fill="none" stroke="#7d8ea3" stroke-width="2" stroke-dasharray="10 7"/>
+<text x="488" y="501.0" font-size="17" font-weight="700" fill="#16263b" text-anchor="start">Портфель МСП</text>
+<text x="488" y="521.0" font-size="13" font-weight="400" fill="#5e6f84" text-anchor="start">[Программная система]</text>
+<path d="M330,215 L540,215" fill="none" stroke="#ffffff" stroke-width="8" stroke-linejoin="round"/>
+<path d="M330,215 L540,215" fill="none" stroke="#d4541e" stroke-width="2.4" stroke-linejoin="round" marker-end="url(#arrow-ui)"/>
+<path d="M540,300 L330,300" fill="none" stroke="#ffffff" stroke-width="8" stroke-linejoin="round"/>
+<path d="M540,300 L330,300" fill="none" stroke="#d4541e" stroke-width="2.4" stroke-linejoin="round" marker-end="url(#arrow-ui)"/>
+<path d="M330,610 L640,610 L640,460" fill="none" stroke="#ffffff" stroke-width="8" stroke-linejoin="round"/>
+<path d="M330,610 L640,610 L640,460" fill="none" stroke="#d4541e" stroke-width="2.4" stroke-linejoin="round" marker-end="url(#arrow-ui)"/>
+<path d="M720,460 L720,700 L330,700" fill="none" stroke="#ffffff" stroke-width="8" stroke-linejoin="round"/>
+<path d="M720,460 L720,700 L330,700" fill="none" stroke="#d4541e" stroke-width="2.4" stroke-linejoin="round" marker-end="url(#arrow-ui)"/>
+<path d="M870,245 L1000,245" fill="none" stroke="#ffffff" stroke-width="8" stroke-linejoin="round"/>
+<path d="M870,245 L1000,245" fill="none" stroke="#1f5fa8" stroke-width="2.4" stroke-linejoin="round" marker-end="url(#arrow-http)"/>
+<path d="M1000,345 L870,345" fill="none" stroke="#ffffff" stroke-width="8" stroke-linejoin="round"/>
+<path d="M1000,345 L870,345" fill="none" stroke="#1f5fa8" stroke-width="2.4" stroke-linejoin="round" marker-end="url(#arrow-http)"/>
+<path d="M1330,300 L1450,300" fill="none" stroke="#ffffff" stroke-width="8" stroke-linejoin="round"/>
+<path d="M1330,300 L1450,300" fill="none" stroke="#16806a" stroke-width="2.4" stroke-linejoin="round" marker-end="url(#arrow-sql)"/>
+<path d="M1080,460 L1080,620 L820,620 L820,780" fill="none" stroke="#ffffff" stroke-width="8" stroke-linejoin="round"/>
+<path d="M1080,460 L1080,620 L820,620 L820,780" fill="none" stroke="#9a6a12" stroke-width="2.4" stroke-linejoin="round" marker-end="url(#arrow-web)"/>
+<path d="M1170,460 L1170,770" fill="none" stroke="#ffffff" stroke-width="8" stroke-linejoin="round"/>
+<path d="M1170,460 L1170,770" fill="none" stroke="#16806a" stroke-width="2.4" stroke-linejoin="round" marker-end="url(#arrow-sql)"/>
+<path d="M1260,460 L1260,620 L1570,620 L1570,780" fill="none" stroke="#ffffff" stroke-width="8" stroke-linejoin="round"/>
+<path d="M1260,460 L1260,620 L1570,620 L1570,780" fill="none" stroke="#7048b8" stroke-width="2.4" stroke-linejoin="round" marker-end="url(#arrow-llm)"/>
+<g id="manager">
+<rect x="40" y="190" width="290" height="170" rx="26" fill="#1d3a5c"/>
+<circle cx="185.0" cy="184" r="34" fill="#1d3a5c" stroke="#ffffff" stroke-width="4"/>
+<text x="185.0" y="266.4" font-size="20" font-weight="700" fill="#ffffff" text-anchor="middle">Менеджер банка</text>
+<text x="185.0" y="288.4" font-size="13" font-weight="400" fill="#d8e3ef" text-anchor="middle">[Человек]</text>
+<text x="185.0" y="316.4" font-size="14.5" font-weight="400" fill="#ffffff" text-anchor="middle">Смотрит риски</text>
+<text x="185.0" y="335.6" font-size="14.5" font-weight="400" fill="#ffffff" text-anchor="middle">и рекомендации</text>
+</g>
+<g id="admin">
+<rect x="40" y="600" width="290" height="170" rx="26" fill="#1d3a5c"/>
+<circle cx="185.0" cy="594" r="34" fill="#1d3a5c" stroke="#ffffff" stroke-width="4"/>
+<text x="185.0" y="686.0" font-size="20" font-weight="700" fill="#ffffff" text-anchor="middle">Администратор</text>
+<text x="185.0" y="708.0" font-size="13" font-weight="400" fill="#d8e3ef" text-anchor="middle">[Человек]</text>
+<text x="185.0" y="736.0" font-size="14.5" font-weight="400" fill="#ffffff" text-anchor="middle">Триггеры, сбор, модель</text>
+</g>
+<g id="web">
+<rect x="540" y="160" width="330" height="300" rx="12" fill="#3a73aa" stroke="#3a73aa" stroke-width="1.5"/>
+<text x="705.0" y="260.7" font-size="20" font-weight="700" fill="#ffffff" text-anchor="middle">Веб-интерфейс</text>
+<text x="705.0" y="282.7" font-size="13" font-weight="400" fill="#d8e3ef" text-anchor="middle">[Контейнер: HTML, CSS, JavaScript]</text>
+<text x="705.0" y="310.7" font-size="14.5" font-weight="400" fill="#ffffff" text-anchor="middle">Менеджер: списки, карточка,</text>
+<text x="705.0" y="329.9" font-size="14.5" font-weight="400" fill="#ffffff" text-anchor="middle">✓ / ✗ полезности.</text>
+<text x="705.0" y="349.0" font-size="14.5" font-weight="400" fill="#ffffff" text-anchor="middle">Админка: триггеры, запуск</text>
+<text x="705.0" y="368.1" font-size="14.5" font-weight="400" fill="#ffffff" text-anchor="middle">сбора, модель, портфель</text>
+<text x="705.0" y="387.3" font-size="14.5" font-weight="400" fill="#ffffff" text-anchor="middle">подробно</text>
+</g>
+<g id="backend">
+<rect x="1000" y="160" width="330" height="300" rx="12" fill="#3a73aa" stroke="#3a73aa" stroke-width="1.5"/>
+<text x="1165.0" y="279.9" font-size="20" font-weight="700" fill="#ffffff" text-anchor="middle">Backend</text>
+<text x="1165.0" y="301.9" font-size="13" font-weight="400" fill="#d8e3ef" text-anchor="middle">[Контейнер: Python 3.9, http.server]</text>
+<text x="1165.0" y="329.9" font-size="14.5" font-weight="400" fill="#ffffff" text-anchor="middle">JSON API, расписание сбора,</text>
+<text x="1165.0" y="349.0" font-size="14.5" font-weight="400" fill="#ffffff" text-anchor="middle">разбор новостей, индекс</text>
+<text x="1165.0" y="368.1" font-size="14.5" font-weight="400" fill="#ffffff" text-anchor="middle">риска и доход банка</text>
+</g>
+<g id="db">
+<path d="M1450,158 v304 a135.0,18 0 0 0 270,0 v-304" fill="#3a73aa" stroke="#3a73aa"/>
+<ellipse cx="1585.0" cy="158" rx="135.0" ry="18" fill="#3a73aa" stroke="#ffffff" stroke-opacity=".55" stroke-width="2"/>
+<text x="1585.0" y="252.6" font-size="20" font-weight="700" fill="#ffffff" text-anchor="middle">Хранилище сигналов</text>
+<text x="1585.0" y="274.6" font-size="13" font-weight="400" fill="#d8e3ef" text-anchor="middle">[Контейнер: SQLite]</text>
+<text x="1585.0" y="302.6" font-size="14.5" font-weight="400" fill="#ffffff" text-anchor="middle">news.sqlite3 — очередь</text>
+<text x="1585.0" y="321.7" font-size="14.5" font-weight="400" fill="#ffffff" text-anchor="middle">статей, оценки, цитаты</text>
+<text x="1585.0" y="360.0" font-size="14.5" font-weight="400" fill="#ffffff" text-anchor="middle">app.sqlite3 — триггеры,</text>
+<text x="1585.0" y="379.1" font-size="14.5" font-weight="400" fill="#ffffff" text-anchor="middle">сигналы, отметки</text>
+<text x="1585.0" y="417.4" font-size="14.5" font-weight="400" fill="#ffffff" text-anchor="middle">*.jobs — расписание</text>
+</g>
+<g id="sources">
+<rect x="600" y="780" width="320" height="160" rx="12" fill="#8a95a4" stroke="#8a95a4" stroke-width="1.5"/>
+<text x="760.0" y="839.4" font-size="20" font-weight="700" fill="#ffffff" text-anchor="middle">Источники новостей</text>
+<text x="760.0" y="861.4" font-size="13" font-weight="400" fill="#d8e3ef" text-anchor="middle">[Внешняя система]</text>
+<text x="760.0" y="889.4" font-size="14.5" font-weight="400" fill="#ffffff" text-anchor="middle">Сайты и разделы, каталог</text>
+<text x="760.0" y="908.6" font-size="14.5" font-weight="400" fill="#ffffff" text-anchor="middle">data/news_sources.json</text>
+</g>
+<g id="registry">
+<path d="M1010,788 v144 a160.0,18 0 0 0 320,0 v-144" fill="#8a95a4" stroke="#8a95a4"/>
+<ellipse cx="1170.0" cy="788" rx="160.0" ry="18" fill="#8a95a4" stroke="#ffffff" stroke-opacity=".55" stroke-width="2"/>
+<text x="1170.0" y="850.4" font-size="20" font-weight="700" fill="#ffffff" text-anchor="middle">Реестр МСП</text>
+<text x="1170.0" y="872.4" font-size="13" font-weight="400" fill="#d8e3ef" text-anchor="middle">[Внешние данные · копия drones.db]</text>
+<text x="1170.0" y="900.4" font-size="14.5" font-weight="400" fill="#ffffff" text-anchor="middle">ИНН, регион, ОКВЭД,</text>
+<text x="1170.0" y="919.6" font-size="14.5" font-weight="400" fill="#ffffff" text-anchor="middle">отчётность ФНС</text>
+</g>
+<g id="llm">
+<rect x="1420" y="780" width="300" height="160" rx="12" fill="#8a95a4" stroke="#8a95a4" stroke-width="1.5"/>
+<text x="1570.0" y="839.4" font-size="20" font-weight="700" fill="#ffffff" text-anchor="middle">LLM · Qwen</text>
+<text x="1570.0" y="861.4" font-size="13" font-weight="400" fill="#d8e3ef" text-anchor="middle">[Внешняя система]</text>
+<text x="1570.0" y="889.4" font-size="14.5" font-weight="400" fill="#ffffff" text-anchor="middle">Gradio API, Ollama</text>
+<text x="1570.0" y="908.6" font-size="14.5" font-weight="400" fill="#ffffff" text-anchor="middle">или API банка</text>
+</g>
+<text x="400" y="171.0" font-size="13.5" font-weight="500" fill="#16263b" text-anchor="middle" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">Смотрит списки,</text>
+<text x="400" y="186.5" font-size="13.5" font-weight="500" fill="#16263b" text-anchor="middle" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">ставит ✓ / ✗</text>
+<text x="400" y="202.0" font-size="12.5" font-weight="700" fill="#d4541e" text-anchor="middle" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">[браузер]</text>
+<text x="400" y="330.0" font-size="13.5" font-weight="500" fill="#16263b" text-anchor="middle" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">Риски и</text>
+<text x="400" y="345.5" font-size="13.5" font-weight="500" fill="#16263b" text-anchor="middle" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">рекомендации</text>
+<text x="400" y="361.0" font-size="12.5" font-weight="700" fill="#d4541e" text-anchor="middle" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">[HTML]</text>
+<text x="470" y="565.0" font-size="13.5" font-weight="500" fill="#16263b" text-anchor="middle" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">Триггеры, запуск сбора,</text>
+<text x="470" y="580.5" font-size="13.5" font-weight="500" fill="#16263b" text-anchor="middle" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">выбор модели</text>
+<text x="470" y="596.0" font-size="12.5" font-weight="700" fill="#d4541e" text-anchor="middle" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">[браузер · JSON]</text>
+<text x="525" y="713.0" font-size="13.5" font-weight="500" fill="#16263b" text-anchor="middle" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">Риски, статус сбора,</text>
+<text x="525" y="728.5" font-size="13.5" font-weight="500" fill="#16263b" text-anchor="middle" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">CSV отметок</text>
+<text x="525" y="744.0" font-size="12.5" font-weight="700" fill="#d4541e" text-anchor="middle" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">[HTML · CSV]</text>
+<text x="935" y="220.0" font-size="13.5" font-weight="500" fill="#16263b" text-anchor="middle" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">Запросы</text>
+<text x="935" y="236.0" font-size="12.5" font-weight="700" fill="#1f5fa8" text-anchor="middle" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">[HTTP · JSON]</text>
+<text x="935" y="375.0" font-size="13.5" font-weight="500" fill="#16263b" text-anchor="middle" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">Данные</text>
+<text x="935" y="391.0" font-size="12.5" font-weight="700" fill="#1f5fa8" text-anchor="middle" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">[JSON]</text>
+<text x="1390" y="245.0" font-size="13.5" font-weight="500" fill="#16263b" text-anchor="middle" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">Читает</text>
+<text x="1390" y="260.5" font-size="13.5" font-weight="500" fill="#16263b" text-anchor="middle" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">и пишет</text>
+<text x="1390" y="276.0" font-size="12.5" font-weight="700" fill="#16806a" text-anchor="middle" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">[SQL]</text>
+<text x="950" y="588.0" font-size="13.5" font-weight="500" fill="#16263b" text-anchor="middle" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">Новые публикации</text>
+<text x="950" y="604.0" font-size="12.5" font-weight="700" fill="#9a6a12" text-anchor="middle" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">[HTTPS · RSS/HTML]</text>
+<text x="1180" y="645.0" font-size="13.5" font-weight="500" fill="#16263b" text-anchor="start" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">Адресаты,</text>
+<text x="1180" y="660.5" font-size="13.5" font-weight="500" fill="#16263b" text-anchor="start" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">отчётность</text>
+<text x="1180" y="676.0" font-size="12.5" font-weight="700" fill="#16806a" text-anchor="start" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">[SQL · только чтение]</text>
+<text x="1415" y="565.0" font-size="13.5" font-weight="500" fill="#16263b" text-anchor="middle" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">3 задачи: факты,</text>
+<text x="1415" y="580.5" font-size="13.5" font-weight="500" fill="#16263b" text-anchor="middle" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">охват, оценка</text>
+<text x="1415" y="596.0" font-size="12.5" font-weight="700" fill="#7048b8" text-anchor="middle" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">[HTTPS · JSON]</text>
+<line x1="40" y1="1010" x2="1720" y2="1010" stroke="#dbe2ea"/>
+<text x="40" y="1036.0" font-size="13" font-weight="700" fill="#5e6f84" text-anchor="start">Элементы</text>
+<circle cx="139" cy="1029" r="8" fill="#1d3a5c"/>
+<text x="156" y="1036.0" font-size="13" font-weight="400" fill="#16263b" text-anchor="start">Человек</text>
+<rect x="235.2" y="1022" width="18" height="14" rx="3" fill="#3a73aa" stroke="#3a73aa"/>
+<text x="261.2" y="1036.0" font-size="13" font-weight="400" fill="#16263b" text-anchor="start">Контейнер</text>
+<rect x="355.59999999999997" y="1022" width="18" height="14" rx="3" fill="#8a95a4" stroke="#8a95a4"/>
+<text x="381.59999999999997" y="1036.0" font-size="13" font-weight="400" fill="#16263b" text-anchor="start">Внешняя система</text>
+<path d="M521.5999999999999,1024 v10 a9,4 0 0 0 18,0 v-10" fill="#3a73aa"/><ellipse cx="530.5999999999999" cy="1024" rx="9" ry="4" fill="#3a73aa" stroke="#fff"/>
+<text x="547.5999999999999" y="1036.0" font-size="13" font-weight="400" fill="#16263b" text-anchor="start">База данных</text>
+<path d="M657.1999999999999,1024 v10 a9,4 0 0 0 18,0 v-10" fill="#8a95a4"/><ellipse cx="666.1999999999999" cy="1024" rx="9" ry="4" fill="#8a95a4" stroke="#fff"/>
+<text x="683.1999999999999" y="1036.0" font-size="13" font-weight="400" fill="#16263b" text-anchor="start">Внешние данные</text>
+<text x="40" y="1066.0" font-size="13" font-weight="700" fill="#5e6f84" text-anchor="start">Связи</text>
+<line x1="130" y1="1061" x2="164" y2="1061" stroke="#d4541e" stroke-width="3" marker-end="url(#arrow-ui)"/>
+<text x="176" y="1066.0" font-size="13" font-weight="400" fill="#16263b" text-anchor="start">Работа в браузере · HTML-страницы</text>
+<line x1="440.29999999999995" y1="1061" x2="474.29999999999995" y2="1061" stroke="#1f5fa8" stroke-width="3" marker-end="url(#arrow-http)"/>
+<text x="486.29999999999995" y="1066.0" font-size="13" font-weight="400" fill="#16263b" text-anchor="start">HTTP · JSON — API приложения на 127.0.0.1</text>
+<line x1="807.3999999999999" y1="1061" x2="841.3999999999999" y2="1061" stroke="#9a6a12" stroke-width="3" marker-end="url(#arrow-web)"/>
+<text x="853.3999999999999" y="1066.0" font-size="13" font-weight="400" fill="#16263b" text-anchor="start">HTTPS · RSS / Atom / HTML — новостные сайты</text>
+<line x1="1188.6999999999998" y1="1061" x2="1222.6999999999998" y2="1061" stroke="#7048b8" stroke-width="3" marker-end="url(#arrow-llm)"/>
+<text x="1234.6999999999998" y="1066.0" font-size="13" font-weight="400" fill="#16263b" text-anchor="start">HTTPS · JSON — LLM (Qwen, Ollama или API банка)</text>
+<line x1="130" y1="1087" x2="164" y2="1087" stroke="#16806a" stroke-width="3" marker-end="url(#arrow-sql)"/>
+<text x="176" y="1092.0" font-size="13" font-weight="400" fill="#16263b" text-anchor="start">SQL · SQLite — локальные файлы в data/</text>
+</svg>

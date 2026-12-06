@@ -1,0 +1,3 @@
+.msp-cache/
+*.db
+*.db.build.lock

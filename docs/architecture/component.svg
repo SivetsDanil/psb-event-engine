@@ -1,0 +1,192 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1900" height="1476" viewBox="0 0 1900 1476" font-family="'Segoe UI', Inter, Roboto, Arial, sans-serif">
+<title>Backend — компоненты</title><defs><marker id="arrow-ui" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#d4541e"/></marker><marker id="arrow-http" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1f5fa8"/></marker><marker id="arrow-web" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#9a6a12"/></marker><marker id="arrow-llm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#7048b8"/></marker><marker id="arrow-sql" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#16806a"/></marker><marker id="arrow-call" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#4f5f73"/></marker></defs>
+<rect width="1900" height="1476" fill="#ffffff"/>
+<text x="40" y="52.0" font-size="28" font-weight="700" fill="#16263b" text-anchor="start">Backend — компоненты</text>
+<text x="40" y="82.0" font-size="15.5" font-weight="400" fill="#5e6f84" text-anchor="start">Уровень 3 · компоненты: что внутри Backend и как новость проходит путь от сайта до оценки по ИНН</text>
+<rect x="380" y="110" width="900" height="1120" rx="16" fill="none" stroke="#7d8ea3" stroke-width="2" stroke-dasharray="10 7"/>
+<text x="398" y="1196.0" font-size="17" font-weight="700" fill="#16263b" text-anchor="start">Backend</text>
+<text x="398" y="1216.0" font-size="13" font-weight="400" fill="#5e6f84" text-anchor="start">[Контейнер: Python 3.9, стандартная библиотека]</text>
+<rect x="855" y="415" width="410" height="800" rx="18" fill="#eef4fb" stroke="#8fb0d3" stroke-width="2"/>
+<text x="875" y="443.0" font-size="17" font-weight="700" fill="#16263b" text-anchor="start">Конвейер новостей</text>
+<text x="875" y="462.0" font-size="13" font-weight="400" fill="#5e6f84" text-anchor="start">[пайплайн: шаги 1 → 2 → 3 строго по очереди]</text>
+<path d="M300,225 L420,225" fill="none" stroke="#ffffff" stroke-width="8" stroke-linejoin="round"/>
+<path d="M300,225 L420,225" fill="none" stroke="#1f5fa8" stroke-width="2.4" stroke-linejoin="round" marker-end="url(#arrow-http)"/>
+<path d="M420,295 L300,295" fill="none" stroke="#ffffff" stroke-width="8" stroke-linejoin="round"/>
+<path d="M420,295 L300,295" fill="none" stroke="#1f5fa8" stroke-width="2.4" stroke-linejoin="round" marker-end="url(#arrow-http)"/>
+<path d="M760,250 L880,250" fill="none" stroke="#ffffff" stroke-width="8" stroke-linejoin="round"/>
+<path d="M760,250 L880,250" fill="none" stroke="#4f5f73" stroke-width="2.4" stroke-linejoin="round" marker-end="url(#arrow-call)"/>
+<path d="M1240,250 L1430,250" fill="none" stroke="#ffffff" stroke-width="8" stroke-linejoin="round"/>
+<path d="M1240,250 L1430,250" fill="none" stroke="#16806a" stroke-width="2.4" stroke-linejoin="round" marker-end="url(#arrow-sql)"/>
+<path d="M590,330 L590,500" fill="none" stroke="#ffffff" stroke-width="8" stroke-linejoin="round"/>
+<path d="M590,330 L590,500" fill="none" stroke="#4f5f73" stroke-width="2.4" stroke-linejoin="round" marker-end="url(#arrow-call)"/>
+<path d="M760,560 L855,560" fill="none" stroke="#ffffff" stroke-width="8" stroke-linejoin="round"/>
+<path d="M760,560 L855,560" fill="none" stroke="#4f5f73" stroke-width="2.4" stroke-linejoin="round" marker-end="url(#arrow-call)"/>
+<path d="M1240,510 L1300,510 L1300,320 L1430,320" fill="none" stroke="#ffffff" stroke-width="8" stroke-linejoin="round"/>
+<path d="M1240,510 L1300,510 L1300,320 L1430,320" fill="none" stroke="#16806a" stroke-width="2.4" stroke-linejoin="round" marker-end="url(#arrow-sql)"/>
+<path d="M740,330 L740,385 L1292,385 A8,8 0 0 1 1308,385 L1360,385 L1360,520 L1430,520" fill="none" stroke="#ffffff" stroke-width="8" stroke-linejoin="round"/>
+<path d="M740,330 L740,385 L1292,385 A8,8 0 0 1 1308,385 L1360,385 L1360,520 L1430,520" fill="none" stroke="#16806a" stroke-width="2.4" stroke-linejoin="round" marker-end="url(#arrow-sql)"/>
+<path d="M1240,595 L1430,595" fill="none" stroke="#ffffff" stroke-width="8" stroke-linejoin="round"/>
+<path d="M1240,595 L1430,595" fill="none" stroke="#16806a" stroke-width="2.4" stroke-linejoin="round" marker-end="url(#arrow-sql)"/>
+<path d="M1200,640 L1200,690 L1330,690 L1330,850 L1430,850" fill="none" stroke="#ffffff" stroke-width="8" stroke-linejoin="round"/>
+<path d="M1200,640 L1200,690 L1330,690 L1330,850 L1430,850" fill="none" stroke="#9a6a12" stroke-width="2.4" stroke-linejoin="round" marker-end="url(#arrow-web)"/>
+<path d="M1060,640 L1060,730" fill="none" stroke="#ffffff" stroke-width="8" stroke-linejoin="round"/>
+<path d="M1060,640 L1060,730" fill="none" stroke="#4f5f73" stroke-width="2.4" stroke-linejoin="round" marker-end="url(#arrow-call)"/>
+<path d="M1240,875 L1390,875 L1390,1050 L1430,1050" fill="none" stroke="#ffffff" stroke-width="8" stroke-linejoin="round"/>
+<path d="M1240,875 L1390,875 L1390,1050 L1430,1050" fill="none" stroke="#7048b8" stroke-width="2.4" stroke-linejoin="round" marker-end="url(#arrow-llm)"/>
+<path d="M1060,880 L1060,970" fill="none" stroke="#ffffff" stroke-width="8" stroke-linejoin="round"/>
+<path d="M1060,880 L1060,970" fill="none" stroke="#4f5f73" stroke-width="2.4" stroke-linejoin="round" marker-end="url(#arrow-call)"/>
+<path d="M1240,1130 L1430,1130" fill="none" stroke="#ffffff" stroke-width="8" stroke-linejoin="round"/>
+<path d="M1240,1130 L1430,1130" fill="none" stroke="#7048b8" stroke-width="2.4" stroke-linejoin="round" marker-end="url(#arrow-llm)"/>
+<path d="M1180,1200 L1180,1240 L1820,1240 L1820,630 L1760,630" fill="none" stroke="#ffffff" stroke-width="8" stroke-linejoin="round"/>
+<path d="M1180,1200 L1180,1240 L1820,1240 L1820,630 L1760,630" fill="none" stroke="#16806a" stroke-width="2.4" stroke-linejoin="round" marker-end="url(#arrow-sql)"/>
+<path d="M1000,1200 L1000,1275 L1860,1275 L1860,250 L1760,250" fill="none" stroke="#ffffff" stroke-width="8" stroke-linejoin="round"/>
+<path d="M1000,1200 L1000,1275 L1860,1275 L1860,250 L1760,250" fill="none" stroke="#16806a" stroke-width="2.4" stroke-linejoin="round" marker-end="url(#arrow-sql)"/>
+<g id="web">
+<rect x="30" y="170" width="270" height="170" rx="12" fill="#3a73aa" stroke="#3a73aa" stroke-width="1.5"/>
+<text x="165.0" y="234.4" font-size="20" font-weight="700" fill="#ffffff" text-anchor="middle">Веб-интерфейс</text>
+<text x="165.0" y="256.4" font-size="13" font-weight="400" fill="#d8e3ef" text-anchor="middle">[Контейнер: HTML, CSS, JS]</text>
+<text x="165.0" y="284.4" font-size="14.5" font-weight="400" fill="#ffffff" text-anchor="middle">Страницы менеджера</text>
+<text x="165.0" y="303.6" font-size="14.5" font-weight="400" fill="#ffffff" text-anchor="middle">и админки</text>
+</g>
+<g id="router">
+<rect x="420" y="170" width="340" height="160" rx="12" fill="#dce9f6" stroke="#7f9fc0" stroke-width="1.5"/>
+<text x="590.0" y="229.4" font-size="20" font-weight="700" fill="#16263b" text-anchor="middle">Маршрутизатор</text>
+<text x="590.0" y="251.4" font-size="13" font-weight="400" fill="#5e6f84" text-anchor="middle">[Компонент: http.server · main.py]</text>
+<text x="590.0" y="279.4" font-size="14.5" font-weight="400" fill="#16263b" text-anchor="middle">Страницы и JSON API, приём</text>
+<text x="590.0" y="298.6" font-size="14.5" font-weight="400" fill="#16263b" text-anchor="middle">отметок и новых триггеров</text>
+</g>
+<g id="scoring">
+<rect x="880" y="170" width="360" height="160" rx="12" fill="#dce9f6" stroke="#7f9fc0" stroke-width="1.5"/>
+<text x="1060.0" y="229.4" font-size="20" font-weight="700" fill="#16263b" text-anchor="middle">Скоринг портфеля</text>
+<text x="1060.0" y="251.4" font-size="13" font-weight="400" fill="#5e6f84" text-anchor="middle">[Компонент: portfolio/*.py]</text>
+<text x="1060.0" y="279.4" font-size="14.5" font-weight="400" fill="#16263b" text-anchor="middle">Индекс риска, сценарии</text>
+<text x="1060.0" y="298.6" font-size="14.5" font-weight="400" fill="#16263b" text-anchor="middle">дохода, подбор продукта</text>
+</g>
+<g id="ticker">
+<rect x="420" y="500" width="340" height="160" rx="12" fill="#dce9f6" stroke="#7f9fc0" stroke-width="1.5"/>
+<text x="590.0" y="559.4" font-size="20" font-weight="700" fill="#16263b" text-anchor="middle">Планировщик</text>
+<text x="590.0" y="581.4" font-size="13" font-weight="400" fill="#5e6f84" text-anchor="middle">[Компонент: поток NewsJobs · jobs.py]</text>
+<text x="590.0" y="609.4" font-size="14.5" font-weight="400" fill="#16263b" text-anchor="middle">Запуск раз в 12 часов</text>
+<text x="590.0" y="628.6" font-size="14.5" font-weight="400" fill="#16263b" text-anchor="middle">или по кнопке в админке</text>
+</g>
+<g id="collector">
+<rect x="880" y="480" width="360" height="160" rx="12" fill="#dce9f6" stroke="#7f9fc0" stroke-width="1.5"/>
+<text x="1060.0" y="529.9" font-size="20" font-weight="700" fill="#16263b" text-anchor="middle">1. Сборщик</text>
+<text x="1060.0" y="551.9" font-size="13" font-weight="400" fill="#5e6f84" text-anchor="middle">[Компонент: collector.py, publisher.py]</text>
+<text x="1060.0" y="579.9" font-size="14.5" font-weight="400" fill="#16263b" text-anchor="middle">Обходит каталог, оставляет</text>
+<text x="1060.0" y="599.0" font-size="14.5" font-weight="400" fill="#16263b" text-anchor="middle">статьи с компаниями реестра</text>
+<text x="1060.0" y="618.1" font-size="14.5" font-weight="400" fill="#16263b" text-anchor="middle">и словами триггеров</text>
+</g>
+<g id="parser">
+<rect x="880" y="730" width="360" height="150" rx="12" fill="#dce9f6" stroke="#7f9fc0" stroke-width="1.5"/>
+<text x="1060.0" y="784.4" font-size="20" font-weight="700" fill="#16263b" text-anchor="middle">2. Парсер</text>
+<text x="1060.0" y="806.4" font-size="13" font-weight="400" fill="#5e6f84" text-anchor="middle">[Компонент: parser.py, models.py]</text>
+<text x="1060.0" y="834.4" font-size="14.5" font-weight="400" fill="#16263b" text-anchor="middle">Факт, участники</text>
+<text x="1060.0" y="853.6" font-size="14.5" font-weight="400" fill="#16263b" text-anchor="middle">и цитата из статьи</text>
+</g>
+<g id="matching">
+<rect x="880" y="970" width="360" height="230" rx="12" fill="#dce9f6" stroke="#7f9fc0" stroke-width="1.5"/>
+<text x="1060.0" y="1035.7" font-size="20" font-weight="700" fill="#16263b" text-anchor="middle">3. Подбор</text>
+<text x="1060.0" y="1057.7" font-size="13" font-weight="400" fill="#5e6f84" text-anchor="middle">[Компонент: funnel.py, models.py]</text>
+<text x="1060.0" y="1085.7" font-size="14.5" font-weight="400" fill="#16263b" text-anchor="middle">Ищет адресата по ИНН, названию,</text>
+<text x="1060.0" y="1104.9" font-size="14.5" font-weight="400" fill="#16263b" text-anchor="middle">региону, ОКВЭД. Одна компания,</text>
+<text x="1060.0" y="1124.0" font-size="14.5" font-weight="400" fill="#16263b" text-anchor="middle">группа или отбросить</text>
+<text x="1060.0" y="1143.1" font-size="14.5" font-weight="400" fill="#16263b" text-anchor="middle">при широком круге.</text>
+<text x="1060.0" y="1162.3" font-size="14.5" font-weight="400" fill="#16263b" text-anchor="middle">Оценка влияния от −1 до +1</text>
+</g>
+<g id="registry">
+<path d="M1430,168 v164 a165.0,18 0 0 0 330,0 v-164" fill="#8a95a4" stroke="#8a95a4"/>
+<ellipse cx="1595.0" cy="168" rx="165.0" ry="18" fill="#8a95a4" stroke="#ffffff" stroke-opacity=".55" stroke-width="2"/>
+<text x="1595.0" y="240.4" font-size="20" font-weight="700" fill="#ffffff" text-anchor="middle">Реестр МСП</text>
+<text x="1595.0" y="262.4" font-size="13" font-weight="400" fill="#d8e3ef" text-anchor="middle">[Внешние данные · drones.db]</text>
+<text x="1595.0" y="290.4" font-size="14.5" font-weight="400" fill="#ffffff" text-anchor="middle">ИНН, название, регион,</text>
+<text x="1595.0" y="309.6" font-size="14.5" font-weight="400" fill="#ffffff" text-anchor="middle">ОКВЭД, отчётность</text>
+</g>
+<g id="db">
+<path d="M1430,488 v214 a165.0,18 0 0 0 330,0 v-214" fill="#3a73aa" stroke="#3a73aa"/>
+<ellipse cx="1595.0" cy="488" rx="165.0" ry="18" fill="#3a73aa" stroke="#ffffff" stroke-opacity=".55" stroke-width="2"/>
+<text x="1595.0" y="575.9" font-size="20" font-weight="700" fill="#ffffff" text-anchor="middle">Хранилище сигналов</text>
+<text x="1595.0" y="597.9" font-size="13" font-weight="400" fill="#d8e3ef" text-anchor="middle">[Контейнер: SQLite]</text>
+<text x="1595.0" y="625.9" font-size="14.5" font-weight="400" fill="#ffffff" text-anchor="middle">очередь статей, оценки</text>
+<text x="1595.0" y="645.0" font-size="14.5" font-weight="400" fill="#ffffff" text-anchor="middle">и цитаты по ИНН, триггеры,</text>
+<text x="1595.0" y="664.1" font-size="14.5" font-weight="400" fill="#ffffff" text-anchor="middle">сигналы, отметки</text>
+</g>
+<g id="sources">
+<rect x="1430" y="790" width="330" height="150" rx="12" fill="#8a95a4" stroke="#8a95a4" stroke-width="1.5"/>
+<text x="1595.0" y="844.4" font-size="20" font-weight="700" fill="#ffffff" text-anchor="middle">Источники новостей</text>
+<text x="1595.0" y="866.4" font-size="13" font-weight="400" fill="#d8e3ef" text-anchor="middle">[Внешняя система]</text>
+<text x="1595.0" y="894.4" font-size="14.5" font-weight="400" fill="#ffffff" text-anchor="middle">Сайты и разделы</text>
+<text x="1595.0" y="913.6" font-size="14.5" font-weight="400" fill="#ffffff" text-anchor="middle">с рангом доверия</text>
+</g>
+<g id="llm">
+<rect x="1430" y="1010" width="330" height="160" rx="12" fill="#8a95a4" stroke="#8a95a4" stroke-width="1.5"/>
+<text x="1595.0" y="1069.4" font-size="20" font-weight="700" fill="#ffffff" text-anchor="middle">LLM · Qwen</text>
+<text x="1595.0" y="1091.4" font-size="13" font-weight="400" fill="#d8e3ef" text-anchor="middle">[Внешняя система]</text>
+<text x="1595.0" y="1119.4" font-size="14.5" font-weight="400" fill="#ffffff" text-anchor="middle">Три задачи по JSON-схеме:</text>
+<text x="1595.0" y="1138.6" font-size="14.5" font-weight="400" fill="#ffffff" text-anchor="middle">факты, охват, влияние</text>
+</g>
+<text x="360" y="200.0" font-size="13.5" font-weight="500" fill="#16263b" text-anchor="middle" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">Запросы</text>
+<text x="360" y="216.0" font-size="12.5" font-weight="700" fill="#1f5fa8" text-anchor="middle" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">[HTTP · JSON]</text>
+<text x="360" y="320.0" font-size="13.5" font-weight="500" fill="#16263b" text-anchor="middle" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">Страницы,</text>
+<text x="360" y="335.5" font-size="13.5" font-weight="500" fill="#16263b" text-anchor="middle" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">данные</text>
+<text x="360" y="351.0" font-size="12.5" font-weight="700" fill="#1f5fa8" text-anchor="middle" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">[HTML · JSON]</text>
+<text x="820" y="200.0" font-size="13.5" font-weight="500" fill="#16263b" text-anchor="middle" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">Списки,</text>
+<text x="820" y="215.5" font-size="13.5" font-weight="500" fill="#16263b" text-anchor="middle" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">карточки</text>
+<text x="820" y="231.0" font-size="12.5" font-weight="700" fill="#4f5f73" text-anchor="middle" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">[вызов]</text>
+<text x="1335" y="190.0" font-size="13.5" font-weight="500" fill="#16263b" text-anchor="middle" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">Отчётность,</text>
+<text x="1335" y="205.5" font-size="13.5" font-weight="500" fill="#16263b" text-anchor="middle" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">долги</text>
+<text x="1335" y="221.0" font-size="12.5" font-weight="700" fill="#16806a" text-anchor="middle" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">[SQL]</text>
+<text x="580" y="405.0" font-size="13.5" font-weight="500" fill="#16263b" text-anchor="end" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">Запуск по кнопке,</text>
+<text x="580" y="420.5" font-size="13.5" font-weight="500" fill="#16263b" text-anchor="end" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">расписание</text>
+<text x="580" y="436.0" font-size="12.5" font-weight="700" fill="#4f5f73" text-anchor="end" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">[вызов]</text>
+<text x="808" y="510.0" font-size="13.5" font-weight="500" fill="#16263b" text-anchor="middle" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">Запуск</text>
+<text x="808" y="525.5" font-size="13.5" font-weight="500" fill="#16263b" text-anchor="middle" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">конвейера</text>
+<text x="808" y="541.0" font-size="12.5" font-weight="700" fill="#4f5f73" text-anchor="middle" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">[вызов]</text>
+<text x="1365" y="337.0" font-size="13.5" font-weight="500" fill="#16263b" text-anchor="middle" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">Названия</text>
+<text x="1365" y="352.5" font-size="13.5" font-weight="500" fill="#16263b" text-anchor="middle" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">компаний</text>
+<text x="1365" y="368.0" font-size="12.5" font-weight="700" fill="#16806a" text-anchor="middle" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">[SQL]</text>
+<text x="1030" y="355.0" font-size="13.5" font-weight="500" fill="#16263b" text-anchor="middle" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">Оценки новостей, триггеры, отметки</text>
+<text x="1030" y="371.0" font-size="12.5" font-weight="700" fill="#16806a" text-anchor="middle" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">[SQL · SQLite]</text>
+<text x="1335" y="625.0" font-size="13.5" font-weight="500" fill="#16263b" text-anchor="middle" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">Очередь статей</text>
+<text x="1335" y="641.0" font-size="12.5" font-weight="700" fill="#16806a" text-anchor="middle" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">[SQL]</text>
+<text x="1340" y="735.0" font-size="13.5" font-weight="500" fill="#16263b" text-anchor="start" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">Новые</text>
+<text x="1340" y="750.5" font-size="13.5" font-weight="500" fill="#16263b" text-anchor="start" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">публикации</text>
+<text x="1340" y="766.0" font-size="12.5" font-weight="700" fill="#9a6a12" text-anchor="start" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">[HTTPS · RSS/HTML]</text>
+<text x="1070" y="675.0" font-size="13.5" font-weight="500" fill="#16263b" text-anchor="start" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">Через очередь</text>
+<text x="1070" y="690.5" font-size="13.5" font-weight="500" fill="#16263b" text-anchor="start" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">в базе</text>
+<text x="1380" y="950.0" font-size="13.5" font-weight="500" fill="#16263b" text-anchor="end" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">Факты</text>
+<text x="1380" y="966.0" font-size="12.5" font-weight="700" fill="#7048b8" text-anchor="end" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">[HTTPS · JSON]</text>
+<text x="1070" y="905.0" font-size="13.5" font-weight="500" fill="#16263b" text-anchor="start" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">Событие и</text>
+<text x="1070" y="920.5" font-size="13.5" font-weight="500" fill="#16263b" text-anchor="start" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">участники</text>
+<text x="1070" y="936.0" font-size="12.5" font-weight="700" fill="#4f5f73" text-anchor="start" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">[JSON]</text>
+<text x="1335" y="1145.0" font-size="13.5" font-weight="500" fill="#16263b" text-anchor="middle" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">Охват</text>
+<text x="1335" y="1160.5" font-size="13.5" font-weight="500" fill="#16263b" text-anchor="middle" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">и оценка</text>
+<text x="1335" y="1176.0" font-size="12.5" font-weight="700" fill="#7048b8" text-anchor="middle" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">[HTTPS · JSON]</text>
+<text x="1500" y="1210.0" font-size="13.5" font-weight="500" fill="#16263b" text-anchor="middle" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">Новость приписана компании или группе: оценка и цитата</text>
+<text x="1500" y="1226.0" font-size="12.5" font-weight="700" fill="#16806a" text-anchor="middle" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">[SQL]</text>
+<text x="1430" y="1302.0" font-size="13.5" font-weight="500" fill="#16263b" text-anchor="middle" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">Кандидаты по ИНН, названию, региону, ОКВЭД</text>
+<text x="1430" y="1318.0" font-size="12.5" font-weight="700" fill="#16806a" text-anchor="middle" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">[SQL · только чтение]</text>
+<line x1="40" y1="1360" x2="1860" y2="1360" stroke="#dbe2ea"/>
+<text x="40" y="1386.0" font-size="13" font-weight="700" fill="#5e6f84" text-anchor="start">Элементы</text>
+<rect x="130" y="1372" width="18" height="14" rx="3" fill="#3a73aa" stroke="#3a73aa"/>
+<text x="156" y="1386.0" font-size="13" font-weight="400" fill="#16263b" text-anchor="start">Контейнер</text>
+<rect x="250.39999999999998" y="1372" width="18" height="14" rx="3" fill="#dce9f6" stroke="#7f9fc0"/>
+<text x="276.4" y="1386.0" font-size="13" font-weight="400" fill="#16263b" text-anchor="start">Компонент</text>
+<rect x="370.79999999999995" y="1372" width="18" height="14" rx="3" fill="#8a95a4" stroke="#8a95a4"/>
+<text x="396.79999999999995" y="1386.0" font-size="13" font-weight="400" fill="#16263b" text-anchor="start">Внешняя система</text>
+<path d="M536.8,1374 v10 a9,4 0 0 0 18,0 v-10" fill="#3a73aa"/><ellipse cx="545.8" cy="1374" rx="9" ry="4" fill="#3a73aa" stroke="#fff"/>
+<text x="562.8" y="1386.0" font-size="13" font-weight="400" fill="#16263b" text-anchor="start">База данных</text>
+<path d="M672.4,1374 v10 a9,4 0 0 0 18,0 v-10" fill="#8a95a4"/><ellipse cx="681.4" cy="1374" rx="9" ry="4" fill="#8a95a4" stroke="#fff"/>
+<text x="698.4" y="1386.0" font-size="13" font-weight="400" fill="#16263b" text-anchor="start">Внешние данные</text>
+<text x="40" y="1416.0" font-size="13" font-weight="700" fill="#5e6f84" text-anchor="start">Связи</text>
+<line x1="130" y1="1411" x2="164" y2="1411" stroke="#1f5fa8" stroke-width="3" marker-end="url(#arrow-http)"/>
+<text x="176" y="1416.0" font-size="13" font-weight="400" fill="#16263b" text-anchor="start">HTTP · JSON — API приложения на 127.0.0.1</text>
+<line x1="497.09999999999997" y1="1411" x2="531.0999999999999" y2="1411" stroke="#9a6a12" stroke-width="3" marker-end="url(#arrow-web)"/>
+<text x="543.0999999999999" y="1416.0" font-size="13" font-weight="400" fill="#16263b" text-anchor="start">HTTPS · RSS / Atom / HTML — новостные сайты</text>
+<line x1="878.4" y1="1411" x2="912.4" y2="1411" stroke="#7048b8" stroke-width="3" marker-end="url(#arrow-llm)"/>
+<text x="924.4" y="1416.0" font-size="13" font-weight="400" fill="#16263b" text-anchor="start">HTTPS · JSON — LLM (Qwen, Ollama или API банка)</text>
+<line x1="1288.1" y1="1411" x2="1322.1" y2="1411" stroke="#16806a" stroke-width="3" marker-end="url(#arrow-sql)"/>
+<text x="1334.1" y="1416.0" font-size="13" font-weight="400" fill="#16263b" text-anchor="start">SQL · SQLite — локальные файлы в data/</text>
+<line x1="130" y1="1437" x2="164" y2="1437" stroke="#4f5f73" stroke-width="3" marker-end="url(#arrow-call)"/>
+<text x="176" y="1442.0" font-size="13" font-weight="400" fill="#16263b" text-anchor="start">Вызов функции Python внутри процесса</text>
+</svg>

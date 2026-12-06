@@ -1,0 +1,979 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<script>document.documentElement.classList.add("js")</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Портфель МСП · финальная защита</title>
+<style>
+/* Финальная защита на 5 минут: 22 слайда + приложение для вопросов.
+   Визуальная система — из презентации второго чек-поинта: слайд 1600×900, синий ПСБ, оранжевый акцент,
+   один главный объект на слайд. Радар на обложке и в финале — тот же, что понравился экспертам. */
+:root{
+  --night:#141f5c; --ink:#1a2358; --ink-2:#3d4670; --muted:#6b7394; --faint:#a6acc6;
+  --rule:#e2e5f0; --panel:#f0f2f8; --paper:#ffffff;
+  --signal:#f26722; --signal-soft:#fdeee4; --signal-glow:#ff9a5c; --signal-ink:#b8431a;
+  --llm:#2d4bb3; --llm-soft:#e8ecfa; --done:#1d7a5a;
+  --wire:#9aa1bd;
+  --font-display:Bahnschrift,"DIN Alternate","Barlow","Segoe UI Variable Display","Segoe UI",system-ui,sans-serif;
+  --font-body:"Segoe UI Variable Text","Segoe UI",Inter,system-ui,-apple-system,Roboto,Arial,sans-serif;
+  --font-mono:Consolas,"Cascadia Mono",ui-monospace,monospace;
+  --ease:cubic-bezier(.23,1,.32,1);
+  --s:1;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#0c1440;overflow:hidden;font-family:var(--font-body);color:var(--ink);
+  -webkit-font-smoothing:antialiased;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+p,h1,h2,h3,ol,ul{margin:0;padding:0;list-style:none}
+
+.slide{position:absolute;left:50%;top:50%;width:1600px;height:900px;transform:translate(-50%,-50%) scale(var(--s));
+  display:none;flex-direction:column;padding:64px 96px 56px;background:var(--paper);overflow:hidden}
+.slide.active{display:flex;animation:in .32s var(--ease)}
+@keyframes in{from{opacity:0}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){.slide.active{animation:none}}
+
+.rail{display:flex;justify-content:space-between;align-items:center;flex:none;margin-bottom:28px;min-height:20px}
+.eyebrow{display:flex;align-items:center;gap:12px;font:600 16px/1 var(--font-display);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.eyebrow::before{content:"";width:10px;height:10px;background:var(--signal)}
+.folio{font:14px/1 var(--font-mono);color:var(--faint)}
+.title{color:var(--ink);font:600 56px/1.05 var(--font-display);letter-spacing:-.015em;max-width:1300px;text-wrap:balance;flex:none}
+.body{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center}
+.intro-line{margin-top:18px;max-width:1260px;color:var(--ink-2);font-size:24px;line-height:1.42}
+.over{display:block;font:600 17px/1.25 var(--font-display);letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2)}
+.strip{margin-top:32px;padding:18px 24px;background:var(--panel);font-size:21px;line-height:1.45;color:var(--ink-2);flex:none}
+.strip b{display:block;font-family:var(--font-display);font-weight:650;color:var(--ink);margin-bottom:3px}
+.strip.inline{margin-top:26px;padding:14px 22px;font-size:19px}
+.strip.inline b{display:inline;margin:0 6px 0 0}
+
+/* ---------- обложка и финал: радар ---------- */
+.dark{background:radial-gradient(900px 640px at 76% 48%,rgba(58,86,196,.5),rgba(58,86,196,0) 70%),var(--night);color:#e8ebf7}
+.slide:not(.dark)::after{content:"";position:absolute;left:0;top:0;width:100%;height:6px;background:linear-gradient(90deg,var(--night) 0 72%,var(--signal) 72%)}
+.dark .eyebrow{color:#9aa3d4}
+.dark .folio{color:#6670a8}
+.brandline{display:flex;align-items:center;gap:28px}
+.brandline img{height:34px;width:auto;display:block;padding-right:28px;border-right:1px solid rgba(255,255,255,.18)}
+.cover-grid{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 800px;gap:24px;align-items:center}
+.cover h1{font:600 136px/.92 var(--font-display);letter-spacing:-.03em;color:#fff}
+.cover .sub{margin-top:30px;font-size:30px;line-height:1.3;color:#cdd3ee;max-width:640px;text-wrap:balance}
+.cover .sub b{font-weight:600;color:#fff}
+.cover .sub .hot{color:var(--signal-glow)}
+.stats{display:flex;gap:56px;margin-top:56px}
+.stat b{display:block;font:600 46px/1 var(--font-display);color:#fff;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+.stat span{display:block;margin-top:10px;font-size:18px;color:#9aa3d4}
+.radar img{width:100%;height:auto;display:block}
+
+/* ---------- проблема ---------- */
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:28px}
+.side{display:flex;flex-direction:column;min-height:280px;border-radius:16px;padding:32px 40px;background:var(--panel)}
+.side .k{font:600 16px/1 var(--font-display);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.side h3{margin-top:auto;font:600 46px/1 var(--font-display);letter-spacing:-.025em}
+.side p{margin-top:14px;font-size:23px;line-height:1.45;color:var(--ink-2);max-width:540px;text-wrap:pretty}
+.side.risk{background:var(--signal-soft)}
+.side.risk .k{color:var(--signal-ink)}
+.why{margin-top:40px;display:flex;align-items:center;gap:18px;font:600 23px/1.4 var(--font-display);color:var(--ink)}
+.why::before{content:"";width:44px;height:2px;background:var(--signal);flex:none}
+.why span{color:var(--muted);font-weight:500}
+
+/* ---------- цель ---------- */
+.sequence{display:grid;grid-template-columns:repeat(3,1fr);gap:40px}
+.sequence>div{border-top:2px solid var(--rule);padding-top:20px}
+.sequence>div:last-child{border-color:var(--signal)}
+.sequence h3{font:600 38px/1.08 var(--font-display);margin:18px 0 14px}
+.sequence p{font-size:23px;line-height:1.45;color:var(--ink-2);text-wrap:pretty}
+
+/* ---------- функциональные требования ---------- */
+.tasks5{display:grid;grid-template-columns:repeat(5,1fr);gap:20px}
+.crit{display:flex;flex-direction:column;border-radius:16px;background:var(--panel);padding:30px 26px 32px}
+.crit .no{font:600 18px/1 var(--font-mono);color:var(--signal)}
+.crit .over{margin-top:14px;font-size:16px;color:var(--muted)}
+.crit h3{margin-top:12px;min-height:3.3em;font:600 30px/1.1 var(--font-display);letter-spacing:-.01em;text-wrap:balance}
+.crit p{margin-top:28px;padding-top:20px;border-top:1px solid #d9deec;font-size:19px;line-height:1.45;color:var(--ink-2);text-wrap:pretty}
+.crit p b{font-weight:600;color:var(--ink)}
+
+/* ---------- технический проект: три уровня вглубь ---------- */
+.zoom{display:flex;align-items:center;font:600 15px/1 var(--font-display);letter-spacing:.08em;text-transform:uppercase;color:var(--faint)}
+.zoom li{display:flex;align-items:center;gap:10px}
+.zoom li+li::before{content:"";width:40px;height:2px;margin:0 14px;background:var(--rule)}
+.zoom i{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;font:600 14px/1 var(--font-mono);font-style:normal;box-shadow:inset 0 0 0 2px var(--rule);color:var(--faint)}
+.zoom .past{color:var(--ink-2)}
+.zoom .past i{background:var(--ink);box-shadow:none;color:#fff}
+.zoom .on{color:var(--ink)}
+.zoom .on i{background:var(--signal);box-shadow:0 0 0 5px var(--signal-soft);color:#fff}
+.zoom .past+li::before,.zoom .past+.on::before{background:var(--ink)}
+
+.c4{position:relative;width:1408px;height:500px;flex:none;margin-top:30px}
+.c4 .wires{position:absolute;left:0;top:0;width:1408px;height:500px;overflow:visible}
+.wire{fill:none;stroke:var(--wire);stroke-width:2}
+.wire.llm{stroke:var(--llm)}
+.wire.plan{stroke-dasharray:6 6}
+.wires .dot{fill:var(--wire)}
+.n{position:absolute;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:18px 28px;border-radius:14px}
+.n b{font:600 26px/1.1 var(--font-display);letter-spacing:-.01em}
+.n em{margin-top:6px;font:15px/1.25 var(--font-mono);font-style:normal;opacity:.75}
+.n span{margin-top:10px;font-size:19px;line-height:1.35;text-wrap:balance}
+.n.person{background:#fff;box-shadow:inset 0 0 0 2px var(--ink);color:var(--ink);padding-top:26px}
+.n.person::before{content:"";position:absolute;top:-22px;left:50%;width:40px;height:40px;margin-left:-20px;border-radius:50%;background:var(--ink);box-shadow:0 0 0 5px #fff}
+.n.person span{color:var(--ink-2)}
+.n.sys{background:var(--night);color:#fff}
+.n.sys span{color:#cdd3ee;font-size:20px}
+.n.sys b{font-size:34px}
+.n.box{background:#24317e;color:#fff}
+.n.box span{color:#cdd3ee}
+.n.db{background:#24317e;color:#fff;border-radius:50%/22px;padding-top:48px}
+.n.db::before{content:"";position:absolute;left:0;right:0;top:0;height:44px;border-radius:50%;box-shadow:inset 0 -2px 0 rgba(255,255,255,.28)}
+.n.db.chip{border-radius:50%/14px;padding:30px 12px 8px}
+.n.db.chip::before{height:28px}
+.n.db span{color:#cdd3ee}
+.n.ext{background:var(--panel);color:var(--ink-2)}
+.n.ext b{color:var(--ink)}
+.n.ext.db{background:var(--panel)}
+.n.ext.db::before{box-shadow:inset 0 -2px 0 #d3d8e8}
+.n.ext.db span{color:var(--ink-2)}
+.n.plan{background:transparent;border:2px dashed var(--faint);color:var(--muted)}
+.n.plan b{color:var(--ink-2)}
+.n.cmp{background:var(--llm-soft);color:var(--ink);align-items:flex-start;text-align:left;justify-content:center;padding:18px 20px}
+.n.cmp b{font-size:22px}
+.n.cmp em{margin-top:4px}
+.n.cmp span{margin-top:8px}
+.n.cmp em{color:var(--llm);opacity:1}
+.n.cmp span{color:var(--ink-2);font-size:17.5px;line-height:1.3;text-wrap:pretty}
+.n.cmp.out{background:var(--night);color:#fff}
+.n.cmp.out em{color:var(--signal-glow)}
+.n.cmp.out span{color:#cdd3ee}
+.n.cmp.side-c{background:#fff;box-shadow:inset 0 0 0 1px var(--rule)}
+.n .tag{display:inline-block;margin-left:8px;padding:4px 7px;border-radius:5px;background:var(--llm);color:#fff;font:600 12px/1 var(--font-mono);vertical-align:3px;letter-spacing:0}
+.n.focus{outline:2px dashed var(--signal);outline-offset:10px}
+.bound{position:absolute;border:2px dashed #c9cee2;border-radius:20px}
+.bound i{position:absolute;left:24px;bottom:12px;font:600 19px/1 var(--font-display);font-style:normal;color:var(--ink-2)}
+.bound i small{margin-left:10px;font:15px/1 var(--font-mono);color:var(--faint)}
+.bound.legend i{top:-11px;bottom:auto;padding:0 10px;background:#fff;font-size:18px}
+.bound.inner{border-color:#d9deec;background:rgba(232,236,250,.35)}
+.row-note{position:absolute;font:600 15px/1 var(--font-display);letter-spacing:.1em;text-transform:uppercase;color:var(--faint)}
+
+/* ---------- демонстрация: тест-кейсы учебного стенда ----------
+   Один язык на все кейсы: путь статьи по пяти шагам конвейера. Точка — шаг пройден,
+   кольцо с крестом — здесь движок остановился (синее — так и задумано, оранжевое — ошибка),
+   пустое кольцо — до шага не дошло. Синий результат — возможность, оранжевый — риск. */
+.st-dot{position:relative;display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--ink);
+  color:#fff;font:700 12px/1 var(--font-body);vertical-align:middle;z-index:1}
+.st-dot.ok::before{content:"✓"}
+.st-dot.stop{background:#fff;box-shadow:inset 0 0 0 2.5px var(--ink);color:var(--ink)}
+.st-dot.stop::before,.st-dot.miss::before{content:"✕";font-size:11px}
+.st-dot.miss{background:#fff;box-shadow:inset 0 0 0 2.5px var(--signal);color:var(--signal)}
+.st-dot.skip{width:12px;height:12px;background:#fff;box-shadow:inset 0 0 0 2px #cdd2e3}
+.st-dot.retry{box-shadow:0 0 0 5px var(--signal-soft)}
+.st-dot.retry::before{content:"↻";font-size:13px}
+
+/* карта прогона: все кейсы на одном слайде */
+.runmap{width:100%;margin-top:30px;border-collapse:collapse}
+.runmap th{padding:0 0 12px;font:600 15px/1 var(--font-display);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);text-align:center}
+.runmap th:first-child,.runmap th:last-child{text-align:left}
+.runmap td{height:58px;border-top:1px solid var(--rule)}
+.runmap .name b{display:block;font:600 21px/1.15 var(--font-display)}
+.runmap .name span{display:block;margin-top:3px;font-size:17px;color:var(--muted)}
+.runmap .st{position:relative;width:112px;text-align:center}
+.runmap .st+.st::before{content:"";position:absolute;top:50%;right:50%;width:100%;height:2px;background:var(--ink)}
+.runmap .st.off::before{background:repeating-linear-gradient(90deg,#cdd2e3 0 6px,transparent 6px 12px)}
+.runmap .out{padding-left:36px;font:600 21px/1.2 var(--font-display)}
+.runmap .out span{display:block;margin-top:3px;font:400 17px/1.3 var(--font-body);color:var(--muted)}
+.pos{color:var(--llm)} .neg{color:var(--signal)} .nil{color:var(--ink-2)} .bad{color:var(--signal-ink)}
+
+/* слайд кейса */
+.check{display:flex;align-items:center;gap:16px;margin-top:16px;font-size:21px;line-height:1.35;color:var(--ink-2);flex:none}
+.verdict{flex:none;display:inline-flex;align-items:center;gap:7px;padding:7px 11px 7px 9px;border-radius:7px;background:#e3f1ea;color:var(--done);
+  font:600 15px/1 var(--font-display);letter-spacing:.1em;text-transform:uppercase}
+.verdict::before{content:"✓";font-size:15px}
+.verdict.fail{background:var(--signal-soft);color:var(--signal-ink)}
+.verdict.fail::before{content:"✕";font-size:12px}
+.track{display:grid;grid-template-columns:repeat(5,1fr);margin-top:34px;flex:none}
+.track li{position:relative;padding:38px 22px 0 0}
+.track .st-dot{position:absolute;left:0;top:0}
+.track .st-dot.skip{left:5px;top:5px}
+.track li:not(:last-child)::after{content:"";position:absolute;left:22px;right:0;top:10px;height:2px;background:var(--ink)}
+.track li.off::after,.track li.halt::after{background:repeating-linear-gradient(90deg,#cdd2e3 0 6px,transparent 6px 12px)}
+.track b{display:block;font:600 22px/1.15 var(--font-display)}
+.track span{display:block;margin-top:6px;font-size:18px;line-height:1.35;color:var(--ink-2);text-wrap:pretty}
+.track li.off b,.track li.off span{color:var(--faint)}
+.track li.halt b{color:var(--ink)}
+.track li.halt.bad b{color:var(--signal-ink)}
+.case-grid{flex:none;display:grid;grid-template-columns:minmax(0,1fr) 540px;gap:32px;margin-top:34px;align-items:stretch}
+.pub{display:flex;flex-direction:column;border-radius:16px;background:var(--panel);padding:28px 34px 28px}
+.pub .src{font:16px/1.3 var(--font-mono);color:var(--muted)}
+.pub h3{margin-top:12px;font:600 32px/1.12 var(--font-display);letter-spacing:-.01em;text-wrap:balance}
+.pub p{margin-top:14px;font-size:22px;line-height:1.5;color:var(--ink-2);text-wrap:pretty}
+.pub mark{background:linear-gradient(transparent 58%,rgba(242,103,34,.26) 58%);color:var(--ink);-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.pub .key{margin-top:auto;padding-top:22px;display:flex;align-items:center;gap:10px;font-size:16px;color:var(--muted)}
+.pub .key::before{content:"";width:28px;height:9px;background:rgba(242,103,34,.32)}
+.pub+.pub{margin-top:14px}
+.pubs{display:flex;flex-direction:column}
+.pubs .pub{flex:1;padding-top:20px;padding-bottom:22px}
+.pubs .pub h3{margin-top:8px;font-size:27px}
+.pubs .pub p{margin-top:10px;font-size:19px;line-height:1.42}
+.res{display:flex;flex-direction:column;border-radius:16px;box-shadow:inset 0 0 0 2px var(--rule);padding:26px 32px 26px}
+.res .over{font-size:15px;letter-spacing:.1em;color:var(--muted)}
+.res .score{display:flex;align-items:baseline;gap:14px;margin-top:10px;font:600 104px/.9 var(--font-display);letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.res .score small{font:500 20px/1.25 var(--font-body);letter-spacing:0;color:var(--ink-2)}
+.res .who{margin-top:14px;font:600 21px/1.25 var(--font-display)}
+.res .who span{display:block;margin-top:3px;font:16px/1.3 var(--font-mono);color:var(--muted)}
+.res .gist{margin-top:auto;padding-top:18px;font-size:19px;line-height:1.45;color:var(--ink-2);text-wrap:pretty}
+.res .cells+.gist,.res .who+.gist{margin-top:18px;border-top:1px solid var(--rule)}
+.cells{margin-top:16px}
+.cells li{display:grid;grid-template-columns:auto 1fr;column-gap:14px;align-items:baseline;padding:12px 0;border-top:1px solid var(--rule)}
+.cells i{font:600 13px/1 var(--font-display);font-style:normal;letter-spacing:.08em;text-transform:uppercase;padding:6px 8px;border-radius:6px;background:var(--llm-soft);color:var(--llm)}
+.cells i.risk{background:var(--signal-soft);color:var(--signal-ink)}
+.cells b{font:600 20px/1.25 var(--font-display)}
+.cells span{grid-column:2;margin-top:3px;font-size:17.5px;color:var(--ink-2)}
+.dup{position:relative;padding:13px 0 13px 52px;font:16px/1.2 var(--font-mono);color:var(--ink-2)}
+.dup::before{content:"";position:absolute;left:33px;top:0;bottom:0;width:2px;background:var(--ink)}
+.dup::after{content:"";position:absolute;left:29px;top:50%;width:10px;height:10px;margin-top:-5px;border-radius:50%;background:var(--ink)}
+
+/* субсидия: исходный и уточнённый текст рядом */
+.variants{flex:none;display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-top:30px}
+.variant{display:flex;flex-direction:column;border-radius:16px;padding:26px 30px 26px;background:var(--panel)}
+.variant.fixed{background:#fff;box-shadow:inset 0 0 0 2px var(--rule)}
+.variant .over{font-size:15px;letter-spacing:.1em;color:var(--muted)}
+.variant blockquote{margin:12px 0 0;font-size:20px;line-height:1.45;color:var(--ink-2);text-wrap:pretty}
+.variant blockquote b{font-weight:600;color:var(--ink)}
+.variant .track{margin-top:26px;margin-bottom:30px}
+.variant .track li{padding:34px 10px 0 0}
+.variant .track b{font-size:18px}
+.variant .track span{font-size:16px}
+.variant .result{margin-top:auto;padding-top:20px;margin-bottom:-4px;display:flex;align-items:baseline;gap:14px;border-top:1px solid var(--rule)}
+.variant .result strong{font:600 52px/1 var(--font-display);letter-spacing:-.02em;white-space:nowrap}
+.variant .result span{font-size:18px;line-height:1.4;color:var(--ink-2)}
+
+/* как это видит менеджер: снимки карточки */
+.cards{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-top:30px;align-items:start}
+.app{border-radius:16px;background:#f3f4f9;padding:22px 22px 24px}
+.app .over{margin:0 0 14px 4px;font-size:15px;letter-spacing:.1em;color:var(--muted)}
+.app .over.neg{color:var(--signal-ink)}
+.app img{display:block;width:100%;height:auto}
+.app img+img{margin-top:12px}
+
+/* продукт: экран приложения на всю ширину слайда */
+.screen{position:relative;flex:none;margin:28px 0 0;border-radius:14px;overflow:hidden;box-shadow:0 0 0 1px rgba(20,31,92,.1),0 22px 44px -26px rgba(20,31,92,.5)}
+.screen img{display:block;width:100%;height:auto}
+.screen.fade::after{content:"";position:absolute;left:0;right:0;bottom:0;height:70px;background:linear-gradient(rgba(243,244,249,0),#f3f4f9 90%)}
+
+/* ---------- технические показатели ---------- */
+/* два числа и у каждого — как оно получено: рассчитано, заложено */
+.proof{display:grid;grid-template-columns:repeat(2,1fr);border-radius:18px;background:var(--night);color:#fff;flex:none}
+.proof>div{display:flex;flex-direction:column;padding:30px 44px 32px}
+.proof>div+div{box-shadow:inset 1px 0 0 rgba(255,255,255,.12)}
+.lvl{display:flex;align-items:center;gap:10px;font:600 15px/1 var(--font-display);letter-spacing:.12em;text-transform:uppercase;color:#9aa3d4}
+.lvl i{flex:none;width:12px;height:12px;border-radius:50%;box-shadow:inset 0 0 0 1.5px #fff}
+.lvl i.m{background:#fff}
+.lvl i.c{background:linear-gradient(90deg,#fff 50%,transparent 50%)}
+.proof strong{display:block;margin-top:18px;font:600 84px/.95 var(--font-display);letter-spacing:-.03em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.proof strong small{font-size:34px;letter-spacing:-.01em;margin-left:10px}
+.proof .unit{margin-top:8px;font-size:21px;color:#e8ebf7}
+.proof .how{margin-top:24px;font-size:19px;line-height:1.4;color:#b9c0e3;text-wrap:pretty}
+.proof .how::before{content:"";display:block;margin-bottom:14px;border-top:1px solid rgba(255,255,255,.14)}
+.facts{display:grid;grid-template-columns:repeat(4,1fr);column-gap:36px;margin-top:30px;flex:none}
+.param{border-top:2px solid var(--rule);padding:14px 0 0}
+.param .over{font-size:15px;color:var(--muted)}
+.param b{display:block;margin-top:8px;font:600 28px/1.05 var(--font-display);letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+.param span{display:block;margin-top:8px;font-size:18px;line-height:1.4;color:var(--ink-2);text-wrap:pretty}
+.stack{display:grid;grid-template-columns:auto repeat(4,minmax(0,1fr));align-items:stretch;margin-top:30px;border-radius:14px;background:var(--panel);flex:none}
+.stack>*{padding:16px 22px}
+.stack>*+*{box-shadow:inset 1px 0 0 var(--rule)}
+.stack .head{display:flex;align-items:center;padding:16px 26px;font:600 15px/1 var(--font-display);letter-spacing:.12em;text-transform:uppercase;color:var(--ink)}
+.stack span{display:block;font-size:14.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.stack b{display:block;margin-top:6px;font:600 20px/1.25 var(--font-display)}
+
+/* ---------- дорожная карта ---------- */
+.road{position:relative;display:grid;grid-template-columns:repeat(6,1fr);gap:28px;padding-top:64px}
+.road::before{content:"";position:absolute;top:21px;left:0;right:0;height:2px;
+  background:linear-gradient(90deg,var(--ink) 0 50%,transparent 50%),repeating-linear-gradient(90deg,var(--signal) 0 8px,transparent 8px 16px)}
+.phase{position:absolute;top:-30px;font:600 16px/1 var(--font-display);letter-spacing:.12em;text-transform:uppercase}
+.phase.a{left:0;color:var(--ink)} .phase.b{left:calc(50% + 14px);color:var(--signal)}
+.step{position:relative}
+.step::before{content:"";position:absolute;top:-52px;left:0;width:18px;height:18px;border-radius:50%;background:var(--ink);box-shadow:0 0 0 5px var(--paper)}
+.step.next::before{background:var(--paper);box-shadow:0 0 0 5px var(--paper),inset 0 0 0 3px var(--signal)}
+.step b{display:block;min-height:2.3em;font:600 26px/1.15 var(--font-display);text-wrap:balance}
+.step p{margin-top:12px;font-size:19px;line-height:1.45;color:var(--ink-2);text-wrap:pretty}
+.step.next b{color:var(--signal)}
+
+/* ---------- команда (как на втором чек-поинте) ---------- */
+.team{display:grid;grid-template-columns:repeat(4,1fr);gap:24px}
+.mate{display:flex;flex-direction:column;border-radius:16px;background:var(--panel);padding:36px 32px 32px;min-height:400px}
+.mate .who{font:600 28px/1 var(--font-display);letter-spacing:-.01em;color:var(--signal)}
+.mate h3{margin-top:auto;min-height:2.16em;display:flex;align-items:flex-end;font:600 34px/1.08 var(--font-display);letter-spacing:-.01em;text-wrap:balance}
+.mate p{margin-top:14px;font-size:19px;line-height:1.45;min-height:5.8em;color:var(--ink-2)}
+.mate .zone{margin-top:24px;padding-top:18px;border-top:1px solid var(--rule);font:600 15px/1.2 var(--font-display);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.mate.lead{background:var(--night);color:#fff}
+.mate.lead p{color:#cdd3ee}
+.mate.lead .zone{border-color:rgba(255,255,255,.14);color:#9aa3d4}
+.mate.lead .who{color:var(--signal-glow)}
+
+/* ---------- финал ---------- */
+.closing-grid{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 560px;gap:40px;align-items:center}
+.closing h2{font:600 72px/1.04 var(--font-display);letter-spacing:-.025em;color:#fff;text-wrap:balance;max-width:820px}
+.closing .lead{margin-top:28px;font-size:26px;line-height:1.45;color:#cdd3ee;max-width:760px}
+.closing .thanks{margin-top:64px;padding-top:28px;border-top:1px solid rgba(255,255,255,.16);font:600 24px/1.3 var(--font-display);color:var(--signal-glow)}
+.closing .radar{opacity:.85}
+
+/* ---------- приложение ---------- */
+.appx .eyebrow::before{background:var(--faint)}
+.scheme{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;margin:0}
+.scheme img{max-width:100%;max-height:100%;border-radius:14px;box-shadow:0 0 0 1px rgba(26,35,88,.08),0 18px 40px -12px rgba(26,35,88,.18)}
+.evidence-table{width:100%;border-collapse:collapse;font-size:21px;line-height:1.38}
+.evidence-table th,.evidence-table td{padding:16px 24px 16px 0;text-align:left;vertical-align:top;border-bottom:1px solid var(--rule)}
+.evidence-table th{font:600 15px/1.2 var(--font-display);color:var(--muted);text-transform:uppercase;letter-spacing:.07em}
+.evidence-table td{color:var(--ink-2)}
+.evidence-table td:first-child{font-weight:600;color:var(--ink)}
+.evidence-table .num{font:600 26px/1.1 var(--font-display);color:var(--ink);white-space:nowrap;font-variant-numeric:tabular-nums}
+.evidence-table tr.total td{border-bottom:0;border-top:2px solid var(--ink)}
+.evidence-table tr.total .num{color:var(--signal)}
+/* формула индекса риска: дроби набраны вертикально, как в методике */
+.eq{display:flex;align-items:center;gap:20px;font:600 54px/1 var(--font-display);letter-spacing:-.01em;color:var(--ink)}
+.eq .op{color:var(--muted);font-weight:500}
+.fr{display:inline-flex;flex-direction:column;align-items:stretch;vertical-align:middle;margin:0 .14em;text-align:center}
+.fr>i{font-style:normal;padding:0 .2em;line-height:1.2;white-space:nowrap}
+.fr>i+i{border-top:.055em solid currentColor;padding-top:.1em}
+.eq .fr{font-size:46px;margin-left:4px}
+.eq-note{margin-top:18px;font-size:21px;line-height:1.4;color:var(--ink-2)}
+.terms{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;margin-top:32px}
+.term{display:flex;flex-direction:column;border-radius:16px;background:var(--panel);padding:24px 30px 26px}
+.term .over{display:flex;align-items:center;gap:12px;font-size:16px;color:var(--muted)}
+.term .over b{display:grid;place-items:center;width:34px;height:34px;border-radius:8px;background:var(--ink);color:#fff;font-size:19px;letter-spacing:0}
+.term .f{display:flex;align-items:center;min-height:92px;margin-top:10px;font:600 32px/1 var(--font-display);color:var(--ink)}
+.term .f .fr{font-size:28px}
+.term p:last-child{margin-top:8px;font-size:18px;line-height:1.45;color:var(--ink-2);text-wrap:pretty}
+.fine{margin-top:18px;font-size:18px;line-height:1.45;color:var(--ink-2)}
+.auc{display:grid;grid-template-columns:minmax(0,1.6fr) repeat(3,minmax(0,1fr));gap:32px;align-items:end;margin-top:30px;padding-top:22px;border-top:2px solid var(--rule)}
+.auc .lead{font-size:19px;line-height:1.45;color:var(--ink-2)}
+.auc .lead b{display:block;margin-bottom:4px;font:600 16px/1.2 var(--font-display);letter-spacing:.1em;text-transform:uppercase;color:var(--ink)}
+.auc strong{display:block;font:600 52px/1 var(--font-display);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.auc span{display:block;margin-top:8px;font-size:17px;color:var(--ink-2)}
+.auc .ours strong{color:var(--signal-ink)}
+.card-demo{display:grid;grid-template-columns:1.7fr 1fr;align-items:center;gap:48px}
+.shot{margin:0}
+.shot .frame{border-radius:12px;overflow:hidden;box-shadow:0 0 0 1px rgba(26,35,88,.1),0 24px 48px -20px rgba(26,35,88,.4)}
+.shot img{display:block;width:100%}
+.demo-reading h3{display:block;font:600 58px/1.08 var(--font-display);color:var(--ink);letter-spacing:-.025em;margin:16px 0}
+.demo-reading p{font-size:21px;line-height:1.45;color:var(--ink-2)}
+.demo-reading .demo-formula{border-left:4px solid var(--signal);padding-left:16px;margin:22px 0;font-weight:600;color:var(--ink)}
+
+/* ---------- заметки докладчика (клавиша N) ---------- */
+.notes{display:none}
+body.show-notes .slide.active .notes{display:block;position:absolute;left:0;right:0;bottom:0;padding:14px 96px;background:rgba(12,20,64,.94);
+  color:#e8ebf7;font-size:18px;line-height:1.45}
+.notes b{color:var(--signal-glow);font-family:var(--font-mono);margin-right:10px}
+
+/* ---------- навигация ---------- */
+.hud{position:fixed;right:18px;bottom:14px;display:flex;gap:6px;align-items:center;font:13px/1 var(--font-mono);color:#7f95b0;transition:opacity .2s}
+.hud button{width:40px;height:40px;border:0;border-radius:8px;background:rgba(255,255,255,.08);color:#cdd3ee;font-size:18px;cursor:pointer;transition:background .15s,transform .12s}
+.hud button:hover{background:rgba(255,255,255,.16)}
+.hud button:active{transform:scale(.97)}
+.hud button:focus-visible{outline:2px solid var(--signal-glow);outline-offset:2px}
+#progress{position:fixed;left:0;bottom:0;height:3px;background:var(--signal);transition:width .25s var(--ease)}
+body.idle .hud{opacity:0}
+
+@page{size:1600px 900px;margin:0}
+@media print{
+  html,body{height:auto;overflow:visible;background:none}
+  .slide{position:relative;left:auto;top:auto;transform:none!important;display:flex!important;page-break-after:always;break-after:page;animation:none!important;opacity:1!important}
+  .hud,#progress,.notes{display:none!important}
+}
+
+/* ---------- без JavaScript ----------
+   Превью в Telegram, «Файлах» iPhone, просмотрщике HTML на Android и в почте не запускает скрипты.
+   Тогда показываем все слайды лентой: листать вниз, масштаб — по ширине экрана. */
+html:not(.js),html:not(.js) body{height:auto;overflow:auto}
+html:not(.js) body{padding:24px 0}
+html:not(.js) .slide{position:relative;left:auto;top:auto;transform:none;display:flex;margin:0 auto 24px;zoom:var(--z,1)}
+html:not(.js) .hud,html:not(.js) #progress{display:none}
+@media (max-width:1660px){html:not(.js){--z:.78}}
+@media (max-width:1300px){html:not(.js){--z:.62}}
+@media (max-width:1040px){html:not(.js){--z:.47}}
+@media (max-width:800px){html:not(.js){--z:.36}}
+@media (max-width:600px){html:not(.js){--z:.22}}
+@media (max-width:360px){html:not(.js){--z:.2}}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0,1L10,5L0,9z" fill="#9aa1bd"/></marker>
+  <marker id="arr-llm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0,1L10,5L0,9z" fill="#2d4bb3"/></marker>
+</defs></svg>
+
+<!-- 1 · ОБЛОЖКА · 10 с -->
+<section class="slide dark cover">
+  <div class="rail"><span class="brandline"><img src="assets/psb-logo.svg" alt="ПСБ" height="34"><span class="eyebrow">Авиахакатон ПСБ × МАИ · финальная защита</span></span><span class="folio"></span></div>
+  <div class="cover-grid">
+    <div>
+      <h1>Портфель<br>МСП</h1>
+      <p class="sub"><b>Кому из&nbsp;малого бизнеса предложить продукт</b> и&nbsp;<span class="hot">у&nbsp;кого растёт риск</span></p>
+      <div class="stats">
+        <div class="stat"><b>27&nbsp;291</b><span>ИНН в&nbsp;выборке</span></div>
+        <div class="stat"><b>2&nbsp;813</b><span>с&nbsp;индексом риска</span></div>
+        <div class="stat"><b>10</b><span>разделов новостей</span></div>
+      </div>
+    </div>
+    <figure class="radar" style="margin:0"><img src="assets/radar.svg" alt="Компании выборки на радаре риска: сектор — вид деятельности, удалённость от центра — индекс риска"></figure>
+  </div>
+  <aside class="notes"><b>0:10</b>Портфель МСП: подсказываем менеджеру ПСБ, кому из малого бизнеса предложить продукт и у кого растёт риск. Каждая точка на радаре — компания из выборки.</aside>
+</section>
+
+<!-- 2 · ПРОБЛЕМА · 30 с (слайд второго чек-поинта) -->
+<section class="slide">
+  <div class="rail"><span class="eyebrow">Проблема</span><span class="folio"></span></div>
+  <h2 class="title">Как банк узнаёт, что в&nbsp;компании произошли изменения</h2>
+  <p class="intro-line">ПСБ предложил автоматизировать мониторинг открытых источников. Одну публикацию можно прочитать вручную. Для тысяч МСП нужно найти адресата и понять, какое действие оправдано.</p>
+  <div class="body">
+    <div class="duo">
+      <div class="side"><div class="k">Продажи</div><h3>Новый контракт</h3><p>Компания выиграла тендер. Менеджер уточняет, нужны ли ей оборотные средства для исполнения контракта.</p></div>
+      <div class="side risk"><div class="k">Риски</div><h3>Взыскание</h3><p>Суд подтвердил взыскание с компании. Риск-менеджер сверяет сумму с масштабом бизнеса и проверяет долговую нагрузку.</p></div>
+    </div>
+    <p class="why">Что нужно банку <span>ИНН компании, подтверждённое событие, подходящий триггер и источник.</span></p>
+  </div>
+  <aside class="notes"><b>0:30</b>Новостей много, компаний тысячи. Менеджеру нужен не поток новостей, а конкретная компания, факт с цитатой и понятное действие.</aside>
+</section>
+
+<!-- 3 · ЦЕЛЬ И ГРАНИЦЫ · 20 с (слайд второго чек-поинта, обновлён) -->
+<section class="slide">
+  <div class="rail"><span class="eyebrow">Цель и границы</span><span class="folio"></span></div>
+  <h2 class="title">Довести открытую публикацию до действия банка</h2>
+  <div class="body">
+    <div class="sequence">
+      <div><span class="over">Открытый источник</span><h3>Получить событие</h3><p>Сборщик сам находит публикацию. Из текста извлекаем факт и цитату, сохраняем дату и ссылку.</p></div>
+      <div><span class="over">Проверка</span><h3>Найти адресата</h3><p>Сверяем роль компании и ИНН по реестру. Для отраслевой меры проверяем ОКВЭД, регион и условия участия.</p></div>
+      <div><span class="over">Результат для банка</span><h3>Передать сигнал</h3><p>Оценка и триггер продажи или риска попадают в карточку компании по ИНН вместе с цитатой и ссылкой.</p></div>
+    </div>
+    <p class="strip"><b>Границы хакатона</b> Открытые данные и выборка из 27&nbsp;291 ИНН по видам деятельности, смежным с беспилотной авиацией. CRM, решение о выдаче и коммерческие письма остаются на стороне банка.</p>
+  </div>
+  <aside class="notes"><b>0:20</b>Цель — пройти путь от публикации до действия менеджера. Границы: только открытые данные, решение о выдаче остаётся за банком.</aside>
+</section>
+
+<!-- 4 · ФУНКЦИОНАЛЬНЫЕ ТРЕБОВАНИЯ · 15 с -->
+<section class="slide">
+  <div class="rail"><span class="eyebrow">Функциональные требования</span><span class="folio"></span></div>
+  <h2 class="title">Мы выделили пять требований к&nbsp;продукту</h2>
+  <div class="body">
+    <div class="tasks5">
+      <div class="crit"><span class="no">01</span><span class="over">Сбор и извлечение</span><h3>Находить публикации и&nbsp;факты</h3><p>Каталог из <b>10 разделов</b> изданий. LLM выделяет факт, участников и дословную цитату.</p></div>
+      <div class="crit"><span class="no">02</span><span class="over">Достоверность и ИНН</span><h3>Привязывать событие к&nbsp;компании</h3><p>Реестр отбирает кандидатов по ИНН, названию, региону и ОКВЭД. LLM выбирает <b>только из них</b>.</p></div>
+      <div class="crit"><span class="no">03</span><span class="over">Продажи и риски</span><h3>Подсказывать действие банка</h3><p><b>6 триггеров</b>: 4 для продаж, 2 для риска. Новый добавляется в админке по названию или словам.</p></div>
+      <div class="crit"><span class="no">04</span><span class="over">Автономность</span><h3>Работать без оператора</h3><p>Сбор <b>раз в 12 часов</b> или по кнопке. Очередь статей в&nbsp;базе с&nbsp;повторными попытками.</p></div>
+      <div class="crit"><span class="no">05</span><span class="over">Удобство и внедрение</span><h3>Давать менеджеру готовый ответ</h3><p>Список, карточка с факторами и расчётом, отметка «полезно». Запуск <b>одной командой</b>.</p></div>
+    </div>
+  </div>
+  <aside class="notes"><b>0:15</b>Из постановки кейса мы выделили пять функциональных требований к продукту. Под каждым — чем закрыли его в прототипе.</aside>
+</section>
+
+<!-- 5 · ТЕХНИЧЕСКИЙ ПРОЕКТ · УРОВЕНЬ 1 · 15 с. Сетка: внешние блоки по 156 px с шагом 172, стрелки — в центры блоков -->
+<section class="slide">
+  <div class="rail"><span class="eyebrow">Решение · технический проект</span>
+    <ol class="zoom" aria-label="Уровень схемы"><li class="on"><i>1</i>Контекст</li><li><i>2</i>Контейнеры</li><li><i>3</i>Компоненты</li></ol>
+    <span class="folio"></span></div>
+  <h2 class="title">Между менеджером и открытыми данными</h2>
+  <div class="c4" style="height:575px">
+    <svg class="wires" viewBox="0 0 1408 575" aria-hidden="true" style="height:575px">
+      <path class="wire" d="M300,130H484" marker-start="url(#arr)" marker-end="url(#arr)"/>
+      <path class="wire" d="M300,370H484" marker-end="url(#arr)"/>
+      <path class="wire" d="M924,78H1108" marker-end="url(#arr)"/>
+      <path class="wire" d="M924,250H1108" marker-end="url(#arr)"/>
+      <path class="wire llm" d="M924,422H1108" marker-end="url(#arr-llm)"/>
+      <path class="wire plan" d="M704,460V505" marker-end="url(#arr)"/>
+    </svg>
+    <div class="n person" style="left:0;top:50px;width:300px;height:160px"><b>Менеджер банка</b><span>Смотрит риски и&nbsp;рекомендации, отмечает полезность</span></div>
+    <div class="n person" style="left:0;top:290px;width:300px;height:160px"><b>Администратор</b><span>Добавляет триггеры, запускает сбор, выбирает модель</span></div>
+    <div class="n sys focus" style="left:484px;top:40px;width:440px;height:420px"><b>Портфель МСП</b><em>программная система</em><span>Находит события о&nbsp;компаниях МСП в&nbsp;новостях, привязывает их к&nbsp;ИНН, оценивает риск и&nbsp;доход банка</span></div>
+    <div class="n ext" style="left:1108px;top:0;width:300px;height:156px"><b>Источники новостей</b><span>10 разделов изданий с&nbsp;рангом доверия</span></div>
+    <div class="n ext db" style="left:1108px;top:172px;width:300px;height:156px"><b>Реестр МСП · ФНС</b><span>ИНН, ОКВЭД, отчётность, налоговый долг</span></div>
+    <div class="n ext" style="left:1108px;top:344px;width:300px;height:156px"><b>LLM · Qwen</b><span>по API, через Ollama или&nbsp;модель банка</span></div>
+    <div class="n plan" style="left:514px;top:505px;width:380px;height:70px"><b style="font-size:21px">CRM банка · следующий этап</b></div>
+  </div>
+  <aside class="notes"><b>0:15</b>Мы составили технический проект в нотации C4, местами сознательно отступая от неё. Снаружи: менеджер и администратор, три источника данных. Пунктир — CRM банка, это следующий этап. Открываем систему.</aside>
+</section>
+
+<!-- 6 · ТЕХНИЧЕСКИЙ ПРОЕКТ · УРОВЕНЬ 2 · 10 с. Внешние системы стоят под колонками, в центры которых ведут стрелки -->
+<section class="slide">
+  <div class="rail"><span class="eyebrow">Решение · технический проект</span>
+    <ol class="zoom" aria-label="Уровень схемы"><li class="past"><i>1</i>Контекст</li><li class="on"><i>2</i>Контейнеры</li><li><i>3</i>Компоненты</li></ol>
+    <span class="folio"></span></div>
+  <h2 class="title">Три части: интерфейс, backend и&nbsp;база данных</h2>
+  <div class="c4" style="height:510px">
+    <div class="bound" style="left:280px;top:0;width:1128px;height:340px"><i>Портфель МСП<small>программная система</small></i></div>
+    <svg class="wires" viewBox="0 0 1408 510" aria-hidden="true" style="height:510px">
+      <path class="wire" d="M240,85H320" marker-end="url(#arr)"/>
+      <path class="wire" d="M240,235H320" marker-end="url(#arr)"/>
+      <path class="wire" d="M610,160H690" marker-start="url(#arr)" marker-end="url(#arr)"/>
+      <path class="wire" d="M1040,160H1120" marker-end="url(#arr)"/>
+      <path class="wire" d="M805,290V370H465V400" marker-end="url(#arr)"/>
+      <path class="wire" d="M865,290V400" marker-end="url(#arr)"/>
+      <path class="wire llm" d="M925,290V370H1244V400" marker-end="url(#arr-llm)"/>
+    </svg>
+    <div class="n person" style="left:0;top:30px;width:240px;height:110px"><b style="font-size:23px">Менеджер</b><span>списки и&nbsp;карточки</span></div>
+    <div class="n person" style="left:0;top:180px;width:240px;height:110px"><b style="font-size:23px">Администратор</b><span>триггеры и&nbsp;сбор</span></div>
+    <div class="n box" style="left:320px;top:30px;width:290px;height:260px"><b>Веб-интерфейс</b><em>HTML · CSS · JavaScript</em><span>список компаний, карточка, админка</span></div>
+    <div class="n sys focus" style="left:690px;top:30px;width:350px;height:260px"><b style="font-size:30px">Backend</b><em>Python 3.9 · стандартная библиотека</em><span>JSON API, расписание сбора, разбор новостей, индекс риска, доход банка</span></div>
+    <div class="n db" style="left:1120px;top:30px;width:248px;height:260px"><b style="font-size:24px">Хранилище сигналов</b><span>статьи, оценки, триггеры, отметки</span></div>
+    <div class="n ext" style="left:305px;top:400px;width:320px;height:110px"><b style="font-size:23px">Источники новостей</b><span>10 разделов · RSS и&nbsp;HTML</span></div>
+    <div class="n ext db chip" style="left:705px;top:400px;width:320px;height:110px"><b style="font-size:23px">Реестр МСП</b><span>копия, только чтение</span></div>
+    <div class="n ext" style="left:1084px;top:400px;width:320px;height:110px"><b style="font-size:23px">LLM · Qwen</b><span>API, Ollama, модель банка</span></div>
+  </div>
+  <aside class="notes"><b>0:10</b>Внутри три части: интерфейс, backend и одна база данных — хранилище сигналов. Backend на Python без внешних библиотек, база — один файл SQLite: разворачивается на любой машине банка. Открываем backend.</aside>
+</section>
+
+<!-- 7 · ТЕХНИЧЕСКИЙ ПРОЕКТ · УРОВЕНЬ 3 · 15 с. Ряды: 36–176, 235–345, 404–556; внешние блоки справа — по центрам рядов -->
+<section class="slide">
+  <div class="rail"><span class="eyebrow">Решение · технический проект</span>
+    <ol class="zoom" aria-label="Уровень схемы"><li class="past"><i>1</i>Контекст</li><li class="past"><i>2</i>Контейнеры</li><li class="on"><i>3</i>Компоненты</li></ol>
+    <span class="folio"></span></div>
+  <h2 class="title">Внутри backend: путь новости и&nbsp;скоринг</h2>
+  <div class="c4" style="height:630px">
+    <div class="bound legend" style="left:228px;top:0;width:864px;height:630px"><i>Backend<small>Python 3.9</small></i></div>
+    <div class="bound legend inner" style="left:243px;top:370px;width:834px;height:210px"><i style="left:160px">Конвейер новостей<small>шаги строго по очереди</small></i></div>
+    <svg class="wires" viewBox="0 0 1408 630" aria-hidden="true" style="height:630px">
+      <path class="wire" d="M200,106H260" marker-start="url(#arr)" marker-end="url(#arr)"/>
+      <path class="wire" d="M490,106H545" marker-end="url(#arr)"/>
+      <path class="wire" d="M905,106H1130" marker-end="url(#arr)"/>
+      <path class="wire" d="M375,176V235" marker-end="url(#arr)"/>
+      <path class="wire" d="M375,345V404" marker-end="url(#arr)"/>
+      <path class="wire" d="M725,176V290H980A10,10 0 0 1 1000,290H1130" marker-end="url(#arr)"/>
+      <path class="wire" d="M900,404V290"/>
+      <path class="wire" d="M990,404V106"/>
+      <circle class="dot" cx="900" cy="290" r="5"/>
+      <circle class="dot" cx="990" cy="106" r="5"/>
+      <path class="wire" d="M260,480H200" marker-end="url(#arr)"/>
+      <path class="wire" d="M490,480H545" marker-end="url(#arr)"/>
+      <path class="wire" d="M775,480H830" marker-end="url(#arr)"/>
+      <path class="wire llm" d="M1060,480H1130" marker-end="url(#arr-llm)"/>
+      <path class="wire llm" d="M660,556V605H1269V556" marker-end="url(#arr-llm)"/>
+    </svg>
+    <div class="n box" style="left:0;top:36px;width:200px;height:140px;padding:18px 20px"><b style="font-size:22px">Веб-интерфейс</b><em>HTML · CSS · JS</em><span style="font-size:16.5px">страницы менеджера и&nbsp;админки</span></div>
+    <div class="n cmp" style="left:260px;top:36px;width:230px;height:140px"><b>Маршрутизатор</b><em>main.py</em><span>страницы и&nbsp;JSON API</span></div>
+    <div class="n cmp" style="left:545px;top:36px;width:360px;height:140px"><b>Скоринг портфеля</b><em>portfolio/</em><span>индекс риска с&nbsp;поправкой на&nbsp;новости, доход банка</span></div>
+    <div class="n cmp" style="left:260px;top:235px;width:230px;height:110px"><b>Планировщик</b><em>jobs.py</em><span>раз в&nbsp;12&nbsp;ч или по&nbsp;кнопке</span></div>
+    <div class="n cmp" style="left:260px;top:404px;width:230px;height:152px"><b>1 · Сборщик</b><em>collector.py</em><span>статьи о&nbsp;компаниях реестра</span></div>
+    <div class="n cmp" style="left:545px;top:404px;width:230px;height:152px"><b>2 · Парсер</b><em>parser.py</em><span>факт, участники и&nbsp;дословная цитата</span></div>
+    <div class="n cmp" style="left:830px;top:404px;width:230px;height:152px"><b>3 · Подбор</b><em>funnel.py</em><span>адресат из&nbsp;реестра, влияние от&nbsp;−1 до&nbsp;+1</span></div>
+    <div class="n ext db" style="left:1130px;top:36px;width:278px;height:140px"><b style="font-size:23px">Реестр МСП</b><span>копия, только чтение</span></div>
+    <div class="n db" style="left:1130px;top:225px;width:278px;height:130px"><b style="font-size:23px">Хранилище сигналов</b><span>статьи, оценки, отметки</span></div>
+    <div class="n ext" style="left:0;top:420px;width:200px;height:120px;padding:18px 20px"><b style="font-size:21px">Источники новостей</b><span style="font-size:16.5px">10 разделов</span></div>
+    <div class="n ext" style="left:1130px;top:404px;width:278px;height:152px"><b style="font-size:23px">LLM · Qwen</b><span>API, Ollama или модель банка</span></div>
+  </div>
+  <aside class="notes"><b>0:15</b>Внутри backend два потока. Сверху — скоринг по отчётности с поправкой на новости. Снизу — конвейер: сборщик, парсер, подбор. Ответ модели не принимаем на веру: цитату сверяем с текстом, адресата — с реестром, высший балл — только с цитатой о масштабе.</aside>
+</section>
+
+<!-- 8–10 · ПРОДУКТ · по 5 с: снимки работающего приложения 6 декабря (localhost, реестр команды), экран на всю ширину -->
+<section class="slide">
+  <div class="rail"><span class="eyebrow">Продукт · рабочее место менеджера</span><span class="folio"></span></div>
+  <h2 class="title">Портфель: риск и&nbsp;доход банка по&nbsp;компаниям</h2>
+  <figure class="screen fade"><img src="assets/product-table.png" alt="Список возможных клиентов: индекс риска, доход банка по сценарию, продукт для обсуждения и динамика маржи"></figure>
+  <aside class="notes"><b>0:05</b>Рабочее место менеджера: по каждой компании — индекс риска, доход банка по сценарию и продукт для разговора.</aside>
+</section>
+
+<section class="slide">
+  <div class="rail"><span class="eyebrow">Продукт · рабочее место менеджера</span><span class="folio"></span></div>
+  <h2 class="title">Карточка: индекс риска и&nbsp;рекомендация</h2>
+  <figure class="screen fade"><img src="assets/product-card.png" alt="Карточка ООО «Новый интегратор»: спидометр риска 13,43 %, факторы риска, рекомендация «Оборотный кредит» и доход банка 1 182 640 ₽"></figure>
+  <aside class="notes"><b>0:05</b>Карточка компании: спидометр риска, факторы с пояснением, рекомендация с доходом банка. Менеджер отмечает, полезна ли она.</aside>
+</section>
+
+<section class="slide">
+  <div class="rail"><span class="eyebrow">Продукт · админка</span><span class="folio"></span></div>
+  <h2 class="title">Админка: новый триггер по&nbsp;одному названию</h2>
+  <figure class="screen"><img src="assets/product-trigger.png" alt="Форма «Новый триггер»: название события, тип и превью карточки триггера"></figure>
+  <aside class="notes"><b>0:05</b>Новый триггер добавляется по одному названию: ключевые слова и тип система предложит сама, превью видно сразу.</aside>
+</section>
+
+<!-- 9 · ДЕМОНСТРАЦИЯ: КАРТА ПРОГОНА · 10 с. Источник: test cases/readme.md и python.log каждого кейса -->
+<section class="slide">
+  <div class="rail"><span class="eyebrow">Демонстрация · учебный стенд</span><span class="folio"></span></div>
+  <h2 class="title">Шесть кейсов: где движок останавливается и&nbsp;почему</h2>
+  <p class="intro-line">Прогон 6 декабря: 4 вымышленные компании, 2 ленты новостей, штатный конвейер, <span style="white-space:nowrap">qwen3.5-omni-plus</span>.</p>
+  <table class="runmap">
+    <thead><tr><th>Кейс</th><th>Сбор</th><th>Факт</th><th>Адресат</th><th>Оценка</th><th>Запись</th><th>Итог в базе</th></tr></thead>
+    <tbody>
+      <tr><td class="name"><b>1 · Экспортный контракт</b><span>одна сделка, два повода</span></td>
+        <td class="st"><i class="st-dot ok"></i></td><td class="st"><i class="st-dot ok"></i></td><td class="st"><i class="st-dot ok"></i></td><td class="st"><i class="st-dot ok"></i></td><td class="st"><i class="st-dot ok"></i></td>
+        <td class="out pos">+1 · два повода<span>услуги ВЭД и кредит на исполнение контракта</span></td></tr>
+      <tr><td class="name"><b>2 · Налоговая недоимка</b><span>решение вступило в силу</span></td>
+        <td class="st"><i class="st-dot ok"></i></td><td class="st"><i class="st-dot ok"></i></td><td class="st"><i class="st-dot ok"></i></td><td class="st"><i class="st-dot ok"></i></td><td class="st"><i class="st-dot ok"></i></td>
+        <td class="out neg">−1 · налоговый риск<span>запросить пояснения по налогам</span></td></tr>
+      <tr><td class="name"><b>3 · Конфликт реквизитов</b><span>ИНН нет в реестре, два тёзки</span></td>
+        <td class="st"><i class="st-dot ok"></i></td><td class="st"><i class="st-dot ok"></i></td><td class="st"><i class="st-dot stop"></i></td><td class="st off"><i class="st-dot skip"></i></td><td class="st off"><i class="st-dot skip"></i></td>
+        <td class="out nil">Сигнала нет — верно<span>статья сохранена, приписать некому</span></td></tr>
+      <tr><td class="name"><b>4 · Прогноз погоды</b><span>ни компании, ни события</span></td>
+        <td class="st"><i class="st-dot stop"></i></td><td class="st off"><i class="st-dot skip"></i></td><td class="st off"><i class="st-dot skip"></i></td><td class="st off"><i class="st-dot skip"></i></td><td class="st off"><i class="st-dot skip"></i></td>
+        <td class="out nil">Отсеяно до модели<span>токены не потрачены</span></td></tr>
+      <tr><td class="name"><b>5а · Субсидия, исходный текст</b><span>условия: регион и ОКВЭД</span></td>
+        <td class="st"><i class="st-dot ok"></i></td><td class="st"><i class="st-dot ok"></i></td><td class="st"><i class="st-dot miss"></i></td><td class="st off"><i class="st-dot skip"></i></td><td class="st off"><i class="st-dot skip"></i></td>
+        <td class="out bad">Пропуск: 0 из 2 ИНН<span>ограничение воронки</span></td></tr>
+      <tr><td class="name"><b>5б · Субсидия, уточнённый текст</b><span>отдельный запуск</span></td>
+        <td class="st"><i class="st-dot ok"></i></td><td class="st"><i class="st-dot ok"></i></td><td class="st"><i class="st-dot ok"></i></td><td class="st"><i class="st-dot retry"></i></td><td class="st"><i class="st-dot ok"></i></td>
+        <td class="out pos">+0,5 каждому из 2 ИНН<span>после отклонённой цитаты и повтора</span></td></tr>
+      <tr><td class="name"><b>6 · Перепечатка</b><span>бюллетень и дайджест</span></td>
+        <td class="st"><i class="st-dot ok"></i></td><td class="st"><i class="st-dot ok"></i></td><td class="st"><i class="st-dot ok"></i></td><td class="st"><i class="st-dot ok"></i></td><td class="st"><i class="st-dot ok"></i></td>
+        <td class="out pos">+1 один раз<span>2 ссылки → 1 статья</span></td></tr>
+    </tbody>
+  </table>
+  <p class="strip inline"><b>Основной выпуск:</b> 6 ссылок → 4 статьи → 2 оценки → 3 ячейки триггеров.</p>
+  <aside class="notes"><b>0:10</b>Теперь движок в работе: шесть проверок на учебном стенде. Тёмная точка — шаг пройден, кольцо с крестом — здесь движок остановился. Оранжевое — наша ошибка, её тоже показываем.</aside>
+</section>
+
+<!-- 10 · КЕЙС 1 · 8 с -->
+<section class="slide">
+  <div class="rail"><span class="eyebrow">Кейс 1 из 6 · учебный стенд</span><span class="folio"></span></div>
+  <h2 class="title">Экспортный контракт: одна сделка — два повода</h2>
+  <p class="check"><span class="verdict">Пройден</span>Может ли одна подтверждённая сделка дать два повода обратиться к&nbsp;клиенту</p>
+  <ol class="track">
+    <li><i class="st-dot ok"></i><b>Сбор</b><span>статья в базе, триггеры ВЭД и&nbsp;контракт</span></li>
+    <li><i class="st-dot ok"></i><b>Факт и цитата</b><span>контракт с предоплатой 20&nbsp;% выручки</span></li>
+    <li><i class="st-dot ok"></i><b>Адресат</b><span>1 кандидат из реестра по&nbsp;ИНН</span></li>
+    <li><i class="st-dot ok"></i><b>Оценка</b><span>+1 с цитатой о&nbsp;масштабе</span></li>
+    <li><i class="st-dot ok"></i><b>Запись</b><span>2 ячейки триггеров</span></li>
+  </ol>
+  <div class="case-grid">
+    <div class="pub"><span class="src">Учебный бюллетень · ранг 1 · 06.12.2026</span><h3>Завод подписал экспортный контракт</h3>
+      <p>Поставщик ООО «Учебный Азимут» (ИНН 9900000017) заключил контракт на экспорт измерительного оборудования с&nbsp;<mark>подтверждённой предоплатой в&nbsp;размере 20% годовой выручки</mark>.</p>
+      <span class="key">цитата модели, найденная в тексте</span></div>
+    <div class="res"><span class="over">Итог в базе</span><div class="score pos">+1<small>ранг источника 1, вес 100&nbsp;%</small></div>
+      <p class="who">ООО «Учебный Азимут»<span>ИНН 9900000017 · Тульская · ОКВЭД 71.12</span></p>
+      <ul class="cells">
+        <li><i>возможность</i><b>Внешнеэкономическая деятельность</b><span>→ услуги ВЭД</span></li>
+        <li><i>возможность</i><b>Победа в закупке или контракт</b><span>→ кредит на исполнение, гарантия</span></li>
+      </ul></div>
+  </div>
+  <aside class="notes"><b>0:08</b>Одна статья — два повода позвонить: услуги ВЭД и кредит на контракт. Плюс один, потому что есть масштаб: предоплата 20 % выручки.</aside>
+</section>
+
+<!-- 11 · КЕЙС 2 · 8 с -->
+<section class="slide">
+  <div class="rail"><span class="eyebrow">Кейс 2 из 6 · учебный стенд</span><span class="folio"></span></div>
+  <h2 class="title">Налоговая недоимка: сигнал риска по&nbsp;должнику</h2>
+  <p class="check"><span class="verdict">Пройден</span>Отрицательное событие, вступившее в&nbsp;силу решение и&nbsp;точная привязка к&nbsp;должнику</p>
+  <ol class="track">
+    <li><i class="st-dot ok"></i><b>Сбор</b><span>статья в базе, триггер «налоги»</span></li>
+    <li><i class="st-dot ok"></i><b>Факт и цитата</b><span>недоимка — четверть выручки</span></li>
+    <li><i class="st-dot ok"></i><b>Адресат</b><span>1 кандидат из реестра по&nbsp;ИНН</span></li>
+    <li><i class="st-dot ok"></i><b>Оценка</b><span>−1 с цитатой о&nbsp;масштабе</span></li>
+    <li><i class="st-dot ok"></i><b>Запись</b><span>1 ячейка: проблемы с&nbsp;ФНС</span></li>
+  </ol>
+  <div class="case-grid">
+    <div class="pub"><span class="src">Учебный бюллетень · ранг 1 · 06.12.2026</span><h3>Решение о налоговой недоимке вступило в&nbsp;силу</h3>
+      <p>По вступившему в силу решению налоговой инспекции <mark>недоимка ООО «Учебный Репер» (ИНН 9900000024) составила четверть годовой выручки предприятия</mark>.</p>
+      <span class="key">цитата модели, найденная в тексте</span></div>
+    <div class="res"><span class="over">Итог в базе</span><div class="score neg">−1<small>ранг источника 1, вес 100&nbsp;%</small></div>
+      <p class="who">ООО «Учебный Репер»<span>ИНН 9900000024 · Тульская · ОКВЭД 71.12</span></p>
+      <ul class="cells">
+        <li><i class="risk">риск</i><b>Проблемы с ФНС</b><span>→ запросить пояснения по налогам и&nbsp;отчётность</span></li>
+      </ul>
+      <p class="gist">В карточке новость добавила к&nbsp;индексу риска 8&nbsp;п.&nbsp;п.</p></div>
+  </div>
+  <aside class="notes"><b>0:08</b>Обратный случай: недоимка в четверть выручки, решение вступило в силу. Адресат точно по ИНН, минус один, триггер «Проблемы с ФНС».</aside>
+</section>
+
+<!-- 12 · КЕЙС 3 · 8 с -->
+<section class="slide">
+  <div class="rail"><span class="eyebrow">Кейс 3 из 6 · учебный стенд</span><span class="folio"></span></div>
+  <h2 class="title">Конфликт реквизитов: нет адресата — нет сигнала</h2>
+  <p class="check"><span class="verdict">Пройден</span>В реестре два «Учебных Меридиана», а&nbsp;ИНН из&nbsp;статьи нет ни у&nbsp;одного</p>
+  <ol class="track">
+    <li><i class="st-dot ok"></i><b>Сбор</b><span>статья в базе, триггер «закупка»</span></li>
+    <li><i class="st-dot ok"></i><b>Факт и цитата</b><span>победа в&nbsp;закупке</span></li>
+    <li class="halt"><i class="st-dot stop"></i><b>Адресат</b><span>0 кандидатов: такого ИНН нет в&nbsp;реестре</span></li>
+    <li class="off"><i class="st-dot skip"></i><b>Оценка</b><span>не запускалась</span></li>
+    <li class="off"><i class="st-dot skip"></i><b>Запись</b><span>нет записи</span></li>
+  </ol>
+  <div class="case-grid">
+    <div class="pub"><span class="src">Учебный бюллетень · ранг 1 · 06.12.2026</span><h3>Площадка объявила результат закупки</h3>
+      <p><mark>Согласно протоколу площадки, ООО «Учебный Меридиан» (ИНН 9900000994) стало победителем закупки измерительной техники.</mark></p>
+      <span class="key">цитата модели, найденная в тексте</span></div>
+    <div class="res"><span class="over">Итог в базе</span><div class="score nil">0<small>оценок и ячеек триггеров</small></div>
+      <p class="gist">Статья сохранена, но приписать её некому. Движок не угадывает компанию по&nbsp;названию: тёзок двое, а&nbsp;ИНН из&nbsp;публикации в&nbsp;реестре нет.</p></div>
+  </div>
+  <aside class="notes"><b>0:08</b>Факт извлечён, но адресата нет: ИНН в реестре не найден, а по названию есть две компании. Сигнал не выдумываем.</aside>
+</section>
+
+<!-- 13 · КЕЙС 4 · 8 с -->
+<section class="slide">
+  <div class="rail"><span class="eyebrow">Кейс 4 из 6 · учебный стенд</span><span class="folio"></span></div>
+  <h2 class="title">Прогноз погоды: отсев до&nbsp;вызова модели</h2>
+  <p class="check"><span class="verdict">Пройден</span>Тратит ли движок вызов модели на&nbsp;текст без компании и&nbsp;экономического события</p>
+  <ol class="track">
+    <li class="halt"><i class="st-dot stop"></i><b>Сбор</b><span>ссылка отфильтрована</span></li>
+    <li class="off"><i class="st-dot skip"></i><b>Факт и цитата</b><span>модель не вызывалась</span></li>
+    <li class="off"><i class="st-dot skip"></i><b>Адресат</b><span>—</span></li>
+    <li class="off"><i class="st-dot skip"></i><b>Оценка</b><span>—</span></li>
+    <li class="off"><i class="st-dot skip"></i><b>Запись</b><span>статьи нет в&nbsp;корпусе</span></li>
+  </ol>
+  <div class="case-grid">
+    <div class="pub"><span class="src">Учебный бюллетень · ранг 1 · 06.12.2026</span><h3>Вечером будет облачно</h3>
+      <p>После полудня облачность усилится. К&nbsp;вечеру ожидается слабый дождь.</p></div>
+    <div class="res"><span class="over">Итог в базе</span><div class="score nil">0<small>вызовов модели</small></div>
+      <p class="gist">Ссылка получила статус «отфильтрована» ещё на&nbsp;сборе: в&nbsp;тексте нет ни компании, ни&nbsp;экономического события. Статья не&nbsp;попала в&nbsp;корпус, токены не&nbsp;потрачены.</p></div>
+  </div>
+  <aside class="notes"><b>0:08</b>Посторонний текст отсеивается на сборе. Модель не вызывается — токены не тратятся.</aside>
+</section>
+
+<!-- 14 · КЕЙС 5 · 10 с: исходный текст — честный пропуск, уточнённый — отдельный запуск -->
+<section class="slide">
+  <div class="rail"><span class="eyebrow">Кейс 5 из 6 · учебный стенд</span><span class="folio"></span></div>
+  <h2 class="title">Субсидия по&nbsp;региону и&nbsp;ОКВЭД: пропуск и&nbsp;исправление</h2>
+  <p class="check"><span class="verdict fail">Исходный не пройден</span><span class="verdict">Уточнённый пройден</span>Подходят две компании Тульской области с&nbsp;ОКВЭД 71.12, две другие — нет</p>
+  <div class="variants">
+    <div class="variant"><span class="over">Исходный текст</span>
+      <blockquote>«Всем МСП, зарегистрированным в Тульской области с основным ОКВЭД 71.12, <b>предоставлена</b> субсидия в&nbsp;размере 20% расходов на расширение производства.»</blockquote>
+      <ol class="track">
+        <li><i class="st-dot ok"></i><b>Сбор</b><span>триггер «расширение»</span></li>
+        <li><i class="st-dot ok"></i><b>Факт</b><span>субсидия извлечена</span></li>
+        <li class="halt bad"><i class="st-dot miss"></i><b>Адресат</b><span>0 кандидатов</span></li>
+        <li class="off"><i class="st-dot skip"></i><b>Оценка</b><span>—</span></li>
+        <li class="off"><i class="st-dot skip"></i><b>Запись</b><span>—</span></li>
+      </ol>
+      <p class="result"><strong class="bad">0 из 2</strong><span>Ложный пропуск: воронка не&nbsp;выбрала подходящие ИНН.</span></p></div>
+    <div class="variant fixed"><span class="over">Уточнённый текст · отдельный запуск</span>
+      <blockquote>«Все МСП, зарегистрированные в Тульской области с основным ОКВЭД 71.12, <b>получили право</b> на субсидию на расширение производства. Субсидия покрывает 20% расходов предприятий. <b>Других условий для участия нет.</b>»</blockquote>
+      <ol class="track">
+        <li><i class="st-dot ok"></i><b>Сбор</b><span>триггер «расширение»</span></li>
+        <li><i class="st-dot ok"></i><b>Факт</b><span>право на субсидию</span></li>
+        <li><i class="st-dot ok"></i><b>Адресат</b><span>группа: 2 ИНН</span></li>
+        <li><i class="st-dot retry"></i><b>Оценка</b><span>цитата отклонена, повтор прошёл</span></li>
+        <li><i class="st-dot ok"></i><b>Запись</b><span>2 ячейки</span></li>
+      </ol>
+      <p class="result"><strong class="pos">+0,5 × 2</strong><span>«Азимут» и&nbsp;«Репер». Две компании не&nbsp;по&nbsp;условиям исключены.</span></p></div>
+  </div>
+  <aside class="notes"><b>0:10</b>Здесь наша ошибка: на исходной формулировке движок не нашёл двух компаний. С явными условиями нашёл обе. Заодно видна проверка цитаты: первый ответ отклонён.</aside>
+</section>
+
+<!-- 15 · КЕЙС 6 · 8 с -->
+<section class="slide">
+  <div class="rail"><span class="eyebrow">Кейс 6 из 6 · учебный стенд</span><span class="folio"></span></div>
+  <h2 class="title">Перепечатка: одно событие — одна оценка</h2>
+  <p class="check"><span class="verdict">Пройден</span>Один контракт в&nbsp;первичном бюллетене и&nbsp;в&nbsp;дайджесте: разные адреса, одинаковый текст</p>
+  <ol class="track">
+    <li><i class="st-dot ok"></i><b>Сбор</b><span>2 ссылки → 1 статья</span></li>
+    <li><i class="st-dot ok"></i><b>Факт и цитата</b><span>один разбор на обе ссылки</span></li>
+    <li><i class="st-dot ok"></i><b>Адресат</b><span>1 кандидат из реестра по&nbsp;ИНН</span></li>
+    <li><i class="st-dot ok"></i><b>Оценка</b><span>+1 с цитатой о&nbsp;масштабе</span></li>
+    <li><i class="st-dot ok"></i><b>Запись</b><span>2 ячейки, а&nbsp;не&nbsp;4</span></li>
+  </ol>
+  <div class="case-grid">
+    <div class="pubs">
+      <div class="pub"><span class="src">A.html · Учебный бюллетень · ранг 1</span><h3>Завод подписал экспортный контракт</h3><p>Поставщик ООО «Учебный Азимут» (ИНН 9900000017) заключил контракт на экспорт измерительного оборудования с&nbsp;подтверждённой предоплатой в&nbsp;размере 20% годовой выручки.</p></div>
+      <p class="dup">текст совпал → один идентификатор статьи · 2a050784…</p>
+      <div class="pub"><span class="src">A-copy.html · Учебный дайджест · ранг 3</span><h3>Завод подписал экспортный контракт</h3><p>Поставщик ООО «Учебный Азимут» (ИНН 9900000017) заключил контракт на экспорт измерительного оборудования с&nbsp;подтверждённой предоплатой в&nbsp;размере 20% годовой выручки.</p></div>
+    </div>
+    <div class="res"><span class="over">Итог в базе</span><div class="score pos">+1<small>один раз, а&nbsp;не&nbsp;дважды</small></div>
+      <p class="who">ООО «Учебный Азимут»<span>ИНН 9900000017 · Тульская · ОКВЭД 71.12</span></p>
+      <p class="gist">Перепечатка не&nbsp;создала второй оценки и&nbsp;не&nbsp;усилила влияние. Для статьи сохранён первичный источник ранга&nbsp;1.</p></div>
+  </div>
+  <aside class="notes"><b>0:08</b>Две ссылки с одинаковым текстом — одна статья в базе. Оценка +1 записана один раз, источник — первичный бюллетень.</aside>
+</section>
+
+<!-- 16 · КАРТОЧКА МЕНЕДЖЕРА · 8 с: кадры 05-company из test cases/case1 и case2 -->
+<section class="slide">
+  <div class="rail"><span class="eyebrow">Демонстрация · рабочее место менеджера</span><span class="folio"></span></div>
+  <h2 class="title">Менеджер видит сигнал и&nbsp;его вклад в&nbsp;риск</h2>
+  <p class="intro-line">Карточки компаний из&nbsp;кейсов 1 и&nbsp;2 в&nbsp;работающем приложении: цитата, источник, триггер и&nbsp;сдвиг индекса риска.</p>
+  <div class="cards">
+    <figure class="app" style="margin:0"><span class="over pos">Кейс 1 · возможность</span>
+      <img src="assets/case1-signals.png" alt="Сигналы из новостей «Учебного Азимута»: экспортный контракт, оценка +1, два триггера возможностей">
+      <img src="assets/case1-factor.png" alt="Фактор «Подтверждённые новости»: минус 8 п. п., снижает риск"></figure>
+    <figure class="app" style="margin:0"><span class="over neg">Кейс 2 · риск</span>
+      <img src="assets/case2-signals.png" alt="Сигналы из новостей «Учебного Репера»: налоговая недоимка, оценка −1, триггер риска «Проблемы с ФНС»">
+      <img src="assets/case2-factor.png" alt="Фактор «Подтверждённые новости»: плюс 8 п. п., повышает риск"></figure>
+  </div>
+  <aside class="notes"><b>0:08</b>Так это видит менеджер: цитата, источник, продукт. Контракт снизил индекс риска на 8 пунктов, недоимка — подняла на 8.</aside>
+</section>
+
+<!-- 19 · ТЕХНИЧЕСКИЕ ПОКАЗАТЕЛИ · 30 с. Цифры сверил техлид 6 декабря. Время разбора и число тестов — только устно, они предварительные -->
+<section class="slide">
+  <div class="rail"><span class="eyebrow">Технические показатели</span><span class="folio"></span></div>
+  <h2 class="title">Сколько ресурсов нужно движку</h2>
+  <div class="body">
+    <div class="proof">
+      <div><span class="lvl"><i class="c"></i>Рассчитано</span>
+        <strong>≈ 8<small>млн</small></strong><span class="unit">токенов в месяц</span>
+        <p class="how">При 70 статьях в&nbsp;сутки. Уточним по&nbsp;счётчику токенов в&nbsp;ответах модели</p></div>
+      <div><span class="lvl"><i class="b"></i>Заложено</span>
+        <strong>10<small>млн</small></strong><span class="unit">токенов в месяц</span>
+        <p class="how">Бюджет на эксплуатацию с&nbsp;запасом. Расчёт — в&nbsp;приложении П4</p></div>
+    </div>
+    <div class="facts">
+      <div class="param"><span class="over">Сбор</span><b>10 разделов</b><span>Статьи в архиве пока из&nbsp;6. Расписание раз в&nbsp;12&nbsp;часов готово, последний запуск&nbsp;— ручной</span></div>
+      <div class="param"><span class="over">Воронка</span><b>1 из 147</b><span>статей получила итоговую оценку, 0,68&nbsp;%. Вызовы второго этапа пока не&nbsp;считаем</span></div>
+      <div class="param"><span class="over">Модель</span><b>Qwen 3.5 Omni Plus</b><span>Температура 0,1. Лимит 65&nbsp;536 токенов задаёт приложение, окно модели&nbsp;— 262&nbsp;144</span></div>
+      <div class="param"><span class="over">Индекс риска</span><b>AUC 0,689</b><span>Правило «был убыток»&nbsp;— 0,686 на&nbsp;2&nbsp;470 юрлицах. Интервал разницы включает ноль</span></div>
+    </div>
+    <div class="stack"><p class="head">Стек</p>
+      <div><span>Backend</span><b>Python 3.9, стандартная библиотека</b></div>
+      <div><span>Данные</span><b>SQLite</b></div>
+      <div><span>Интерфейс</span><b>HTML, CSS, JavaScript</b></div>
+      <div><span>Модель</span><b>Qwen по API или Ollama</b></div>
+    </div>
+  </div>
+  <aside class="notes"><b>0:30</b>Рассчитали: около 8 млн токенов в месяц при 70 статьях в сутки. Заложили 10 млн с запасом. Предварительно: 8–14 секунд на статью в трёх прогонах, 156 автотестов. Индекс честно рядом с простым правилом: 0,689 против 0,686.</aside>
+</section>
+
+<!-- 18 · ОГРАНИЧЕНИЯ И ПЛАН · 30 с (дорожная карта второго чек-поинта, обновлена) -->
+<section class="slide">
+  <div class="rail"><span class="eyebrow">Ограничения и план развития сервиса</span><span class="folio"></span></div>
+  <h2 class="title">Прототип работает. Пилот — на&nbsp;данных банка</h2>
+  <div class="body">
+    <div class="road">
+      <span class="phase a">Сделано к защите</span><span class="phase b">Пилот</span>
+      <div class="step"><b>Периметр и&nbsp;индекс</b><p>27&nbsp;291 ИНН из&nbsp;открытых реестров, риск с&nbsp;факторами и&nbsp;доход по&nbsp;продукту</p></div>
+      <div class="step"><b>Рабочее место</b><p>список, карточка, отметки «полезно», админка триггеров и&nbsp;сбора</p></div>
+      <div class="step"><b>Конвейер новостей</b><p>сбор, три задачи LLM, оценка по&nbsp;ИНН с&nbsp;цитатой</p></div>
+      <div class="step next"><b>Передача в&nbsp;CRM</b><p>запись по&nbsp;ИНН с&nbsp;цитатой и&nbsp;триггером, повтор публикации без второго сигнала</p></div>
+      <div class="step next"><b>Точность на&nbsp;данных банка</b><p>контрольный набор публикаций, калибровка индекса по&nbsp;реальным дефолтам</p></div>
+      <div class="step next"><b>Весь реестр МСП</b><p>больше источников, кэш инструкции для экономии токенов</p></div>
+    </div>
+    <p class="strip"><b>Ограничения сейчас</b> Индекс на уровне простого правила: AUC 0,689 против 0,686. У ИП в нашей базе нет годовой отчётности. Новостная оценка пока дошла до одной компании выборки.</p>
+  </div>
+  <aside class="notes"><b>0:30</b>Что сделано и что дальше. Ограничения называем сами: индекс пока не лучше простого правила, для точности нужны данные банка о дефолтах.</aside>
+</section>
+
+<!-- 19 · КОМАНДА · 15 с (слайд второго чек-поинта) -->
+<section class="slide">
+  <div class="rail"><span class="eyebrow">Команда</span><span class="folio"></span></div>
+  <h2 class="title">Четыре роли — четыре части движка</h2>
+  <div class="body">
+    <div class="team">
+      <div class="mate lead"><span class="who">Данил</span><h3>Тимлид и архитектор</h3><p>Связывает поток новостей с&nbsp;портфелем, проверяет финансовую модель и ведёт сквозную проверку.</p><div class="zone">Интеграция и защита</div></div>
+      <div class="mate"><span class="who">Дима</span><h3>Аналитик данных</h3><p>Готовит реестр и публикации. Проверяет источник, дату и доступность оригинала.</p><div class="zone">Сбор и реестр</div></div>
+      <div class="mate"><span class="who">Женя</span><h3>Аналитик сигналов</h3><p>Проверяет основания для продукта или риска, вес источника и спорные примеры.</p><div class="zone">Правила и проверка</div></div>
+      <div class="mate"><span class="who">Егор</span><h3>LLM-инженер</h3><p>Отвечает за извлечение факта, привязку к адресату и оценку влияния.</p><div class="zone">Парсер новостей</div></div>
+    </div>
+  </div>
+  <aside class="notes"><b>0:15</b>Кто за что отвечает. Каждая роль — одна часть движка.</aside>
+</section>
+
+<!-- 20 · ИТОГ · 15 с -->
+<section class="slide dark closing">
+  <div class="rail"><span class="eyebrow">Итог</span><span class="folio"></span></div>
+  <div class="closing-grid">
+    <div>
+      <h2>Менеджер видит, кому звонить и&nbsp;почему</h2>
+      <p class="lead">С цитатой из источника, ИНН компании и&nbsp;расчётом дохода или риска.</p>
+      <p class="thanks">Спасибо! Готовы ответить на&nbsp;вопросы</p>
+    </div>
+    <figure class="radar" style="margin:0"><img src="assets/radar.svg" alt="Радар риска компаний выборки"></figure>
+  </div>
+  <aside class="notes"><b>0:15</b>Итог в одной фразе. Дальше — приложение для вопросов.</aside>
+</section>
+
+<!-- ================= ПРИЛОЖЕНИЕ ================= -->
+
+<section class="slide appx">
+  <div class="rail"><span class="eyebrow">Приложение · технический проект · контекст</span><span class="folio"></span></div>
+  <figure class="scheme"><img src="assets/c4-context.png" alt="Уровень 1, контекст: менеджер, администратор, Портфель МСП, источники новостей, реестр МСП и LLM"></figure>
+</section>
+
+<section class="slide appx">
+  <div class="rail"><span class="eyebrow">Приложение · технический проект · контейнеры</span><span class="folio"></span></div>
+  <figure class="scheme"><img src="assets/c4-container.png" alt="Уровень 2, контейнеры: веб-интерфейс, backend, хранилище сигналов и внешние системы"></figure>
+</section>
+
+<section class="slide appx">
+  <div class="rail"><span class="eyebrow">Приложение · технический проект · компоненты</span><span class="folio"></span></div>
+  <figure class="scheme"><img src="assets/c4-component.png" alt="Уровень 3, компоненты: маршрутизатор, скоринг портфеля, планировщик и конвейер новостей из сборщика, парсера и подбора"></figure>
+</section>
+
+<section class="slide appx">
+  <div class="rail"><span class="eyebrow">Приложение · расчёт токенов</span><span class="folio"></span></div>
+  <h2 class="title">Бюджет 10 млн токенов: из чего он складывается</h2>
+  <div class="body">
+    <table class="evidence-table"><thead><tr><th style="width:21%">Задача LLM</th><th style="width:27%">Вход</th><th style="width:11%">Выход</th><th>Когда вызывается</th></tr></thead><tbody>
+      <tr><td>1 · Факт и цитата</td><td><span class="num">≈ 3 760</span><br>инструкция и схема 2&nbsp;630, статья 1&nbsp;110</td><td><span class="num">≈ 350</span></td><td>Каждая сохранённая статья</td></tr>
+      <tr><td>2 · Адресат</td><td><span class="num">≈ 2 780</span></td><td><span class="num">≈ 100</span></td><td>Если реестр нашёл кандидатов. В бюджет заложили 10&nbsp;% статей. Итоговую оценку пока получила 1 статья из 147</td></tr>
+      <tr><td>3 · Влияние</td><td><span class="num">≈ 2 690</span></td><td><span class="num">≈ 80</span></td><td>Для каждого выбранного адресата</td></tr>
+      <tr class="total"><td>Итого на статью</td><td colspan="2"><span class="num">≈ 4 680</span></td><td>× 70 статей в сутки × 30 дней ≈ <b>9,8 млн</b> токенов в месяц → бюджет 10 млн</td></tr>
+    </tbody></table>
+    <p class="strip"><b>Как считали</b> Длины промптов и JSON-схем взяты из конвейера. Средняя статья — 3&nbsp;317 символов по 149 статьям. 1 токен ≈ 3&nbsp;символа русского текста. Повторы при ошибке схемы не учтены.</p>
+  </div>
+</section>
+
+<section class="slide appx">
+  <div class="rail"><span class="eyebrow">Приложение · индекс риска</span><span class="folio"></span></div>
+  <h2 class="title">Индекс риска: формула и&nbsp;проверка</h2>
+  <div class="body">
+    <p class="eq">Индекс риска<span class="op">=</span>100&nbsp;×<span class="fr"><i>Р + Д + С</i><i>44</i></span></p>
+    <p class="eq-note">44 = 20 + 18 + 6 — все неблагоприятные баллы. Если фактор неизвестен, его вес выходит из&nbsp;знаменателя.</p>
+    <div class="terms">
+      <div class="term"><span class="over"><b>Р</b>Результат · до&nbsp;20</span>
+        <p class="f">10&nbsp;·&nbsp;(1&nbsp;−<span class="fr"><i>B</i><i>|B| + M</i></span>)</p>
+        <p>B = доход − расходы, M&nbsp;— месяц меньшего из&nbsp;потоков. Безубыточность даёт 10</p></div>
+      <div class="term"><span class="over"><b>Д</b>Налоговый долг · до&nbsp;18</span>
+        <p class="f">18&nbsp;·<span class="fr"><i>D</i><i>D + R/12</i></span></p>
+        <p>D&nbsp;— недоимка, R&nbsp;— годовой доход. Долг в&nbsp;месяц дохода даёт 9</p></div>
+      <div class="term"><span class="over"><b>С</b>Срок в&nbsp;реестре · до&nbsp;6</span>
+        <p class="f"><span class="fr"><i>6</i><i>1 + t</i></span></p>
+        <p>t&nbsp;— лет в&nbsp;реестре. В&nbsp;день включения 6, через год&nbsp;3</p></div>
+    </div>
+    <p class="fine">Поправки: подтверждённый грант снижает Р на&nbsp;6/20 её величины, новости сдвигают итог не&nbsp;больше чем на&nbsp;±8&nbsp;п.&nbsp;п.</p>
+    <div class="auc">
+      <p class="lead"><b>ROC AUC</b> на&nbsp;2&nbsp;470 компаниях: признаки на&nbsp;31.12.2024, исход&nbsp;— убыток за&nbsp;2025&nbsp;год</p>
+      <div class="ours"><strong>0,689</strong><span>наша формула</span></div>
+      <div><strong>0,686</strong><span>правило «убыток в&nbsp;2024»</span></div>
+      <div><strong>0,662</strong><span>исходная формула</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="slide appx">
+  <div class="rail"><span class="eyebrow">Приложение · экономика сделки</span><span class="folio"></span></div>
+  <h2 class="title">Менеджер может проверить расчёт по&nbsp;ИНН</h2>
+  <div class="body">
+    <div class="card-demo">
+      <figure class="shot"><div class="frame"><img src="assets/card-integrator-v3.png" alt="Карточка «Нового интегратора» с открытым расчётом маржи"></div></figure>
+      <div class="demo-reading"><span class="over">«Новый интегратор»</span><h3>1&nbsp;182&nbsp;640&nbsp;₽</h3><p>Сценарная маржа банка за первый год при полном использовании расчётного кредита.</p><p class="demo-formula">15&nbsp;768&nbsp;530&nbsp;₽ среднего остатка × 7,5&nbsp;%</p><p>В портфеле выбираем оборотный кредит и открываем ИНН 5321199852. В карточке раскрываем «Как посчитано».</p></div>
+    </div>
+  </div>
+</section>
+
+<div class="hud"><button id="prev" aria-label="Назад">←</button><span id="counter"></span><button id="next" aria-label="Вперёд">→</button></div>
+<div id="progress"></div>
+
+<script>
+"use strict";
+/* Навигация: стрелки, пробел, свайп, #номер слайда в адресе. N — заметки докладчика, F — полный экран. */
+(function () {
+  const slides = Array.from(document.querySelectorAll(".slide"));
+  const total = slides.length, counter = document.getElementById("counter"), progress = document.getElementById("progress");
+  const main = slides.filter((s) => !s.classList.contains("appx")).length;
+  slides.forEach((s, i) => {
+    const f = s.querySelector(".folio");
+    if (f) f.textContent = i < main ? String(i + 1).padStart(2, "0") + " / " + String(main).padStart(2, "0") : "П" + (i - main + 1);
+  });
+  let current = -1;
+  const fit = () => document.documentElement.style.setProperty("--s", Math.min(innerWidth / 1600, innerHeight / 900));
+  function go(i) {
+    i = Math.max(0, Math.min(total - 1, i));
+    if (i === current) return;
+    if (current >= 0) slides[current].classList.remove("active");
+    slides[current = i].classList.add("active");
+    counter.textContent = (i + 1) + " / " + total;
+    progress.style.width = ((i + 1) / total * 100) + "%";
+    try { history.replaceState(null, "", "#" + (i + 1)); } catch (e) { /* превью без адресной строки */ }
+  }
+  addEventListener("keydown", (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (["ArrowRight", "PageDown", " ", "Enter"].includes(e.key)) { go(current + 1); e.preventDefault(); }
+    else if (["ArrowLeft", "PageUp", "Backspace"].includes(e.key)) { go(current - 1); e.preventDefault(); }
+    else if (e.key === "Home") go(0);
+    else if (e.key === "End") go(total - 1);
+    else if (e.key === "n" || e.key === "т") document.body.classList.toggle("show-notes");
+    else if (e.key === "f" || e.key === "а") { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => {}); }
+  });
+  document.getElementById("next").addEventListener("click", () => go(current + 1));
+  document.getElementById("prev").addEventListener("click", () => go(current - 1));
+  let tx = null;
+  addEventListener("touchstart", (e) => { tx = e.touches[0].clientX; }, {passive: true});
+  addEventListener("touchend", (e) => { if (tx === null) return; const dx = e.changedTouches[0].clientX - tx; if (Math.abs(dx) > 50) go(current + (dx < 0 ? 1 : -1)); tx = null; });
+  let idle;
+  const wake = () => { document.body.classList.remove("idle"); clearTimeout(idle); idle = setTimeout(() => document.body.classList.add("idle"), 2500); };
+  addEventListener("mousemove", wake); wake();
+  addEventListener("resize", fit); fit();
+  const n = parseInt(location.hash.slice(1), 10);
+  go(Number.isFinite(n) ? n - 1 : 0);
+})();
+</script>
+</body>
+</html>
