@@ -10,7 +10,7 @@ const factorPoints = new Intl.NumberFormat("ru-RU", {maximumFractionDigits: 3, s
 
 function newsLink(title, url) {
   try {
-    const parsed = new URL(url);
+    const parsed = url?.startsWith("/synthetic-news/") ? new URL(url, location.origin) : new URL(url);
     if (["https:", "http:"].includes(parsed.protocol) && !parsed.username && !parsed.password) {
       const link = el("a", "company-link", title);
       link.href = parsed.href;
@@ -26,6 +26,7 @@ function newsLink(title, url) {
 
 function companyParams() {
   const params = new URLSearchParams(query);
+  for (const key of ["q", "has_news", "sort", "order"]) params.delete(key);
   params.set("source", source);
   params.set("segment", segment);
   return params;
@@ -33,6 +34,10 @@ function companyParams() {
 
 function portfolioParams() {
   const params = new URLSearchParams({source, segment});
-  if (registry && query.get("product")) params.set("product", query.get("product"));
+  if (registry) {
+    for (const key of ["product", "q", "has_news", "sort", "order"]) {
+      if (query.get(key)) params.set(key, query.get(key));
+    }
+  }
   return params;
 }

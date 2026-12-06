@@ -407,6 +407,30 @@ def company_signals(path: Path = WORKSPACE, inn: str = "") -> List[dict]:
     return result
 
 
+def inns_with_trigger_news(path: Path) -> set:
+    """ИНН, у которых в карточке есть текст источника действующего триггера."""
+    with reading(path) as db:
+        rows = db.execute("""
+            WITH sources(inn, code) AS (
+                SELECT p.inn, p.code FROM trigger_signal_sources p
+                LEFT JOIN stream_trigger_articles a ON a.article_id = p.article_id
+                LEFT JOIN news_items m ON m.id = p.item_id
+                WHERE COALESCE(a.text, m.text, '') <> ''
+                UNION
+                -- Старые ручные сигналы не имели указателя на источник.
+                SELECT m.inn, j.key FROM news_items m, json_each(m.signals) j
+                WHERE m.text <> '' AND NOT EXISTS (
+                    SELECT 1 FROM trigger_signal_sources p WHERE p.inn = m.inn AND p.code = j.key
+                )
+            )
+            SELECT s.*, t.code AS _trigger_code FROM sources p
+            JOIN news_signals s ON s.inn = p.inn JOIN news_triggers t ON t.code = p.code
+        """)
+        columns = set(_columns(db))
+        return {row["inn"] for row in rows
+                if row["_trigger_code"] in columns and row[row["_trigger_code"]] is not None}
+
+
 def signal_summary(path: Path = WORKSPACE, inns: Optional[Iterable[str]] = None) -> Dict[str, List[dict]]:
     """ИНН → краткий список сработавших триггеров. Берутся только строки, где были новости."""
     wanted = None if inns is None else set(inns)

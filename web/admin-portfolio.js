@@ -69,6 +69,7 @@ function companyRow(row, labels, segment, source, product) {
   const heading = element("strong");
   heading.append(name);
   company.append(heading);
+  if (row.synthetic) company.append(element("span", "sub", "Синтетика"));
   // Как в списке менеджера: реквизиты и расчёты — в подсказках, динамика — у правого края.
   company.title = registry ? [fullName, "ИНН " + row.inn, row.region, row.okved && "ОКВЭД " + row.okved].filter(Boolean).join("\n")
     : [fullName, row.activity].filter(Boolean).join("\n");

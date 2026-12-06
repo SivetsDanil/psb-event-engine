@@ -29,8 +29,11 @@
     </div>
     <section aria-label="Список компаний">
       <div class="toolbar">
-        <label id="search-wrap" class="search"><span class="sr-only">Поиск по названию или ИНН</span>
-          <input id="search" type="search" placeholder="Название или ИНН" autocomplete="off"></label>
+        <div id="search-wrap" class="search-controls">
+          <label class="search"><span class="sr-only">Поиск по названию или ИНН</span>
+            <input id="search" type="search" placeholder="Название или ИНН" autocomplete="off"></label>
+          <label class="news-filter">Есть новость <input id="has-news" type="checkbox"></label>
+        </div>
         <label>Данные <select id="source">
           <option value="registry">Реестр команды</option><option value="demo">Учебный портфель</option>
         </select></label>

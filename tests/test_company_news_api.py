@@ -14,6 +14,7 @@ from main import PortfolioHandler
 from news_mvp.collector import init_stream
 from news_mvp.demo import DIRECT, FixtureModels, prepare
 from news_mvp.parser import parse_pending
+from portfolio import workspace
 
 
 class SilentHandler(PortfolioHandler):
@@ -52,6 +53,10 @@ class CompanyNewsApiTests(unittest.TestCase):
         with urlopen(self.url, timeout=5) as response:
             return json.load(response)["company"]
 
+    def listing(self, params=""):
+        with urlopen(self.base + "/api/portfolio/potential?source=registry&sort=risk" + params, timeout=5) as response:
+            return json.load(response)
+
     def test_collection_not_yet_started_keeps_financial_card_and_creates_no_file(self):
         row = self.company()
         self.assertEqual(row["risk_score"], self.base_score)
@@ -66,7 +71,7 @@ class CompanyNewsApiTests(unittest.TestCase):
         self.assertEqual(row["risk_score"], self.base_score)
         self.assertIn("Ошибка чтения новостной базы", log.output[0])
 
-    def test_configured_live_stream_changes_card_and_portfolio_ranking(self):
+    def publish_direct(self):
         day = (date.today() - timedelta(days=1)).isoformat()
         init_stream(self.path)
         with closing(sqlite3.connect(self.path)) as db, db:
@@ -76,6 +81,10 @@ class CompanyNewsApiTests(unittest.TestCase):
         models = FixtureModels()
         with patch.object(models, "settings", return_value={"provider": "unit-test"}):
             parse_pending(self.path, self.registry, models, as_of=day)
+        return day
+
+    def test_configured_live_stream_changes_card_and_portfolio_ranking(self):
+        day = self.publish_direct()
         row = self.company()
         self.assertEqual(row["risk_base_score"], self.base_score)
         self.assertEqual(row["risk_news_delta_pp"], 9)
@@ -87,12 +96,47 @@ class CompanyNewsApiTests(unittest.TestCase):
             "source": "Тестовое издание", "published_at": day,
             "excerpt": DIRECT, "raw_impact": -1,
             "impact": -0.375, "source_rank": 4, "source_weight": 0.375, "scope": "direct"}])
-        with urlopen(self.base + "/api/portfolio/potential?source=registry&sort=risk") as response:
-            listing = json.load(response)
+        listing = self.listing()
         top = listing["rows"][0]
         self.assertEqual((listing["news_as_of"], top["inn"], top["risk_score"]), (day, self.inn, row["risk_score"]))
         self.assertEqual(top["risk_factors"]["news_impact"], 9)
         self.assertNotIn("news", top)
+
+    def test_news_filter_finds_neutral_publication_before_limit_and_intersects_with_search(self):
+        self.publish_direct()
+        with closing(sqlite3.connect(self.path)) as db, db:
+            db.execute("UPDATE news_scores SET impact = 0")
+        with closing(sqlite3.connect(self.registry)) as db, db:
+            db.execute("DELETE FROM features WHERE inn = ?", (self.inn,))
+        self.assertEqual(self.company()["news"]["items"][0]["impact"], 0)
+        with patch("portfolio.registry.LIMIT", 1):
+            self.assertNotEqual(self.listing()["rows"][0]["inn"], self.inn)
+            for query in ("", "&q=0000017"):
+                result = self.listing("&has_news=1" + query)
+                self.assertEqual([row["inn"] for row in result["rows"]], [self.inn])
+                self.assertEqual(result["matched"], 1)
+            self.assertEqual(self.listing("&has_news=1&q=9900000024")["rows"], [])
+            self.assertEqual(self.listing("&has_news=0&q=9900000024")["rows"][0]["inn"], "9900000024")
+
+        expired = (date.today() - timedelta(days=370)).isoformat()
+        with closing(sqlite3.connect(self.path)) as db, db:
+            db.execute("UPDATE articles SET published_at = ?", (expired,))
+        self.assertEqual(self.company()["news"]["items"], [])
+        self.assertEqual(self.listing("&has_news=1")["rows"], [])
+
+    def test_news_filter_requires_publication_behind_workspace_signal(self):
+        bare, unmatched = "9900000024", "9900000031"
+        path = self.path.with_name("workspace.sqlite3")
+        workspace.init(path, [self.inn, bare, unmatched], seed=False)
+        workspace.add_trigger(path, code="contract", title="Контракт", kind="sales")
+        workspace.process_news(path, inn=self.inn, text="Подписан контракт.")
+        workspace.process_news(path, inn=unmatched, text="Поздравление с юбилеем.")
+        with closing(sqlite3.connect(path)) as db, db:
+            db.execute("UPDATE news_signals SET contract = 1 WHERE inn = ?", (bare,))
+        with patch.object(SilentHandler, "workspace_path", path):
+            self.assertEqual(self.company()["signals"][0]["news"]["text"], "Подписан контракт.")
+            result = self.listing("&has_news=1")
+            self.assertEqual([row["inn"] for row in result["rows"]], [self.inn])
 
 
 if __name__ == "__main__":

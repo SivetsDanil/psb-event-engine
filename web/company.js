@@ -178,7 +178,8 @@ async function load() {
     const age = company.risk_evidence?.registry_age_months;
     const tenure = Number.isInteger(age) && (age < 12 ? "В реестре МСП меньше года" :
       "В реестре МСП " + years.format(Math.floor(age / 12)));
-    $("company-info").textContent = ["ИНН " + company.inn, company.region || company.activity,
+    $("company-info").textContent = [company.synthetic && "Синтетика · срез " + dateText(data.period_end),
+      "ИНН " + company.inn, company.region || company.activity,
       company.okved && "ОКВЭД " + company.okved, tenure].filter(Boolean).join(" · ");
     showRisk(company);
     showAdvice(data);

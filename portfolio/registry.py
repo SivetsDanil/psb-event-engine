@@ -20,6 +20,7 @@ from .registry_income import OPERATION_LABELS, registry_income
 from .registry_risk import apply_news_to_risk, registry_risk
 from .scoring import load_products, product_volume, project_loss, revenue_trend
 from .turnover_history import add_historical_trend, financial_trend, load_history
+from .workspace import inns_with_trigger_news
 
 
 REGISTRY = ROOT / "data" / "drones.db"
@@ -47,6 +48,15 @@ def _sort_key(sort: str, descending: bool, current: bool, product_code: str):
         return (amount is None, sign * (amount or 0), False, -(row["reported_income_rub"] or 0), row["inn"])
 
     return amount_key
+
+
+def merge_registry_lists(data, examples, sort, descending):
+    """Объединить две уже отфильтрованные выборки с общей сортировкой и лимитом."""
+    key = _sort_key(sort, descending, data["segment"] == "current", data["product_code"])
+    data["rows"] = sorted(data["rows"] + examples["rows"], key=key)[:data["limit"]]
+    for field in ("total", "scored", "with_report", "with_advice", "with_estimate", "matched"):
+        if field in data:
+            data[field] += examples[field]
 
 
 # В features только одна сумма на ИНН. Дату можно установить, если по ИНН
@@ -235,7 +245,9 @@ def company_names(inns=None, db_path: Path = REGISTRY) -> dict:
 def read_registry_portfolio(segment: str, product_code: Optional[str] = None,
                             db_path: Path = REGISTRY, product_path: Path = PRODUCTS, *,
                             inn=None, operation_volume=None, query: Optional[str] = None, news_path=None,
-                            sort: str = "amount", descending: bool = True) -> dict:
+                            sort: str = "amount", descending: bool = True,
+                            has_news: bool = False, workspace_path: Optional[Path] = None,
+                            news_on: Optional[date] = None) -> dict:
     if segment not in SEGMENTS:
         raise ValueError("Неизвестная группа клиентов")
     if sort not in SORTS:
@@ -255,6 +267,9 @@ def read_registry_portfolio(segment: str, product_code: Optional[str] = None,
     data.update(product_code=mode, products=[{"code": p.code, "name": p.name,
                                               "operation_label": OPERATION_LABELS.get(p.code)} for p in products],
                 with_advice=0, with_estimate=0)
+    needle = (query or "").strip().casefold()
+    if needle or has_news:
+        data["matched"] = 0
     if not available:
         return data
     # Условную задолженность считаем по параметрам оборотного кредита из каталога.
@@ -274,7 +289,7 @@ def read_registry_portfolio(segment: str, product_code: Optional[str] = None,
     data["period_end"] = updated
     try:
         signals, news_card = read_portfolio_news(news_path or db_path.with_name("news.sqlite3"),
-                                                inn=inn, on_date=date.today())
+                                                inn=inn, on_date=news_on or date.today())
     except (OSError, sqlite3.Error, ValueError) as error:
         logging.getLogger(__name__).warning("Ошибка чтения новостной базы: %s", error)
         signals, news_card = {}, {"status": "unavailable", "items": [], "as_of": None}
@@ -331,10 +346,16 @@ def read_registry_portfolio(segment: str, product_code: Optional[str] = None,
     rows.sort(key=_sort_key(sort, descending, current, mode))
     data.update(total=len(rows), with_report=sum(row["reported_income_rub"] is not None for row in rows),
                 scored=sum(row["risk_score"] is not None for row in rows))
-    needle = (query or "").strip().casefold()
+    if has_news:
+        # Даже нейтральная публикация имеет ключ ИНН в signals.
+        news_inns = set(signals)
+        if workspace_path is not None:
+            news_inns.update(inns_with_trigger_news(workspace_path))
+        rows = [row for row in rows if row["inn"] in news_inns]
     if needle:
         # Поиск по ИНН или названию применяется после ранжирования всей группы.
         rows = [row for row in rows if needle in row["inn"] or needle in (row["name"] or "").casefold()]
+    if needle or has_news:
         data["matched"] = len(rows)
     data["rows"] = rows[:LIMIT]
     return data

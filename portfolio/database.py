@@ -18,7 +18,7 @@ LIMIT = 100
 
 
 def read_portfolio(segment: str, db_path: Path = DATABASE, product_path: Path = PRODUCTS,
-                   *, inn: Optional[str] = None) -> dict:
+                   *, inn: Optional[str] = None, has_news: bool = False) -> dict:
     if segment not in SEGMENTS:
         raise ValueError("Неизвестная группа клиентов")
     products = load_products(product_path)
@@ -47,6 +47,8 @@ def read_portfolio(segment: str, db_path: Path = DATABASE, product_path: Path = 
 
     rows = []
     for company in companies:
+        if has_news and company["inn"] not in scores:
+            continue
         turnover = company["turnover_rub"]
         assessment = evaluate(segment, turnover, company["exposure_rub"], scores[company["inn"]], products)
         row = {
@@ -65,5 +67,8 @@ def read_portfolio(segment: str, db_path: Path = DATABASE, product_path: Path = 
     # В обеих группах сумма показана положительной величиной. У текущих это потери,
     # у возможных — доход. Незавершённые оценки следуют за всеми рассчитанными.
     rows.sort(key=lambda row: (row["amount_rub"] is None, -(row["amount_rub"] or 0), row["inn"]))
-    return {"segment": segment, "period_end": period_end, "total": len(rows),
+    data = {"segment": segment, "period_end": period_end, "total": len(companies),
             "limit": LIMIT, "rows": rows[:LIMIT]}
+    if has_news:
+        data["matched"] = len(rows)
+    return data

@@ -51,7 +51,8 @@ function appendAmount(cell, row, segment, registry) {
   if (registry && Number.isFinite(calc.exposure_rub)) cell.title = "Условная задолженность " + money(calc.exposure_rub) + ". " + cell.title;
 }
 
-function companyRow(row, labels, segment, source, product) {
+function companyRow(row, labels, state, product) {
+  const {segment, source} = state;
   const tr = element("tr");
   const registry = source === "registry";
   const company = newCell(tr, "", "company-cell");
@@ -63,13 +64,15 @@ function companyRow(row, labels, segment, source, product) {
     name.title = fullName;
     name.setAttribute("aria-label", fullName);
   }
-  const params = new URLSearchParams({source, segment, inn: row.inn});
+  const params = new URLSearchParams(stateUrl(state));
+  params.set("inn", row.inn);
   const scenarioCode = registry ? product : row.calculation?.product_code;
   if (scenarioCode) params.set("product", scenarioCode);
   name.href = "/company?" + params;
   const heading = element("strong");
   heading.append(name);
   company.append(heading);
+  if (row.synthetic) company.append(element("span", "sub", "Синтетика"));
   // Реквизиты не дублируем строкой под названием: они в подсказке и в карточке компании.
   company.title = registry ? [fullName, "ИНН " + row.inn, row.region, row.okved && "ОКВЭД " + row.okved].filter(Boolean).join("\n")
     : [fullName, row.activity].filter(Boolean).join("\n");
@@ -101,7 +104,7 @@ function readState() {
   const params = new URLSearchParams(location.search);
   return {source: params.get("source") === "demo" ? "demo" : "registry",
           segment: params.get("segment") === "current" ? "current" : "potential",
-          product: params.get("product") || "", q: params.get("q") || "",
+          product: params.get("product") || "", q: params.get("q") || "", hasNews: params.get("has_news") === "1",
           sort: params.get("sort") === "risk" ? "risk" : "amount", order: params.get("order") === "asc" ? "asc" : "desc"};
 }
 
@@ -110,6 +113,7 @@ function stateUrl(state) {
   if (state.source === "demo") return "?" + params;
   if (state.segment === "potential" && state.product) params.set("product", state.product);
   if (state.q) params.set("q", state.q);
+  if (state.hasNews) params.set("has_news", "1");
   if (state.sort !== "amount") params.set("sort", state.sort);
   if (state.order !== "desc") params.set("order", state.order);
   return "?" + params;
@@ -140,6 +144,7 @@ async function showSegment() {
   const registry = source === "registry";
   const scenario = registry && segment === "potential";
   byId("search-wrap").hidden = !registry;
+  byId("has-news").checked = registry && state.hasNews;
   if (byId("search").value !== state.q) byId("search").value = state.q;
   showSort(state);
   const labels = balanceLabels(segment, registry);
@@ -180,6 +185,7 @@ async function showSegment() {
     if (scenario && product) query.set("product", product);
     if (registry) {
       if (state.q) query.set("q", state.q);
+      if (state.hasNews) query.set("has_news", "1");
       query.set("sort", state.sort);
       query.set("order", state.order);
     }
@@ -204,10 +210,13 @@ async function showSegment() {
     }
     const scenarioCode = registry && scenario ? data.product_code : null;
     if (data.period_end) byId("date").textContent = data.period_end.split("-").reverse().join(".");
-    document.querySelector(".table-wrap").hidden = noEstimate;
-    if (noEstimate) { message.hidden = true; return; }
-    byId("rows").replaceChildren(...data.rows.map(row => companyRow(row, labels, segment, source, scenarioCode)));
-    if (data.available !== false && registry && state.q) {
+    if (noEstimate && !state.hasNews) {
+      document.querySelector(".table-wrap").hidden = true;
+      message.hidden = true;
+      return;
+    }
+    byId("rows").replaceChildren(...data.rows.map(row => companyRow(row, labels, state, scenarioCode)));
+    if (data.available !== false && registry && (state.q || state.hasNews)) {
       byId("count").textContent = "Найдено " + rub.format(data.matched) +
         (data.matched > data.rows.length ? ", показаны первые " + data.rows.length : "");
     }
@@ -217,6 +226,8 @@ async function showSegment() {
       const demoLink = element("a", "", "Посмотреть учебный пример");
       demoLink.href = stateUrl({...state, source: "demo"});
       message.append(demoLink);
+    } else if (registry && state.hasNews) {
+      message.textContent = state.q ? "По запросу нет компаний с новостями." : "В этой группе пока нет компаний с новостями.";
     } else {
       message.textContent = registry && state.q ? "По запросу не найдено компаний." : "В этой группе пока нет компаний.";
     }
@@ -273,5 +284,11 @@ byId("search").addEventListener("input", (event) => {
   clearTimeout(searchTimer);
   searchTimer = setTimeout(() => go({...readState(), q: event.target.value.trim()}, true), 300);
 });
-window.addEventListener("popstate", showSegment);
+byId("has-news").addEventListener("change", (event) => {
+  go({...readState(), q: byId("search").value.trim(), hasNews: event.target.checked});
+});
+window.addEventListener("popstate", () => {
+  clearTimeout(searchTimer);
+  showSegment();
+});
 showSegment();

@@ -20,7 +20,9 @@ from news_mvp.sources import DEFAULT_SOURCES
 from news_mvp.trigger_signals import read_trigger_progress
 from portfolio import workspace
 from portfolio.database import DATABASE, ROOT, SEGMENTS, read_portfolio
-from portfolio.registry import REGISTRY, SORTS, UnknownProduct, company_names, read_registry_portfolio, simulated_clients
+from portfolio.registry import (REGISTRY, SORTS, UnknownProduct, company_names, merge_registry_lists,
+                                read_registry_portfolio, simulated_clients)
+from portfolio.synthetic_news import ARTICLE_PREFIX, open_news_examples
 from seed_demo import create_demo
 
 
@@ -78,6 +80,10 @@ class PortfolioHandler(BaseHTTPRequestHandler):
     def registry_file(self):
         return getattr(self.server, "registry_db", self.registry_path)
 
+    @property
+    def news_examples(self):
+        return getattr(self.server, "news_examples", None)
+
     # ---------- GET ----------
     def do_GET(self):
         request = urlsplit(self.path)
@@ -93,6 +99,15 @@ class PortfolioHandler(BaseHTTPRequestHandler):
             if path in ASSETS:
                 filename, mime = ASSETS[path]
                 self.reply(HTTPStatus.OK, mime, (ROOT / "web" / filename).read_bytes())
+            elif self.news_examples and path.startswith(ARTICLE_PREFIX):
+                filename = path[len(ARTICLE_PREFIX):]
+                if not re.fullmatch(r"article-[0-9]+-[0-9]+\.html", filename):
+                    raise RequestError(HTTPStatus.NOT_FOUND, "Учебная публикация не найдена.")
+                try:
+                    article = self.news_examples.archive.read("site/" + filename)
+                except KeyError:
+                    raise RequestError(HTTPStatus.NOT_FOUND, "Учебная публикация не найдена.") from None
+                self.reply(HTTPStatus.OK, "text/html", article)
             elif path == "/api/company":
                 inn = (_first(params, "inn", "") or "").strip()
                 segment = _first(params, "segment")
@@ -131,7 +146,7 @@ class PortfolioHandler(BaseHTTPRequestHandler):
         if not re.fullmatch(r"[0-9]{10}|[0-9]{12}", inn):
             self.send_error(HTTPStatus.BAD_REQUEST)
             return
-        path = self.registry_file
+        path = self.news_examples.registry if self.news_examples and inn in self.news_examples.inns else self.registry_file
         with closing(sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True)) as db:
             db.row_factory = sqlite3.Row
             if not db.execute("SELECT 1 FROM companies WHERE inn=?", (inn,)).fetchone():
@@ -193,24 +208,35 @@ class PortfolioHandler(BaseHTTPRequestHandler):
 
     def portfolio(self, segment, params, inn=None):
         source = _first(params, "source", "demo")
+        has_news = inn is None and _first(params, "has_news") == "1"
         if source == "registry":
             product = _first(params, "product")
             volume = _operation_volume(params.get("operation_volume"), product, inn)
             sort, order = _first(params, "sort", "amount"), _first(params, "order", "desc")
             if sort not in SORTS or order not in ("asc", "desc"):
                 raise RequestError(HTTPStatus.BAD_REQUEST, "Сортировка: sort=amount|risk, order=asc|desc.")
+            examples = self.news_examples
+            synthetic_card = examples is not None and inn in examples.inns
+            options = dict(inn=inn, query=_first(params, "q"), operation_volume=volume, sort=sort,
+                           descending=order == "desc", has_news=has_news)
             try:
-                data = read_registry_portfolio(segment, product, self.registry_file, inn=inn, query=_first(params, "q"),
-                                               operation_volume=volume, sort=sort, descending=order == "desc",
-                                               news_path=getattr(self.server, "news_db", None))
+                if synthetic_card:
+                    data = examples.read_portfolio(segment, product, **options)
+                else:
+                    data = read_registry_portfolio(segment, product, self.registry_file, **options,
+                                                   news_path=getattr(self.server, "news_db", None),
+                                                   workspace_path=self.workspace_path)
+                    if self.workspace_path is not None:
+                        self.attach_workspace(data, segment)
+                    if examples and inn is None and data["available"]:
+                        sample = examples.read_portfolio(segment, product, **options)
+                        merge_registry_lists(data, sample, sort, order == "desc")
             except UnknownProduct:
                 raise RequestError(HTTPStatus.BAD_REQUEST, "Неизвестный продукт.") from None
             data.update(sort=sort, order=order)
-            data["workspace_enabled"] = self.workspace_path is not None
-            if self.workspace_path is not None:
-                self.attach_workspace(data, segment)
+            data["workspace_enabled"] = self.workspace_path is not None and not synthetic_card
         elif source == "demo":
-            data = {"source": source, **read_portfolio(segment, inn=inn)}
+            data = {"source": source, **read_portfolio(segment, inn=inn, has_news=has_news)}
         else:
             raise RequestError(HTTPStatus.BAD_REQUEST, "Неизвестный источник данных.")
         if inn is not None:
@@ -220,8 +246,8 @@ class PortfolioHandler(BaseHTTPRequestHandler):
             detail = {"source": source, "segment": segment, "period_end": data["period_end"], "company": company}
             if source == "registry":
                 detail.update(products=data["products"], product_code=data["product_code"],
-                              workspace_enabled=self.workspace_path is not None)
-                if self.workspace_path is not None:
+                              workspace_enabled=data["workspace_enabled"])
+                if data["workspace_enabled"]:
                     company["signals"] = workspace.company_signals(self.workspace_path, inn)
             data = detail
         self.json(data)
@@ -358,12 +384,15 @@ def main():
         parser.error("Для реестра, новостей и триггеров нужны три разных файла.")
     create_demo(DATABASE)
     PortfolioHandler.workspace_path = args.app_db
-    workspace.init(args.app_db, company_names(db_path=args.registry_db))
+    names = company_names(db_path=args.registry_db)
+    workspace.init(args.app_db, names)
     try:
         refresh_stored_weights(args.news_db, args.app_db)
     except sqlite3.Error as exc:
         print(f"Не удалось обновить веса источников в новостной базе: {exc}", file=sys.stderr)
-    with ThreadingHTTPServer(("127.0.0.1", args.port), PortfolioHandler) as server:
+    with open_news_examples(args.registry_db, names) as examples, \
+            ThreadingHTTPServer(("127.0.0.1", args.port), PortfolioHandler) as server:
+        server.news_examples = examples
         server.news_db = args.news_db
         server.registry_db = args.registry_db
         server.news_jobs = NewsJobs(args.news_db, args.registry_db, sources_path=args.news_sources,

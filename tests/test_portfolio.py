@@ -31,6 +31,19 @@ class PortfolioTests(unittest.TestCase):
             self.assertEqual(amounts, sorted(amounts, reverse=True))
             self.assertEqual({row["trend"]["direction"] for row in rows}, {"up", "flat", "down"})
 
+    def test_demo_news_filter_counts_neutral_publication(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "demo.sqlite3"
+            shutil.copyfile(DATABASE, path)
+            with closing(sqlite3.connect(path)) as db, db:
+                inn = db.execute("SELECT inn FROM companies WHERE name = 'Атлас полей'").fetchone()[0]
+                db.execute("DELETE FROM company_news WHERE inn <> ? OR category_code <> 'orders'", (inn,))
+                db.execute("UPDATE company_news SET scaled_score = 0")
+            rows = read_portfolio("potential", db_path=path, has_news=True)["rows"]
+            self.assertEqual([row["inn"] for row in rows], [inn])
+            self.assertEqual(read_portfolio("current", db_path=path, has_news=True)["rows"], [])
+            self.assertEqual(len(read_portfolio("potential", db_path=path)["rows"]), 10)
+
     def test_demo_risk_orders_every_pair_with_different_backgrounds(self):
         # Фон задан генератором сценариев. Фактических исходов банкротства в учебной базе нет.
         for segment, profiles, expected_pairs in (("current", CURRENT, 35), ("potential", POTENTIAL, 28)):

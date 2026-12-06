@@ -121,7 +121,7 @@ function showCompany(data) {
   const group = segment === "current" ? "Текущие клиенты" : "Возможные клиенты";
   byId("detail-scope").textContent = (registry ? "Реестр команды · " : "Учебный портфель · ") + group +
     (registry ? " (сценарий)" : "");
-  byId("company-info").textContent = ["ИНН " + row.inn, row.activity, row.region,
+  byId("company-info").textContent = [row.synthetic && "Синтетика", "ИНН " + row.inn, row.activity, row.region,
     row.okved && "ОКВЭД " + row.okved, registryTenure(row.risk_evidence),
     data.period_end && "Срез " + data.period_end.split("-").reverse().join(".")]
     .filter(Boolean).join(" · ");
