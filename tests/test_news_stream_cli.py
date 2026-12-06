@@ -46,16 +46,16 @@ class LocalPublisherAndModel(BaseHTTPRequestHandler):
         request = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
         payload = json.loads(request["messages"][1]["content"])
         self.server.requests.append(payload)
-        if "event" not in payload:
+        if "events" not in payload:
             fields = dict.fromkeys(REGISTRY_FIELDS)
             fields.update(inn=INN, name="ООО «Учебная Аэрофото»")
             reply = {"events": [{"quote": DIRECT, "fact": DIRECT, "stage": "occurred", "scope": None,
                                  "subjects": [{"role": "поставщик", "fields": fields, "quote": DIRECT}]}]}
-        elif "targets" in payload:
-            reply = {"scope": "direct", "keys": [payload["targets"][0]["key"]],
-                     "is_global": False, "quote": DIRECT}
         else:
-            reply = {"impact": -1, "quote": DIRECT}
+            case, = payload["events"]
+            reply = {"decisions": [{"event_no": case["event_no"], "scope": "direct", "is_global": False,
+                                    "quote": DIRECT, "assessments": [{"key": case["targets"][0]["key"],
+                                                                       "impact": -1, "quote": DIRECT}]}]}
         content = json.dumps(reply, ensure_ascii=False)
         self.send_body("application/json", json.dumps({
             "choices": [{"message": {"content": content}, "finish_reason": "stop"}]}))
@@ -92,4 +92,4 @@ class StreamCliTests(unittest.TestCase):
             run("collect", "--sources", sources)
             self.assertEqual(run("parse", "--provider", "openai-compatible",
                                  "--as-of", "2026-12-06")["processed_now"], 0)
-            self.assertEqual(len(server.requests), 3)
+            self.assertEqual(len(server.requests), 2)

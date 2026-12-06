@@ -20,7 +20,7 @@ _DEEPSEEK_RELEASE = HF_DEEPSEEK_ID.rsplit("/", 1)[-1].lower()
 _DEEPSEEK_ALIASES = {_DEEPSEEK_RELEASE, "deepseek/" + _DEEPSEEK_RELEASE, HF_DEEPSEEK_ID.lower()}
 STAGES = ("proposed", "open", "decided", "occurred", "unchanged", "cancelled",
           "corrected", "unknown")
-ROLES = {"extract": "01-extract.txt", "scope": "02-scope.txt", "impact": "03-impact.txt"}
+ROLES = {"extract": "01-extract.txt", "impact": "02-scope-impact.txt"}
 TEXT = {"type": "string", "minLength": 1}
 MAYBE_TEXT = {"type": ["string", "null"], "minLength": 1}
 
@@ -44,9 +44,10 @@ def _schemas():
                     subjects=_array(subject), scope={"anyOf": [scope, {"type": "null"}]})
     classification = {"type": "string", "enum": ["direct", "group", "mixed", "none"]}
     impact = {"enum": [-1, -0.5, 0, 0.5, 1, None], "type": ["number", "null"]}
-    return {"extract": _object(events=_array(event)),
-            "scope": _object(scope=classification, is_global={"type": "boolean"}, keys=_array(TEXT), quote=MAYBE_TEXT),
-            "impact": _object(impact=impact, quote=MAYBE_TEXT)}
+    assessment = _object(key=TEXT, impact=impact, quote=MAYBE_TEXT)
+    decision = _object(event_no={"type": "integer"}, scope=classification, is_global={"type": "boolean"},
+                       quote=MAYBE_TEXT, assessments=_array(assessment))
+    return {"extract": _object(events=_array(event)), "impact": _object(decisions=_array(decision))}
 
 
 def _validate(value, schema, path="$"):
@@ -105,21 +106,81 @@ def _event_quotes(event):
 
 def _event_for_scoring(event):
     # Numeric fields and flags emitted by extraction are hypotheses, not a financial
-    # statement. The subsequent roles see participant quotations and registry targets.
+    # statement. The assessment sees participant quotations and registry targets.
     return {**event, "subjects": [{"role": s["role"], "quote": s["quote"]}
                                   for s in event["subjects"]]}
 
 
 class _UnmatchedQuote(ValueError):
-    def __init__(self, path, quote):
+    def __init__(self, path, quote, sources):
         super().__init__(f"Цитата модели отсутствует в источнике (поле {path})")
         self.path = path
+        self.sources = sources
         self.sample = (quote or "")[:160]
 
 
 def _grounded(quote, texts, path="$.quote"):
     if not quote or not any(quote in text for text in texts):
-        raise _UnmatchedQuote(path, quote)
+        raise _UnmatchedQuote(path, quote, texts)
+
+
+def empty_assessment():
+    return {"scope": "none", "is_global": False, "quote": None, "assessments": []}
+
+
+def _check_assessment(result, event, targets, path):
+    available = {target["key"]: target["kind"] for target in targets}
+    keys = [item["key"] for item in result["assessments"]]
+    selected = set(keys)
+    if len(keys) != len(selected) or not selected.issubset(available):
+        raise ValueError("Повторный ключ или адресат вне воронки")
+    kinds = {available[key] for key in keys}
+    labels = {frozenset(): "none", frozenset({"direct"}): "direct",
+              frozenset({"group"}): "group", frozenset({"direct", "group"}): "mixed"}
+    if result["scope"] != labels.get(frozenset(kinds)):
+        raise ValueError("Тип охвата не согласуется с выбранными адресатами")
+    if "group" in kinds and (not event["scope"] or event["scope"]["unverified_conditions"]):
+        raise ValueError("Групповая оценка требует подтверждения всех условий")
+    group_selected = [t for t in targets if t["key"] in selected and t["kind"] == "group"]
+    nationwide = bool(group_selected and event["scope"]["explicit_all"]
+                      and not any(event["scope"]["filters"].values())
+                      and all(not t["profile"] for t in group_selected))
+    if result["is_global"] != nationwide:
+        raise ValueError("is_global несовместим с подтверждённым охватом воронки")
+    if nationwide:
+        quote = result["quote"] or ""
+        if quote not in event["scope"]["quote"] or not all_smes_quote(quote):
+            raise ValueError("Цитата о глобальной мере должна прямо подтверждать охват всех МСП")
+    quotes = _event_quotes(event)
+    if keys:
+        _grounded(result["quote"], quotes, path + ".quote")
+    elif result["quote"] is not None:
+        raise ValueError("При пустой воронке quote должен быть null")
+    for i, item in enumerate(result["assessments"]):
+        impact, quote = item["impact"], item["quote"]
+        if impact is None:
+            if quote is not None:
+                raise ValueError("При неизвестном импакте quote должен быть null")
+        else:
+            if type(impact) not in (int, float) or impact not in (-1, -0.5, 0, 0.5, 1):
+                raise ValueError("Значение вне шкалы импакта")
+            _grounded(quote, quotes, f"{path}.assessments[{i}].quote")
+
+
+def check_decisions(result, events):
+    """Match by event number, independently checking each event's candidates and citations."""
+    expected = {case["event_no"]: case for case in events}
+    by_event = {}
+    for i, decision in enumerate(result["decisions"]):
+        number = decision["event_no"]
+        if type(number) is not int or number not in expected or number in by_event:
+            raise ValueError("Повторный или неизвестный номер события")
+        case = expected[number]
+        _check_assessment(decision, case["event"], case["targets"], f"$.decisions[{i}]")
+        by_event[number] = decision
+    if by_event.keys() != expected.keys():
+        raise ValueError("Отсутствует решение по одному из переданных событий")
+    return by_event
 
 
 def _number_mentioned(value, quote):
@@ -186,15 +247,16 @@ def _split_text(text):
 
 
 class _StructuredModels:
-    def __init__(self, base_url, extract_model, scope_model, impact_model, timeout=180,
+    def __init__(self, base_url, extract_model, impact_model, timeout=180,
                  num_ctx=32768, extract_output_tokens=4096, scope_output_tokens=512,
                  impact_output_tokens=256):
         self.base_url = base_url.rstrip("/")
         self.timeout = timeout
         self.num_ctx = num_ctx
-        self.models = {"extract": extract_model, "scope": scope_model, "impact": impact_model}
-        self.output_tokens = {"extract": extract_output_tokens, "scope": scope_output_tokens,
-                              "impact": impact_output_tokens}
+        self.models = {"extract": extract_model, "impact": impact_model}
+        # The old per-role budgets now reserve one shared scope and one assessment per candidate.
+        self.output_tokens = {"extract": extract_output_tokens, "scope_overhead": scope_output_tokens,
+                              "per_target": impact_output_tokens}
         if timeout <= 0 or any(budget <= 0 or budget >= num_ctx for budget in self.output_tokens.values()):
             raise ValueError("Проверьте timeout, размер контекста и лимиты вывода")
         self.schemas = _schemas()
@@ -208,13 +270,19 @@ class _StructuredModels:
                 "schema_sha256": {k: hashlib.sha256(_json(v).encode()).hexdigest()
                                   for k, v in self.schemas.items()}}
 
+    def _output_budget(self, role, payload):
+        if role == "extract":
+            return self.output_tokens["extract"]
+        return sum(self.output_tokens["scope_overhead"] + len(case["targets"]) * self.output_tokens["per_target"]
+                   for case in payload["events"])
+
     def _messages(self, role, payload):
         schema = self.schemas[role]
         system = self.prompts[role] + "\nСхема ответа JSON:\n" + _json(schema)
         data = _json(payload)
         # Byte-level upper bound for the default Qwen tokenizer, plus chat-template overhead.
         # Avoid Ollama silently dropping the article or the beginning of a long instruction.
-        if len(system.encode()) + len(data.encode()) + 256 + self.output_tokens[role] > self.num_ctx:
+        if len(system.encode()) + len(data.encode()) + 256 + self._output_budget(role, payload) > self.num_ctx:
             raise _ContextLimit(f"{role}: запрос не помещается в консервативный бюджет контекста "
                                 f"{self.num_ctx} с учётом инструкции, схемы и места для ответа")
         return [{"role": "system", "content": system}, {"role": "user", "content": data}]
@@ -260,80 +328,85 @@ class _StructuredModels:
                 current.add(key)
             seen.update(current)
 
-    def _call_event(self, role, payload):
+    def _call_assessment(self, payload):
         try:
-            return self._call(role, payload)
+            return self._call("impact", payload)
         except _ContextLimit:
-            # Candidate profiles and verification feedback also take space. All
-            # permissible evidence for these two roles is already in the event.
-            quotes = dict.fromkeys(_event_quotes(payload["event"]))
-            article = {**payload["article"], "text": "\n\n".join(quotes)}
-            return self._call(role, {**payload, "article": article})
+            # First shorten the article to the exact evidence the assessment may cite.
+            quotes = dict.fromkeys(quote for case in payload["events"] for quote in _event_quotes(case["event"]))
+            article = {**payload["article"], "title": "", "text": "\n\n".join(quotes)}
+            return self._call("impact", {**payload, "article": article})
 
-    def scope(self, article, event, targets, as_of):
-        if not targets or _not_yet_published(article, as_of):
-            return {"scope": "none", "is_global": False, "keys": [], "quote": None}
-        available = {target["key"]: target["kind"] for target in targets}
-        result = self._call_event("scope", {"as_of": as_of, "article": _article(article), "event": _event_for_scoring(event),
-                                      "targets": [_target(target) for target in targets]})
-        keys = result["keys"]
-        if len(set(keys)) != len(keys) or not set(keys).issubset(available):
-            raise ValueError("LLM 2 вернула повторные ключи или адресата вне воронки")
-        kinds = {available[key] for key in keys}
-        labels = {frozenset(): "none", frozenset({"direct"}): "direct",
-                  frozenset({"group"}): "group", frozenset({"direct", "group"}): "mixed"}
-        if result["scope"] != labels.get(frozenset(kinds)):
-            raise ValueError("Тип охвата не согласуется с выбранными адресатами")
-        if "group" in kinds and (not event["scope"] or event["scope"]["unverified_conditions"]):
-            raise ValueError("Групповая оценка требует подтверждения всех условий")
-        group_selected = [t for t in targets if t["key"] in keys and t["kind"] == "group"]
-        nationwide = bool(group_selected and event["scope"]["explicit_all"]
-                          and not any(event["scope"]["filters"].values())
-                          and all(not t["profile"] for t in group_selected))
-        if result["is_global"] != nationwide:
-            raise ValueError("is_global несовместим с подтверждённым охватом воронки")
-        if nationwide:
-            quote = result["quote"] or ""
-            if quote not in event["scope"]["quote"] or not all_smes_quote(quote):
-                raise ValueError("Цитата о глобальной мере должна прямо подтверждать охват всех МСП")
-        if keys:
-            _grounded(result["quote"], _event_quotes(event))
-        elif result["quote"] is not None:
-            raise ValueError("При пустой воронке quote должен быть null")
-        return result
+    def _assess_group(self, payload, heartbeat):
+        if heartbeat:
+            heartbeat()
+        result = self._call_assessment(payload)
+        decisions = check_decisions(result, payload["events"])
+        unscaled = [(number, item) for number, decision in decisions.items()
+                    for item in decision["assessments"] if _unscaled_amount(item)]
+        if unscaled:
+            # One corrective generation for all unsupported extremes. Preserve the
+            # original scope, other recipients, and already-grounded assessments.
+            selected = {number: [item["key"] for item in decision["assessments"]]
+                        for number, decision in decisions.items()}
+            if heartbeat:
+                heartbeat()
+            corrected = self._call_assessment({**payload, "selected_keys": selected,
+                "previous_assessments": [{"event_no": n, **item} for n, item in unscaled],
+                "verification": "Сохрани охват и ключи адресатов каждого события из selected_keys. "
+                                "Для баллов из previous_assessments подтверди масштаб для адресата цитатой. "
+                                "Если известны лишь сумма и направление, используй средний балл. "
+                                "Если направление неизвестно, верни null. Верни полный JSON по схеме."})
+            revised = check_decisions(corrected, payload["events"])
+            corrections = {}
+            for number, decision in revised.items():
+                scores = {item["key"]: item for item in decision["assessments"]}
+                if scores.keys() != set(selected[number]):
+                    raise ValueError("При перепроверке масштаба изменился состав адресатов")
+                corrections[number] = scores
+            for number, item in unscaled:
+                correction = corrections[number][item["key"]]
+                if _unscaled_amount(correction):
+                    raise ValueError("Максимальный балл требует подтверждения масштаба для компании в цитате")
+                item.update(correction)
+        return decisions
 
-    def impact(self, article, event, target, as_of):
-        if _not_yet_published(article, as_of):
-            return {"impact": None, "quote": None}
-        payload = {"as_of": as_of, "article": _article(article),
-                   "event": _event_for_scoring(event), "target": _target(target)}
-        result = self._call_event("impact", payload)
-        if _unscaled_amount(result):
-            _grounded(result["quote"], _event_quotes(event))
-            result = self._call_event("impact", {**payload, "previous_assessment": result,
-                "verification": "Перепроверь масштаб для этого адресата. В предыдущей цитате указана "
-                                "только абсолютная денежная сумма. При максимальном балле приведи "
-                                "дословную цитату о её масштабе для самого предприятия или о решающем "
-                                "операционном последствии. Если подтверждены лишь сумма и направление, "
-                                "примени среднюю ступень шкалы по основной инструкции. При "
-                                "неподтверждённом направлении верни null."})
-            if _unscaled_amount(result):
-                raise ValueError("Максимальный балл требует подтверждения масштаба для компании в цитате")
-        if result["impact"] is None:
-            if result["quote"] is not None:
-                raise ValueError("При неизвестном импакте quote должен быть null")
-        else:
-            _grounded(result["quote"], _event_quotes(event))
-        return result
+    def assess(self, article, events, as_of, *, heartbeat=None):
+        """One joint request for all matched events in a passage when they fit the context."""
+        decisions = {}
+        cases = []
+        future = _not_yet_published(article, as_of)
+        for case in events:
+            number = case["event_no"]
+            if future or not case["targets"]:
+                decisions[number] = {"event_no": number, **empty_assessment()}
+            else:
+                cases.append({"event_no": number, "event": _event_for_scoring(case["event"]),
+                              "targets": [_target(target) for target in case["targets"]]})
+        batches = [cases] if cases else []
+        while batches:
+            batch = batches.pop()
+            try:
+                payload = {"as_of": as_of, "article": _article(article), "events": batch}
+                decisions.update(self._assess_group(payload, heartbeat))
+            except _ContextLimit:
+                # The local preflight rejected even the compact input. Split between
+                # independent events, keeping every candidate for an event together.
+                if len(batch) == 1:
+                    raise
+                middle = len(batch) // 2
+                batches.extend((batch[middle:], batch[:middle]))
+        return {"decisions": [decisions[case["event_no"]] for case in events]}
+
 
 class OllamaModels(_StructuredModels):
     provider = "ollama"
 
     def __init__(self, base_url="http://localhost:11434", extract_model="qwen2.5:7b",
-                 scope_model="qwen2.5:7b", impact_model="qwen2.5:7b", timeout=180,
+                 scope_model=None, impact_model=None, timeout=180,
                  num_ctx=32768, extract_output_tokens=4096, scope_output_tokens=512,
                  impact_output_tokens=256):
-        super().__init__(base_url, extract_model, scope_model, impact_model, timeout,
+        super().__init__(base_url, extract_model, impact_model or scope_model or "qwen2.5:7b", timeout,
                          num_ctx, extract_output_tokens, scope_output_tokens, impact_output_tokens)
 
     def settings(self):
@@ -343,7 +416,7 @@ class OllamaModels(_StructuredModels):
         body = {"model": self.models[role], "stream": False, "format": self.schemas[role],
                 "messages": self._messages(role, payload),
                 "options": {"temperature": 0, "seed": 42, "num_ctx": self.num_ctx,
-                            "num_predict": self.output_tokens[role]}}
+                            "num_predict": self._output_budget(role, payload)}}
         request = Request(self.base_url + "/api/chat", data=_json(body).encode(),
                           headers={"Content-Type": "application/json"})
         try:
@@ -382,13 +455,13 @@ class ChatCompletionsModels(_StructuredModels):
             raise ValueError("Укажите базовый адрес API модели, включая префикс версии при необходимости")
         if not isinstance(model, str) or not model.strip():
             raise ValueError("Укажите идентификатор развёрнутой модели")
-        super().__init__(base_url, extract_model or model, scope_model or model,
-                         impact_model or model, num_ctx=num_ctx, **options)
+        super().__init__(base_url, extract_model or model, impact_model or scope_model or model,
+                         num_ctx=num_ctx, **options)
         self.api_key = api_key
 
     def _call(self, role, payload):
         body = {"model": self.models[role], "messages": self._messages(role, payload),
-                "temperature": 0, "max_tokens": self.output_tokens[role], "stream": False,
+                "temperature": 0, "max_tokens": self._output_budget(role, payload), "stream": False,
                 "response_format": {"type": "json_object"}}
         headers = {"Content-Type": "application/json"}
         request = Request(self.base_url + "/chat/completions", data=_json(body).encode(),
@@ -426,7 +499,7 @@ class ChatCompletionsModels(_StructuredModels):
 
 
 class HuggingFaceDeepSeekModels(ChatCompletionsModels):
-    """Explicit external backend pinned to the bank's release for all three roles."""
+    """Explicit external backend pinned to the bank's release for both stages."""
 
     provider = "huggingface"
 

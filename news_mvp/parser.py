@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import re
 import time
 import uuid
 from contextlib import closing
@@ -155,7 +156,7 @@ def parse_pending(news_db, registry_db, models, *, as_of=None, limit=50, article
     init_stream(news_db)
     registry, registry_digest = _index(registry_db)
     config = models.settings()
-    settings = _json({"stream_version": 3, "horizon_from": "published_at",
+    settings = _json({"stream_version": 4, "horizon_from": "published_at",
                       "source_weight": "2/(1+rank)", "registry_sha256": registry_digest,
                       "models": config})
     run_id = hashlib.sha256(settings.encode()).hexdigest()
@@ -282,51 +283,95 @@ def _impact_model(settings):
     return json.loads(settings).get("models", {}).get("models", {}).get("impact")
 
 
-def _stream_items(db, inn, run_id, through, limit):
-    # Twelve calendar months starting on publication day. SQLite advances
-    # Feb 29 to March 1 the following year, so Feb 28 remains in the horizon.
-    rows = db.execute("""
+# The financial registry identifies grants without an award ID. Use a grant
+# named in the evidence, or in the headline of a single scored event.
+_GRANT = re.compile(r"\bгрант(?:а|у|ом|е|ы|ов|ам|ами|ах)?\b", re.IGNORECASE)
+
+
+def _visible_events(db, inn, run_id, published_through, on_date, limit=-1):
+    # Rank individual decisions (including NULL) ahead of the same group event
+    # before removing unscored events. Apply the source multiplier only in the view.
+    member_filter = "AND m.inn=:inn" if inn is not None else ""
+    return db.execute(f"""
         WITH ranked AS (
-            SELECT s.*, g.kind, row_number() OVER (
-                PARTITION BY s.article_id, s.event_no ORDER BY (g.kind='direct') DESC
+            SELECT m.inn, s.*, g.kind, row_number() OVER (
+                PARTITION BY m.inn, s.article_id, s.event_no
+                ORDER BY (g.kind='direct') DESC, g.id
             ) AS priority
-            FROM news_members m JOIN news_audiences g ON g.id=m.audience_id
-            JOIN news_weighted_scores s ON s.audience_id=m.audience_id
-            WHERE m.inn=? AND s.run_id=?
+            FROM news_weighted_scores s JOIN news_audiences g ON g.id=s.audience_id
+            JOIN news_members m ON m.audience_id=g.id
+            JOIN articles a ON a.id=s.article_id
+            WHERE s.run_id=:run_id {member_filter} AND (:through IS NULL OR
+                  (a.published_at<=:through AND date(a.published_at, '+1 year')>:on_date))
         )
-        SELECT a.title, a.url, a.source, a.published_at, r.excerpt, r.raw_impact,
+        SELECT r.inn, a.title, a.url, a.source, a.published_at, r.excerpt, r.raw_impact,
                r.source_rank, r.source_weight, r.impact,
-               CASE WHEN r.is_global THEN 'global' ELSE r.kind END AS scope
+               CASE WHEN r.is_global THEN 'global' ELSE r.kind END AS scope,
+               NOT EXISTS (SELECT 1 FROM news_scores other WHERE other.run_id=r.run_id
+                   AND other.article_id=r.article_id AND other.event_no<>r.event_no) AS single_event
         FROM ranked r JOIN articles a ON a.id=r.article_id
-        WHERE r.priority=1 AND r.impact IS NOT NULL AND
-              (? IS NULL OR (a.published_at<=? AND date(a.published_at, '+1 year')>?))
-        ORDER BY a.published_at DESC, abs(r.impact) DESC, a.id, r.event_no LIMIT ?
-    """, (str(inn), run_id, through, through, through, limit))
-    return [dict(row) for row in rows]
+        WHERE r.priority=1 AND r.impact IS NOT NULL
+        ORDER BY a.published_at DESC, abs(r.impact) DESC, a.id, r.event_no, r.inn LIMIT :limit
+    """, {"inn": inn, "run_id": run_id, "through": published_through, "on_date": on_date, "limit": limit})
 
 
-def read_company_news(news_db, inn, *, limit=10):
-    """Read the active live model only. An absent/not-yet-processed inbox is pending."""
+def _public_item(row):
+    return {key: row[key] for key in row.keys() if key not in ("inn", "single_event")}
+
+
+def _stream_items(db, inn, run_id, through, limit):
+    return [_public_item(row) for row in _visible_events(db, str(inn), run_id, through, through, limit)]
+
+
+def read_portfolio_news(news_db, *, inn=None, on_date=None, limit=10):
+    """Return strongest signals by INN and, for one company, its card from the same snapshot.
+
+    on_date is the evaluation day. Omit it to inspect the frozen live edition exactly as published.
+    The limit on recent articles is for display only.
+    """
     if type(limit) is not int or limit < 1:
         raise ValueError("limit должен быть положительным целым")
-    result = {"status": "pending", "items": [], "as_of": None}
+    card = {"status": "pending", "items": [], "as_of": None}
+    strongest = {}
     if not Path(news_db).is_file():
-        return result
+        return strongest, card
     with closing(_connect(news_db, "ro")) as db:
         db.execute("BEGIN")
         if not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' "
                           "AND name='news_stream_active'").fetchone():
-            return result
+            return strongest, card
         active = db.execute("SELECT run_id, as_of, settings FROM news_stream_active "
                             "JOIN news_runs ON id=run_id WHERE slot='live'").fetchone()
         if active is None:
-            return result
-        run_id, through, settings = active
-        result.update(as_of=through, items=_stream_items(db, inn, run_id, through, limit))
-        if result["items"]:
-            result["status"] = "ready"
-            result["model"] = _impact_model(settings)
-        elif not db.execute("SELECT 1 FROM articles a WHERE " + _UNFINISHED + " LIMIT 1",
-                            (through, run_id)).fetchone():
-            result["status"] = "empty"
-    return result
+            return strongest, card
+        run_id, edition, settings = active
+        day = on_date.isoformat() if on_date is not None else edition
+        through = min(edition, day)
+        card["as_of"] = through
+        for row in _visible_events(db, inn, run_id, through, day):
+            if inn is not None and len(card["items"]) < limit:
+                card["items"].append(_public_item(row))
+            # The presence of a grounded neutral observation is distinct from no match.
+            signals = strongest.setdefault(row["inn"], {})
+            impact = row["impact"]
+            if impact == 0:
+                continue
+            kind = "negative" if impact < 0 else "positive"
+            if impact > 0 and row["scope"] == "direct" and (
+                _GRANT.search(row["excerpt"]) or (row["single_event"] and _GRANT.search(row["title"]))
+            ):
+                kind = "grant"
+            if kind not in signals or abs(impact) > abs(signals[kind]["impact"]):
+                signals[kind] = _public_item(row)
+        if inn is not None:
+            if card["items"]:
+                card.update(status="ready", model=_impact_model(settings))
+            elif not db.execute("SELECT 1 FROM articles a WHERE " + _UNFINISHED + " LIMIT 1",
+                                (through, run_id)).fetchone():
+                card["status"] = "empty"
+    return strongest, card
+
+
+def read_company_news(news_db, inn, *, limit=10):
+    """Read recent items from the frozen active live edition."""
+    return read_portfolio_news(news_db, inn=str(inn), limit=limit)[1]

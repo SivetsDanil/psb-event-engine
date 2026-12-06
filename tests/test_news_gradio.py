@@ -27,18 +27,19 @@ class QwenSpaceTest(unittest.TestCase):
         quote = self.article["text"]
         event = {"fact": "Получен грант", "quote": quote, "stage": "occurred", "scope": None,
                  "subjects": [{"role": "получатель", "fields": row, "quote": quote}]}
-        scope = {"scope": "direct", "keys": [f"inn:{inn}"], "is_global": False, "quote": quote}
-        impact = {"impact": 0.5, "quote": quote}
+        assessed = {"scope": "direct", "is_global": False, "quote": quote,
+                    "assessments": [{"key": f"inn:{inn}", "impact": 0.5, "quote": quote}]}
         model = GradioQwenModels()
         network = []
-        for value in ({"events": [event]}, scope, impact):
+        for value in ({"events": [event]}, {"decisions": [{"event_no": 1, **assessed}]}):
             network.extend(responses("```json\n" + json.dumps(value, ensure_ascii=False) + "\n```"))
         with patch("news_mvp.gradio_qwen.urlopen", side_effect=network) as exchange:
             scores, _ = _evaluate(self.article, Registry([row]), model, "2026-10-10", False)
         self.assertEqual(len(scores), 1)
         self.assertEqual(scores[0][1]["inns"], [inn])
         self.assertEqual(scores[0][2:], (0.5, quote, False))
-        for role, post in zip(("extract", "scope", "impact"), exchange.call_args_list[::2]):
+        self.assertEqual(exchange.call_count, 4)  # two generations, one POST and one result GET each
+        for role, post in zip(("extract", "impact"), exchange.call_args_list[::2]):
             data = json.loads(post.args[0].data)["data"]
             self.assertTrue(data[5].startswith(model.prompts[role]))
             self.assertEqual(data[6], model.settings()["temperature"])

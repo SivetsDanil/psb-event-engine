@@ -8,7 +8,8 @@ const registryRiskLabel = "Индекс риска";
 const factorNames = {
   operating_balance: "Доходы и расходы", revenue_sum: "Отчётный доход",
   tax_debt_sum: "Налоговый долг", registry_date: "Срок в реестре", has_grants: "Грант",
-  has_disqualified_director: "Дисквалификация руководителя", worker_trend: "Динамика штата"
+  has_disqualified_director: "Дисквалификация руководителя", worker_trend: "Динамика штата",
+  news_impact: "Подтверждённые новости"
 };
 const factorPoints = new Intl.NumberFormat("ru-RU", {maximumFractionDigits: 3, signDisplay: "exceptZero"});
 function element(tag, className, content) {
@@ -43,7 +44,8 @@ function appendRisk(cell, row, registry) {
     cell.append(element("span", "unscored", registry ? "Недостаточно данных" : "Оценка готовится"));
   }
   if (Number.isFinite(row.risk_coverage)) {
-    cell.append(element("span", "sub", "Покрытие факторов " + percent.format(row.risk_coverage) + "\u00A0%"));
+    cell.append(element("span", "sub", (registry ? "Покрытие факторов реестра " : "Покрытие факторов ") +
+      percent.format(row.risk_coverage) + "\u00A0%"));
   }
 }
 

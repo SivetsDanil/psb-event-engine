@@ -15,7 +15,7 @@ from urllib.parse import parse_qs, urlencode, urlsplit
 
 from news_mvp.jobs import NewsJobs
 from news_mvp.model_profile import InvalidProfile, profile_status
-from news_mvp.parser import read_company_news, read_latest_news_estimate
+from news_mvp.parser import read_latest_news_estimate
 from news_mvp.sources import DEFAULT_SOURCES
 from news_mvp.trigger_signals import read_trigger_progress
 from portfolio import workspace
@@ -201,7 +201,8 @@ class PortfolioHandler(BaseHTTPRequestHandler):
                 raise RequestError(HTTPStatus.BAD_REQUEST, "Сортировка: sort=amount|risk, order=asc|desc.")
             try:
                 data = read_registry_portfolio(segment, product, self.registry_file, inn=inn, query=_first(params, "q"),
-                                               operation_volume=volume, sort=sort, descending=order == "desc")
+                                               operation_volume=volume, sort=sort, descending=order == "desc",
+                                               news_path=getattr(self.server, "news_db", None))
             except UnknownProduct:
                 raise RequestError(HTTPStatus.BAD_REQUEST, "Неизвестный продукт.") from None
             data.update(sort=sort, order=order)
@@ -222,11 +223,6 @@ class PortfolioHandler(BaseHTTPRequestHandler):
                               workspace_enabled=self.workspace_path is not None)
                 if self.workspace_path is not None:
                     company["signals"] = workspace.company_signals(self.workspace_path, inn)
-                try:
-                    company["news"] = read_company_news(getattr(self.server, "news_db", DEFAULT_NEWS_DB), inn)
-                except (OSError, sqlite3.Error, ValueError) as error:
-                    self.log_error("Ошибка чтения новостной базы: %s", error)
-                    company["news"] = {"status": "unavailable", "items": [], "as_of": None}
             data = detail
         self.json(data)
 
@@ -314,7 +310,8 @@ class PortfolioHandler(BaseHTTPRequestHandler):
             product = body.get("product")
             value = body.get("operation_volume")
             volume = _operation_volume([str(value)] if value is not None else None, product, inn)
-            data = read_registry_portfolio(segment, product, self.registry_file, inn=inn, operation_volume=volume)
+            data = read_registry_portfolio(segment, product, self.registry_file, inn=inn, operation_volume=volume,
+                                           news_path=getattr(self.server, "news_db", None))
         except UnknownProduct:
             raise RequestError(HTTPStatus.BAD_REQUEST, "Неизвестный продукт.") from None
         if not data["rows"]:

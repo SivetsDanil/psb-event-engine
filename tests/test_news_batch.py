@@ -39,27 +39,18 @@ class MixedModels(FixtureModels):
         event.update(quote=MIXED, subjects=[subject])
         return [event]
 
-    def scope(self, article, event, targets, as_of):
-        self.assert_no_members(targets)
-        decision = super().scope(article, event, targets, as_of)
-        if article["text"] == MIXED:
-            decision["scope"] = "mixed"
-        return decision
-
-    @staticmethod
-    def assert_no_members(targets):
-        if any("inns" in target for target in targets):
+    def assess(self, article, events, as_of, *, heartbeat=None):
+        if any("inns" in target for case in events for target in case["targets"]):
             raise AssertionError("Состав группы попал в запрос к LLM")
-
-    def impact(self, article, event, target, as_of):
-        self.assert_no_members([target])
+        response = super().assess(article, events, as_of)
         if article["text"] == MIXED:
-            if target["kind"] == "direct":
-                return {"impact": None, "quote": None}
             if self.fail_group:
-                raise RuntimeError("Временная ошибка последнего вызова модели")
-            return {"impact": 0.5, "quote": GROUP}
-        return super().impact(article, event, target, as_of)
+                raise RuntimeError("Временная ошибка совместной оценки")
+            decision, = response["decisions"]
+            decision["assessments"] = [
+                {"key": t["key"], "impact": None, "quote": None} if t["kind"] == "direct" else
+                {"key": t["key"], "impact": .5, "quote": GROUP} for t in events[0]["targets"]]
+        return response
 
 
 class NewsBatchTests(unittest.TestCase):

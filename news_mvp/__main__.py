@@ -39,7 +39,7 @@ def arguments(argv):
     commands = cli.add_subparsers(dest="command", required=True)
     collect = commands.add_parser("collect", help="опросить издания и пополнить очередь")
     parse = commands.add_parser("parse", help="обработать очередь через LLM и воронку МСП")
-    check = commands.add_parser("check-model", help="проверить три роли LLM на вымышленной новости")
+    check = commands.add_parser("check-model", help="проверить оба этапа LLM на вымышленной новости")
     for cmd in (collect, parse, check):
         cmd.add_argument("--db", type=Path, default=ROOT / "data/news.sqlite3", help="новостная SQLite")
     for cmd in (collect, parse):
@@ -79,8 +79,8 @@ def configured_models(provider=None):
         common = os.environ.get("NEWS_LLM_MODEL", "qwen2.5:7b")
     else:
         raise ValueError(f"Неизвестный провайдер {provider}")
-    options = {role + "_model": os.environ.get(f"NEWS_{role.upper()}_MODEL", common)
-               for role in ("extract", "scope", "impact")}
+    options = {"extract_model": os.environ.get("NEWS_EXTRACT_MODEL") or common,
+               "impact_model": os.environ.get("NEWS_IMPACT_MODEL") or os.environ.get("NEWS_SCOPE_MODEL") or common}
     options.update(context)
     if provider == "openai-compatible":
         if not url:

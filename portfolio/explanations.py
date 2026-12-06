@@ -2,6 +2,7 @@
 
 from math import isfinite
 
+from .registry_risk import NEWS_LIMIT_PP
 from .scoring import RISK_WEIGHTS
 
 
@@ -13,6 +14,7 @@ REGISTRY_LABELS = {
     "has_grants": "Подтверждённый грант",
     "has_disqualified_director": "Дисквалификация руководителя",
     "worker_trend": "Динамика численности",
+    "news_impact": "Подтверждённые новости",
 }
 
 
@@ -32,6 +34,9 @@ def factor_levels(factors):
     for code, contribution in factors.items():
         if contribution < 0:
             levels[code] = "good"
+        elif code == "news_impact" and contribution:
+            share = contribution / NEWS_LIMIT_PP
+            levels[code] = "high" if share >= 0.5 else "medium" if share >= 0.25 else "low"
         elif code not in MAX_POINTS:
             levels[code] = "neutral"
         else:
@@ -77,6 +82,15 @@ def registry_drivers(factors, evidence):
         facts["registry_date"] = f"Дата включения в реестр — {evidence['registry_date']}."
     facts["has_grants"] = ("Получение гранта подтверждено документом."
                            if evidence.get("has_grant") else "В выгрузке нет документа о гранте.")
+    if "news_impact" in factors:
+        sources = evidence.get("news_sources", [])
+        details = []
+        for item in sources:
+            impact = f"{item['impact']:+.3f}".replace(".", ",")
+            details.append(f"«{item['title']}». Оценка с учётом источника {impact}.")
+        facts["news_impact"] = " ".join(details) or "Подтверждённая нейтральная оценка."
+        if evidence.get("news_grant_overlap_pp", 0) > 0:
+            facts["news_impact"] += " Часть эффекта гранта уже учтена по документу реестра."
     levels = factor_levels(factors)
     return _leading([{"code": code, "label": label, "contribution": factors[code], "level": levels[code],
                       "evidence": facts.get(code, "")} for code, label in REGISTRY_LABELS.items()

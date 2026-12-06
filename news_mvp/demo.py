@@ -62,9 +62,14 @@ class FixtureModels:
             raise ValueError("Для реальных новостей выберите OllamaModels")
         return [event]
 
-    def scope(self, article, event, targets, as_of):
-        return {"scope": targets[0]["kind"], "keys": [t["key"] for t in targets],
-                "is_global": False, "quote": event["quote"]}
-
-    def impact(self, article, event, target, as_of):
-        return {"impact": -1 if event["quote"] == DIRECT else 0.5, "quote": event["quote"]}
+    def assess(self, article, events, as_of, *, heartbeat=None):
+        decisions = []
+        for case in events:
+            event, targets = case["event"], case["targets"]
+            kinds = {target["kind"] for target in targets}
+            impact = -1 if event["quote"] == DIRECT else 0.5
+            decisions.append({"event_no": case["event_no"], "scope": "mixed" if len(kinds) > 1 else targets[0]["kind"],
+                              "is_global": False, "quote": event["quote"],
+                              "assessments": [{"key": target["key"], "impact": impact, "quote": event["quote"]}
+                                              for target in targets]})
+        return {"decisions": decisions}

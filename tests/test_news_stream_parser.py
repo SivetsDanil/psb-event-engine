@@ -4,6 +4,7 @@ import threading
 import unittest
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
+from datetime import date
 from pathlib import Path
 from unittest.mock import patch
 
@@ -12,7 +13,7 @@ from news_mvp.collector import init_stream
 from news_mvp.corpus import _article
 from news_mvp.demo import DIRECT, GROUP, INN, FixtureModels, prepare
 from news_mvp.gradio_qwen import QwenRequestRejected
-from news_mvp.parser import parse_pending, read_company_news, read_latest_news_estimate
+from news_mvp.parser import parse_pending, read_company_news, read_latest_news_estimate, read_portfolio_news
 
 
 class ControlledModels(FixtureModels):
@@ -98,6 +99,7 @@ class StreamParserTests(unittest.TestCase):
         example = read_latest_news_estimate(self.news)
         self.assertNotEqual(example["inn"], blocked)
         self.assertEqual(read_company_news(self.news, blocked)["items"], [])
+        self.assertNotIn(blocked, read_portfolio_news(self.news)[0])
         self.assertEqual(read_company_news(self.news, example["inn"])["items"][0]["impact"], example["impact"])
         self.process(as_of="2027-12-01")
         self.assertIsNone(read_latest_news_estimate(self.news))
@@ -133,14 +135,14 @@ class StreamParserTests(unittest.TestCase):
     def test_isolates_failed_document_and_retries_with_no_partial_scores(self):
         bad = self.insert(DIRECT, day="2026-11-30")
         self.insert(GROUP, url="https://example.test/group")
-        impact = self.models.impact
+        assess = self.models.assess
 
-        def reject_one(article, *args):
+        def reject_one(article, *args, **kwargs):
             if article["id"] == bad:
                 raise ValueError("Неподтверждённая цитата")
-            return impact(article, *args)
+            return assess(article, *args, **kwargs)
 
-        with patch.object(self.models, "impact", side_effect=reject_one):
+        with patch.object(self.models, "assess", side_effect=reject_one):
             first = self.process()
             self.assertEqual((first["failed_attempts"], first["remaining"], first["done"]), (1, 1, 1))
             self.assertEqual(self.process()["processed_now"], 0)
@@ -174,6 +176,7 @@ class StreamParserTests(unittest.TestCase):
         self.insert(GROUP, url="https://example.test/group")
         parse_pending(self.news, self.registry, FixtureModels(), as_of="2026-12-02")
         self.assertEqual(read_company_news(self.news, INN)["status"], "pending")
+        self.assertEqual(read_portfolio_news(self.news)[0], {})
         self.process()
         self.models.version = 2
         self.process(limit=1)
@@ -183,16 +186,43 @@ class StreamParserTests(unittest.TestCase):
     def test_expired_evidence_is_archived_and_grounded_zero_is_visible(self):
         self.insert(DIRECT, day="2024-02-29")
         self.insert(GROUP, day="2025-02-28", url="https://example.test/group")
-        with patch.object(self.models, "impact",
-                          side_effect=lambda a, e, t, d: {"impact": 0, "quote": e["quote"]}):
+        assess = self.models.assess
+
+        def neutral(*args, **kwargs):
+            result = assess(*args, **kwargs)
+            for decision in result["decisions"]:
+                for item in decision["assessments"]:
+                    item["impact"] = 0
+            return result
+
+        with patch.object(self.models, "assess", side_effect=neutral):
             self.process(as_of="2025-02-28")
         before = read_company_news(self.news, INN)
         self.assertEqual([x["impact"] for x in before["items"]], [0, 0])
+        self.assertEqual(read_portfolio_news(self.news)[0][INN], {})
         self.assertEqual(self.process(as_of="2025-03-01")["processed_now"], 0)
         after = read_company_news(self.news, INN)["items"]
         self.assertEqual([(x["excerpt"], x["impact"]) for x in after], [(GROUP, 0)])
         with closing(sqlite3.connect(self.news)) as db:
             self.assertEqual(db.execute("SELECT COUNT(*) FROM news_weighted_scores").fetchone()[0], 2)
+
+    def test_risk_selection_ignores_display_limit_and_repeated_stories(self):
+        original = self.insert(DIRECT, rank=2, day="2026-11-25")
+        self.insert(DIRECT, rank=3, day="2026-11-26")
+        self.insert(GROUP, day="2026-12-01")
+        self.process()
+        all_signals, _ = read_portfolio_news(self.news)
+        selected, card = read_portfolio_news(self.news, inn=INN, limit=1)
+        self.assertEqual(len(card["items"]), 1)
+        self.assertEqual(selected[INN], all_signals[INN])
+        self.assertAlmostEqual(selected[INN]["negative"]["impact"], -2/3)
+        self.assertEqual(selected[INN]["positive"]["impact"], .5)
+        self.assertEqual(read_portfolio_news(self.news, on_date=date(2026, 11, 24))[0], {})
+        self.assertEqual(read_portfolio_news(self.news, on_date=date(2028, 1, 1))[0], {})
+        with closing(sqlite3.connect(self.news)) as db, db:
+            db.execute("UPDATE articles SET title='Компания получила грант' WHERE id=?", (original,))
+            db.execute("UPDATE news_scores SET impact=.5 WHERE article_id=?", (original,))
+        self.assertAlmostEqual(read_portfolio_news(self.news)[0][INN]["grant"]["impact"], 1/3)
 
     def test_second_parser_does_not_duplicate_active_llm_call(self):
         self.insert(DIRECT)

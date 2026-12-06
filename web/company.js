@@ -10,8 +10,12 @@ function showRisk(company) {
   $("risk-value").textContent = Number.isFinite(score) ? (registry ? percentValue(score) : score + " / 100") : "—";
   $("risk-level").replaceChildren(el("span", "lvl " + level, LEVEL_NAMES[level]));
   if (Number.isFinite(score)) {
-    const coverage = Number.isFinite(company.risk_coverage) ? " Покрытие факторов " + percentValue(company.risk_coverage) + "." : "";
-    $("coverage").textContent = (registry ? "Индекс риска." : "Учебная шкала от 0 до 100.") + coverage;
+    const coverage = Number.isFinite(company.risk_coverage) ?
+      (registry ? " Покрытие факторов реестра " : " Покрытие факторов ") + percentValue(company.risk_coverage) + "." : "";
+    const basis = registry && company.risk_factors?.news_impact !== undefined ?
+      "По реестру " + percentValue(company.risk_base_score) + ". Новости " +
+      factorPoints.format(company.risk_news_delta_pp) + " п. п." : registry ? "Индекс риска." : "Учебная шкала от 0 до 100.";
+    $("coverage").textContent = basis + coverage;
   } else {
     $("coverage").textContent = registry ? "Для оценки недостаточно данных реестра." : "Оценка готовится.";
   }
@@ -25,14 +29,24 @@ function showRisk(company) {
   for (const driver of drivers) {
     const box = el("details", "factor " + (driver.level || "neutral"));
     const summary = el("summary");
-    summary.append(el("span", "f-name", driver.label), el("span", "f-points", signedPoints.format(driver.contribution) + (registry ? " п. п." : " п.")),
-                   el("span", "f-tag", FACTOR_TAGS[driver.level] || ""));
+    const news = driver.code === "news_impact";
+    const points = news ? factorPoints.format(company.risk_news_delta_pp) : signedPoints.format(driver.contribution);
+    const tag = news && driver.contribution > 0 ? "Повышает риск" : FACTOR_TAGS[driver.level] || "";
+    summary.append(el("span", "f-name", driver.label), el("span", "f-points", points + (registry ? " п. п." : " п.")),
+                   el("span", "f-tag", tag));
     const bar = el("span", "f-bar");
     const fill = el("i");
     fill.style.width = Math.round(100 * Math.abs(driver.contribution) / largest) + "%";
     bar.append(fill);
     summary.append(bar);
     box.append(summary, el("p", "", driver.evidence || "Пояснения нет."));
+    if (news) {
+      for (const item of company.risk_evidence?.news_sources || []) {
+        const source = el("p");
+        source.append(newsLink(item.source || "Источник публикации", item.url));
+        box.append(source);
+      }
+    }
     factors.append(box);
   }
 }
@@ -90,8 +104,10 @@ function showAdvice(data) {
 
 function newsDetails(item) {
   const details = el("details");
-  details.append(el("summary", "", item.title + " · влияние " + factorPoints.format(item.impact)));
+  details.append(el("summary", "", item.title + " · оценка события " + factorPoints.format(item.impact)));
   if (item.excerpt) details.append(el("p", "", item.excerpt));
+  details.append(el("p", "", "Оценка модели " + factorPoints.format(item.raw_impact) +
+    " · ранг источника " + item.source_rank + " · вес " + percentValue(100 * item.source_weight) + "."));
   const source = el("p");
   source.append(newsLink([item.source, dateText(item.published_at)].filter(Boolean).join(" · "), item.url));
   details.append(source);

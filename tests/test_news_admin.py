@@ -1,4 +1,4 @@
-"""Integration of the admin API, feed worker, three model calls and company readout."""
+"""Integration of the admin API, feed worker, two model calls and company readout."""
 
 import json
 import os
@@ -85,7 +85,7 @@ class NewsAdminTests(unittest.TestCase):
         self.assertEqual(state["last_job"]["status"], "success", state)
         counts = state["last_job"]["parsing"]
         self.assertEqual([counts[k] for k in ("processed", "scored_articles", "estimates")], [1, 1, 1])
-        self.assertEqual(len(self.calls), 3)
+        self.assertEqual(len(self.calls), 2)
         example = state["latest_estimate"]
         self.assertEqual((example["inn"], example["excerpt"]), (INN, DIRECT))
         self.assertAlmostEqual(example["impact"], -2/3)

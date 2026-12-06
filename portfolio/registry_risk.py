@@ -15,6 +15,9 @@ WEIGHTS = {
 }
 DEBT_FLAG_WEIGHT = 8
 GRANT_CREDIT = 6
+# The source criteria assign 0.08 to industry news. Apply it on the full
+# 100-point scale so incomplete accounts cannot magnify a publication.
+NEWS_LIMIT_PP = 8
 MONTHS_IN_YEAR = 12
 OPERATING_WEIGHT = WEIGHTS["revenue_sum"] + WEIGHTS["expense_sum"]
 
@@ -106,3 +109,35 @@ def registry_risk(revenue, expense, tax_debt, has_tax_debt, disqualified, has_gr
         "risk_coverage": coverage,
         "risk_factors": {code: round(100 * value / budget, 3) for code, value in points.items()},
     }
+
+
+def apply_news_to_risk(assessment, signals):
+    """Apply at most one adverse and one favorable effect to a published financial index."""
+    base = assessment["risk_score"]
+    assessment["risk_base_score"] = base
+    assessment["risk_news_delta_pp"] = None if base is None else 0
+    if base is None or signals is None:
+        return
+    factors = assessment["risk_factors"]
+    adverse = -NEWS_LIMIT_PP * signals["negative"]["impact"] if "negative" in signals else 0
+    favorable = NEWS_LIMIT_PP * signals["positive"]["impact"] if "positive" in signals else 0
+    grant_credit = abs(factors.get("has_grants", 0))
+    grant = NEWS_LIMIT_PP * signals["grant"]["impact"] if "grant" in signals else 0
+    extra_grant = max(0, grant - grant_credit)
+    relief = max(favorable, extra_grant)
+    adjusted = max(0, min(100, base + adverse - relief))
+    assessment["risk_score"] = round(adjusted, 2)
+    assessment["risk_news_delta_pp"] = round(assessment["risk_score"] - base, 2)
+    factors["news_impact"] = round(adjusted - base, 3)
+    if "risk_evidence" in assessment:
+        contributing = []
+        if adverse:
+            contributing.append(signals["negative"])
+        if favorable and favorable >= extra_grant:
+            contributing.append(signals["positive"])
+        elif grant:
+            contributing.append(signals["grant"])
+        evidence = assessment["risk_evidence"]
+        evidence["news_sources"] = [{"title": item["title"], "url": item["url"], "source": item["source"],
+                                     "impact": item["impact"]} for item in contributing]
+        evidence["news_grant_overlap_pp"] = min(grant_credit, grant) if grant > 0 and extra_grant >= favorable else 0

@@ -1,5 +1,6 @@
 """Чтение SQLite-выгрузки команды. Суммы отчётности представлены в рублях."""
 
+import logging
 import re
 import sqlite3
 from collections import defaultdict
@@ -10,11 +11,13 @@ from math import isfinite
 from pathlib import Path
 from typing import Optional
 
+from news_mvp.parser import read_portfolio_news
+
 from .database import LIMIT, PRODUCTS, ROOT, SEGMENTS
 from .explanations import registry_drivers
 from .product_advice import recommend_product, tax_debt_for_offer
 from .registry_income import OPERATION_LABELS, registry_income
-from .registry_risk import registry_risk
+from .registry_risk import apply_news_to_risk, registry_risk
 from .scoring import load_products, product_volume, project_loss, revenue_trend
 from .turnover_history import add_historical_trend, financial_trend, load_history
 
@@ -231,7 +234,7 @@ def company_names(inns=None, db_path: Path = REGISTRY) -> dict:
 
 def read_registry_portfolio(segment: str, product_code: Optional[str] = None,
                             db_path: Path = REGISTRY, product_path: Path = PRODUCTS, *,
-                            inn=None, operation_volume=None, query: Optional[str] = None,
+                            inn=None, operation_volume=None, query: Optional[str] = None, news_path=None,
                             sort: str = "amount", descending: bool = True) -> dict:
     if segment not in SEGMENTS:
         raise ValueError("Неизвестная группа клиентов")
@@ -269,11 +272,19 @@ def read_registry_portfolio(segment: str, product_code: Optional[str] = None,
         # Членство в группе определяется всем реестром, даже при прямом переходе по ИНН.
         current_inns = simulated_clients(records if inn is None else db.execute("SELECT inn FROM companies"))
     data["period_end"] = updated
+    try:
+        signals, news_card = read_portfolio_news(news_path or db_path.with_name("news.sqlite3"),
+                                                inn=inn, on_date=date.today())
+    except (OSError, sqlite3.Error, ValueError) as error:
+        logging.getLogger(__name__).warning("Ошибка чтения новостной базы: %s", error)
+        signals, news_card = {}, {"status": "unavailable", "items": [], "as_of": None}
+    data["news_as_of"] = news_card["as_of"]
     rows = []
     for record in records:
         if (record["inn"] in current_inns) != current:
             continue
         assessment = assess_record(record, snapshot, include_evidence=inn is not None)
+        apply_news_to_risk(assessment, signals.get(record["inn"]))
         income = assessment["reported_income_rub"]
         risk = assessment["risk_score"]
         forecast = {"amount_rub": None, "calculation": None}
@@ -302,6 +313,7 @@ def read_registry_portfolio(segment: str, product_code: Optional[str] = None,
                 action = advice["product_name"]
                 data["with_estimate"] += offer["amount_rub"] is not None
         if inn is not None:
+            assessment["news"] = news_card
             assessment["income_scenario"] = offer
             assessment["risk_drivers"] = registry_drivers(assessment["risk_factors"], assessment["risk_evidence"])
             assessment["risk_baseline"] = 0

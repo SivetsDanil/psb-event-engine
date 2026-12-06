@@ -1,4 +1,4 @@
-"""Persistable admin settings for the existing three-stage model adapters."""
+"""Persistable admin settings for the existing two-stage model adapters."""
 
 import ipaddress
 import json
@@ -78,7 +78,7 @@ def models_from_profile(profile):
         return GradioQwenModels()
     url, model = profile["base_url"], profile["model"]
     if provider == "ollama":
-        return OllamaModels(url, model, model, model)
+        return OllamaModels(url, extract_model=model, impact_model=model)
     name = profile["key_env"]
     key = os.environ.get(name) if name else None
     if name and not key:

@@ -81,24 +81,32 @@ class NewsGatewayTests(unittest.TestCase):
                 self.assertNotIn("fixture-token", json.dumps(status))
                 post.assert_not_called()
 
-    def test_smoke_checks_three_calls_and_real_projection_on_temporary_data(self):
+    def test_legacy_scope_override_falls_back_to_the_combined_model(self):
+        environment = {"NEWS_SCOPE_MODEL": "old-scope", "NEWS_EXTRACT_MODEL": "extract",
+                       "NEWS_LLM_BASE_URL": "https://bank.invalid/v1", "NEWS_LLM_MODEL": "shared"}
+        with patch.dict(os.environ, environment, clear=True):
+            self.assertEqual(configured_models().models, {"extract": "extract", "impact": "old-scope"})
+            with patch.dict(os.environ, {"NEWS_IMPACT_MODEL": "preferred"}):
+                self.assertEqual(configured_models().models["impact"], "preferred")
+
+    def test_smoke_checks_two_calls_and_real_projection_on_temporary_data(self):
         fields = dict.fromkeys(REGISTRY_FIELDS)
         fields.update(inn=INN, name="ООО «Учебная Аэрофото»")
         def fake_server(req, timeout):
             payload = json.loads(json.loads(req.data)["messages"][1]["content"])
-            if "event" not in payload:
+            if "events" not in payload:
                 reply = {"events": [{"quote": DIRECT, "fact": DIRECT, "stage": "occurred", "scope": None,
                          "subjects": [{"role": "поставщик", "fields": fields, "quote": DIRECT}]}]}
-            elif "targets" in payload:
-                reply = {"scope": "direct", "keys": [payload["targets"][0]["key"]],
-                         "is_global": False, "quote": DIRECT}
             else:
-                reply = {"impact": -1, "quote": DIRECT}
+                case, = payload["events"]
+                reply = {"decisions": [{"event_no": case["event_no"], "scope": "direct", "is_global": False,
+                                        "quote": DIRECT, "assessments": [{"key": case["targets"][0]["key"],
+                                                                           "impact": -1, "quote": DIRECT}]}]}
             env = {"choices": [{"message": {"content": json.dumps(reply)}, "finish_reason": "stop"}]}
             return io.BytesIO(json.dumps(env).encode())
         with patch("news_mvp.models.urlopen", side_effect=fake_server) as post:
             result = check_model(self.model)
-        self.assertEqual(post.call_count, 3)
+        self.assertEqual(post.call_count, 2)
         self.assertEqual(result["input"], "учебная новость")
         self.assertEqual(result["inn"], INN)
         self.assertAlmostEqual(result["impact"], -2/3)

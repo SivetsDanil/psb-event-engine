@@ -5,9 +5,12 @@ import json
 import sqlite3
 from contextlib import closing
 from datetime import date
+from itertools import groupby
+from operator import itemgetter
 from pathlib import Path
 
 from .funnel import load_registry
+from .models import check_decisions, empty_assessment
 
 
 SCHEMA = """
@@ -63,35 +66,38 @@ def _evaluate(article, registry, models, as_of, keep_trace, *, heartbeat=None):
         events = models.extract_with_context(article, heartbeat=heartbeat)
     else:
         events = ((article, event) for event in models.extract(article))
-    for event_no, (passage, event) in enumerate(events, start=1):
-        targets = registry.match(event)
-        if heartbeat:
-            heartbeat()
-        # Membership can contain thousands of INNs. A model sees only the
-        # verified common profile and an opaque key for each proposed target.
-        candidates = [{k: t[k] for k in ("key", "kind", "role", "profile")} for t in targets]
-        scope = (models.scope(passage, event, candidates, as_of) if candidates else
-                 {"scope": "none", "is_global": False, "keys": [], "quote": None})
-        if keep_trace:
-            trace.append({"event": event, "scope": scope})
-        selected = set(scope["keys"])
-        if not selected <= {t["key"] for t in candidates}:
-            raise ValueError("Классификатор области действия расширил список кандидатов")
-        for target, candidate in zip(targets, candidates):
-            if candidate["key"] not in selected:
-                continue
-            if heartbeat:
-                heartbeat()
-            result = models.impact(passage, event, candidate, as_of)
-            impact = result["impact"]
-            if impact is not None and (type(impact) not in (int, float) or
-                                       impact not in (-1, -0.5, 0, 0.5, 1)):
-                raise ValueError("Значение вне шкалы импакта")
-            excerpt = result["quote"] or event["quote"]
-            if not excerpt or not any(excerpt in article[k] for k in ("title", "text")):
-                raise ValueError("В исходной статье отсутствует цитата для карточки")
-            scores.append((event_no, target, impact, excerpt,
-                           candidate["kind"] == "group" and scope["is_global"]))
+    event_no = 0
+    for passage, extracted in groupby(events, key=itemgetter(0)):
+        matched = []
+        cases = []
+        for _, event in extracted:
+            event_no += 1
+            targets = registry.match(event)
+            matched.append((event_no, event, targets))
+            if targets:
+                # Group membership stays in Python. Only common criteria and opaque
+                # keys go into the joint decision, separately for each event.
+                candidates = [{k: t[k] for k in ("key", "kind", "role", "profile")} for t in targets]
+                cases.append({"event_no": event_no, "event": event, "targets": candidates})
+        decisions = {}
+        if cases:
+            response = models.assess(passage, cases, as_of, heartbeat=heartbeat)
+            decisions = check_decisions(response, cases)
+        for number, event, targets in matched:
+            decision = decisions.get(number) or empty_assessment()
+            selected = {item["key"]: item for item in decision["assessments"]}
+            if keep_trace:
+                scope = {"scope": decision["scope"], "is_global": decision["is_global"],
+                         "keys": list(selected), "quote": decision["quote"]}
+                trace.append({"event": event, "scope": scope})
+            for target in targets:
+                if target["key"] in selected:
+                    item = selected[target["key"]]
+                    excerpt = item["quote"] or event["quote"]
+                    if not excerpt or not any(excerpt in article[k] for k in ("title", "text")):
+                        raise ValueError("В исходной статье отсутствует цитата для карточки")
+                    scores.append((number, target, item["impact"], excerpt,
+                                   target["kind"] == "group" and decision["is_global"]))
     return scores, trace
 
 
@@ -129,7 +135,7 @@ def run_batch(news_db, registry_db, models, *, as_of, keep_trace=False, max_arti
         raise ValueError("max_articles должен быть целым неотрицательным числом")
     if Path(news_db).resolve() == Path(registry_db).resolve():
         raise ValueError("Корпус и реестр должны быть разными файлами")
-    settings = _json({"pipeline": 3, "as_of": as_of, "registry_sha256": _file_hash(registry_db),
+    settings = _json({"pipeline": 4, "as_of": as_of, "registry_sha256": _file_hash(registry_db),
                       "models": models.settings(), "keep_trace": keep_trace})
     run_id = hashlib.sha256(settings.encode()).hexdigest()
     registry = load_registry(registry_db)

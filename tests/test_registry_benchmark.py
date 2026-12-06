@@ -12,7 +12,7 @@ from pathlib import Path
 from statistics import median
 from unittest.mock import patch
 
-from portfolio.registry import (REGISTRY, _CANDIDATES, _report_amounts, assess_record, read_registry_portfolio,
+from portfolio.registry import (REGISTRY, _report_amounts, assess_record, read_registry_portfolio,
                                 read_registry_records, registry_date, simulated_clients)
 from portfolio.registry_risk import registry_risk
 
@@ -165,7 +165,7 @@ def hidden_expense_benchmark(db_path=REGISTRY):
         db.row_factory = sqlite3.Row
         db.execute("BEGIN")
         snapshot = date.fromisoformat(db.execute("SELECT MAX(date(last_updated)) FROM features").fetchone()[0])
-        for record in db.execute(_CANDIDATES):
+        for record in read_registry_records(db, snapshot):
             expense = record["expense_sum"]
             if not isinstance(expense, (int, float)) or not isfinite(expense) or expense < 0:
                 continue

@@ -120,6 +120,10 @@ function showCompany(data) {
     "Вклады указаны в процентных пунктах индекса. Запас прибыли и долговая нагрузка сопоставляются с месячным ориентиром. " +
     "Срок в реестре МСП входит в оценку как нижняя граница возраста компании." :
     "Вклад каждой новости измеряется в пунктах относительно нейтральной оценки 50 из 100.";
+  if (registry && row.risk_factors?.news_impact !== undefined) {
+    byId("risk-baseline").textContent = "По реестру " + percentValue(row.risk_base_score) + ". Новости " +
+      factorPoints.format(row.risk_news_delta_pp) + " п. п. на " + row.news.as_of.split("-").reverse().join(".") + ".";
+  }
   showIncome(row, !registry || data.product_code === "auto");
   if (segment === "current") showLoss(row);
   byId("detail").hidden = false;

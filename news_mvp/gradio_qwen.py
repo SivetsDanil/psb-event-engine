@@ -7,7 +7,7 @@ from http.client import HTTPException
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
-from .models import _StructuredModels, _UnmatchedQuote, _check_event, _event_quotes, _grounded, _json, _validate
+from .models import _StructuredModels, _UnmatchedQuote, _check_event, _json, _validate, check_decisions
 
 
 SPACE_URL = "https://qwen-qwen3-5-omni-offline-demo.hf.space"
@@ -51,9 +51,8 @@ def _read_answer(stream, deadline):
     raise TimeoutError("истекло время ожидания ответа Qwen Space")
 
 
-def _quote_feedback(error, role, payload):
-    sources = ([payload["article"]["title"], payload["article"]["text"]] if role == "extract"
-               else _event_quotes(payload["event"]))
+def _quote_feedback(error):
+    sources = error.sources
     feedback = {"поле": error.path, "начало_ошибочной_цитаты": error.sample,
                 "задача": "Проверь этот фрагмент прошлого ответа. Скопируй короткую непрерывную "
                           "цитату из допустимого источника дословно, включая знаки и пробелы. "
@@ -78,7 +77,7 @@ class GradioQwenModels(_StructuredModels):
     provider = "qwen-demo"
 
     def __init__(self, *, timeout=180, num_ctx=65536):
-        super().__init__(SPACE_URL, MODEL_ID, MODEL_ID, MODEL_ID, timeout, num_ctx)
+        super().__init__(SPACE_URL, MODEL_ID, MODEL_ID, timeout, num_ctx)
 
     def settings(self):
         settings = super().settings()
@@ -100,13 +99,13 @@ class GradioQwenModels(_StructuredModels):
                 if role == "extract":
                     for i, event in enumerate(result["events"]):
                         _check_event(event, payload["article"], path=f"$.events[{i}]")
-                elif result["quote"] is not None:
-                    _grounded(result["quote"], _event_quotes(payload["event"]))
+                else:
+                    check_decisions(result, payload["events"])
                 return result
             except ValueError as exc:
                 if attempt:
                     raise
-                feedback = (_quote_feedback(exc, role, payload) if isinstance(exc, _UnmatchedQuote)
+                feedback = (_quote_feedback(exc) if isinstance(exc, _UnmatchedQuote)
                             else f"Исправь ошибку {str(exc)[:300]} и верни полный JSON по исходной схеме.")
                 messages = self._messages(role, {**payload, "проверка_предыдущего_ответа": feedback})
 

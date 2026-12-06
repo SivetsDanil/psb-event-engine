@@ -31,6 +31,7 @@ class EventModels(FixtureModels):
 
     def __init__(self):
         self.calls = []
+        self.assessment_batches = []
 
     def settings(self):
         return {"provider": "unit-test"}
@@ -45,8 +46,13 @@ class EventModels(FixtureModels):
                                "subjects": [subject], "scope": None})
         return events
 
-    def impact(self, article, event, target, as_of):
-        return {"quote": event["quote"], "impact": 0 if event["quote"] == NEUTRAL else 0.5}
+    def assess(self, article, events, as_of, *, heartbeat=None):
+        self.assessment_batches.append([case["event"]["quote"] for case in events])
+        response = super().assess(article, events, as_of)
+        for decision in response["decisions"]:
+            for item in decision["assessments"]:
+                item["impact"] = 0 if decision["quote"] == NEUTRAL else 0.5
+        return response
 
 
 class NewsTriggerFlowTests(unittest.TestCase):
@@ -93,6 +99,8 @@ class NewsTriggerFlowTests(unittest.TestCase):
         stats = self.collect()
         self.assertEqual((stats["articles"], stats["duplicates"], stats["filtered"]), (4, 1, 0))
         after = self.parse()
+        self.assertEqual(self.models.assessment_batches.count([SALE, OTHER]), 1)
+        self.assertNotIn([SALE], self.models.assessment_batches)
         self.assertEqual((after["run_id"], after["processed_now"], after["failed_attempts"]),
                          (initial["run_id"], 4, 0))
         counts = workspace.list_triggers(self.app, with_counts=True)[0]
