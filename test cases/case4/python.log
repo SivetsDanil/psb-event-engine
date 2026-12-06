@@ -1,0 +1,36 @@
+Кейс D. Вывод Python для демонстрационного выпуска.
+
+Отчёты collect.json и parse.json относятся ко всему выпуску. В блоках stages.log приведены вызовы для выбранного идентификатора статьи. Во время исходного прогона наблюдатель docs/event-demo/show_run.py фиксировал вызов news_mvp/batch.py::_evaluate, возврат news_mvp/funnel.py::Registry.match и решение news_mvp/models.py::check_decisions при наличии кандидатов. Блоки status.py получены повторным чтением снимков SQLite при подготовке кадров.
+
+news_mvp/collector.py · результат poll_sources · collect.json
+{"sources": 2, "polled": 2, "discovered": 6, "articles": 4, "duplicates": 1, "filtered": 1, "failures": 0, "failed_publishers": 0, "listing_failures": 0, "article_failures": 0, "errors": [], "pending_urls": 0}
+
+docs/event-demo/status.py · снимок после сбора · collected --detail D
+Разбор live —   |   Опубликовано —
+Кейс | Сборщик | Разбор | ИНН и итоговая оценка | Записанные ячейки триггеров
+D | отфильтровано | — | — | —
+http://127.0.0.1:8876/D.html
+«—» означает отсутствие записи на этом этапе. 0 — числовая оценка, NULL — значение не определено.
+
+news_mvp/parser.py · результат parse_pending · parse.json
+{
+  "run_id": "da774b20c8e9637b1c81a559e6838e44b85e9119eae68731c34e8ef1246e51f1",
+  "total": 4,
+  "done": 4,
+  "remaining": 0,
+  "processed_now": 4,
+  "scored_articles_now": 2,
+  "estimates_now": 2,
+  "failed_attempts": 0,
+  "errors": [],
+  "error": null,
+  "provider_unavailable": false,
+  "ended_on_rejection": false
+}
+
+docs/event-demo/status.py · конечный снимок · --detail D
+Разбор live da774b20c8   |   Опубликовано da774b20c8
+Кейс | Сборщик | Разбор | ИНН и итоговая оценка | Записанные ячейки триггеров
+D | отфильтровано | — | — | —
+http://127.0.0.1:8876/D.html
+«—» означает отсутствие записи на этом этапе. 0 — числовая оценка, NULL — значение не определено.
