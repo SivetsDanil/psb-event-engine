@@ -55,18 +55,27 @@ function showDrivers(target, drivers, risk) {
 }
 
 function showIncome(row, automatic) {
+  // Наверху — продукт, итоговая сумма и короткий вывод; шаги расчёта раскрываются по «Подробнее о расчёте».
   const offer = row.income_scenario;
   const facts = byId("income-facts");
   if (registry) byId("income-title").textContent = "Доход банка за 12 месяцев при заключении сделки";
   byId("scenario-name").textContent = offer?.product_name || "Продукт пока не определён";
   const advice = row.product_advice;
+  const calc = offer?.calculation && Number.isFinite(offer.amount_rub) ? offer.calculation : null;
+  const reasons = (automatic && advice?.reasons) || [];
   if (automatic && advice?.uncertainty_label) {
-    byId("product-origin").textContent = [advice.uncertainty_label + ".", ...advice.reasons, advice.next_check].join(" ");
+    const short = [advice.uncertainty_label + ".", ...(calc ? [] : reasons), advice.next_check];
+    byId("product-origin").textContent = short.filter(Boolean).join(" ");
   } else {
     byId("product-origin").textContent = automatic ? "Подбор по данным компании." : "Продукт выбран для расчёта сценария.";
   }
-  if (offer?.calculation && Number.isFinite(offer.amount_rub)) {
-    const calc = offer.calculation;
+  if (calc) {
+    byId("income-amount").textContent = money(offer.amount_rub);
+    byId("income-total").hidden = false;
+    if (reasons.length) {
+      byId("income-reasons").textContent = reasons.join(" ");
+      byId("income-reasons").hidden = false;
+    }
     for (const step of calc.steps || []) {
       const format = incomeStepFormats[step.unit] || stepNumber.format;
       fact(facts, step.label, Number.isFinite(step.value) ? format(step.value) : "Нет данных");
@@ -74,10 +83,13 @@ function showIncome(row, automatic) {
     fact(facts, calc.volume_label || "Объём продукта", money(calc.volume_rub));
     fact(facts, calc.rate_label || "Ставка дохода банка", percentValue(calc.bank_rate * 100));
     fact(facts, "Объём продукта × ставка", money(offer.amount_rub), true);
-  }
-  const note = offer?.note || (!Number.isFinite(offer?.amount_rub) && "Недостаточно данных для расчёта дохода банка.");
-  if (note) {
-    byId("income-note").textContent = note;
+    if (offer.note) {
+      byId("income-method").textContent = offer.note;
+      byId("income-method").hidden = false;
+    }
+    byId("income-more").hidden = false;
+  } else {
+    byId("income-note").textContent = offer?.note || "Недостаточно данных для расчёта дохода банка.";
     byId("income-note").hidden = false;
   }
   if (row.product_drivers?.length) {

@@ -13,7 +13,7 @@
 </head>
 <body>
   <header class="bar"><div class="wrap bar-inner">
-    <div class="brand"><img src="/psb-logo.svg" alt="ПСБ" width="104" height="32"></div>
+    <a class="brand" href="/admin" title="К портфелю в админке"><img src="/psb-logo.svg" alt="ПСБ — к портфелю в админке" width="104" height="32"></a>
     <span class="workspace">Админка</span>
     <a class="bar-link" href="/admin/triggers" style="margin-left:0">Триггеры новостей</a>
     <label class="source">Данные <select id="source">
@@ -37,12 +37,14 @@
           <label id="scenario" hidden>Продукт для сценария <select id="product"></select></label>
           <span class="count" id="count" aria-live="polite"></span>
         </div></div>
+      <p class="scenario-note" id="scenario-note" role="status" hidden></p>
       <div class="table-wrap">
-        <table><caption class="sr-only" id="caption">Клиентский портфель</caption>
-          <thead><tr><th scope="col" id="trend-head">Динамика оборота</th><th scope="col">Компания</th>
+        <table class="portfolio-table" data-sort="amount"><caption class="sr-only" id="caption">Клиентский портфель</caption>
+          <thead><tr><th scope="col">Компания</th>
             <th scope="col" id="risk-head">Риск банкротства</th>
             <th scope="col" id="amount-head" class="money-head" aria-sort="descending">Прогноз убытка ↓</th>
-            <th scope="col" id="action-head">Рекомендуемая мера</th></tr></thead>
+            <th scope="col" id="action-head">Рекомендуемая мера</th>
+            <th scope="col" id="trend-head" class="trend-head">Динамика оборота</th></tr></thead>
           <tbody id="rows"></tbody>
         </table>
         <p id="message" role="status">Загрузка портфеля…</p>

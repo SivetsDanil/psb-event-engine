@@ -1,6 +1,6 @@
-.admin-page { max-width: 1030px; }
-.admin-page .intro { padding: 22px 0 26px; }
 .admin-grid, .job-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.admin-grid { margin-top: 24px; }
+.admin-page { padding-bottom: 42px; }
 .admin-page .detail-panel { min-width: 0; }
 .admin-page .detail-panel h3 { margin: 0 0 8px; }
 .run-button { min-height: 42px; margin: 18px 0 0; padding: 9px 16px; border: 1px solid #203e61; border-radius: 6px; background: #203e61; color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
@@ -38,3 +38,19 @@
 #latest-quote { margin: 12px 0 16px; padding-left: 12px; border-left: 2px solid #cad6e2; line-height: 1.5; overflow-wrap: anywhere; }
 #latest-headline { overflow-wrap: anywhere; }
 #latest-company[hidden] { display: none; }
+
+/* ================= дизайн 3.1: стиль ПСБ (после базовых правил админки) ================= */
+.run-button{min-height:42px;padding:9px 18px;border:1px solid var(--signal);border-radius:10px;background:var(--signal);color:#fff;font-weight:600;transition:background-color .15s,border-color .15s,transform .12s var(--ease)}
+.run-button:not(:disabled):hover{background:var(--signal-ink);border-color:var(--signal-ink)}
+.run-button:not(:disabled):active{transform:scale(.97)}
+.run-button:disabled{background:var(--soft);border-color:var(--line);color:var(--muted)}
+.admin-page :is(button,input,select,summary):focus-visible{outline:2px solid var(--signal);outline-offset:3px}
+.schedule-label input{accent-color:var(--night)}
+.admin-rule{border-top-color:var(--line)}
+.model-settings summary{color:var(--ink-2);font-weight:600}
+.model-settings summary:hover{color:var(--signal-ink)}
+.model-settings :is(input,select){border-color:#d3d8e8;border-radius:10px}
+.model-settings :is(input,select):focus{border-color:var(--signal);box-shadow:0 0 0 3px rgba(242,103,34,.15);outline:none}
+.service-error{border-left:0;border-radius:12px;background:#f8e7e4;color:var(--risk-high)}
+.job-heading #job-status{font-family:var(--font-display);color:var(--ink)}
+#latest-quote{border-left-color:var(--signal)}

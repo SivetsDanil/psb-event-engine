@@ -13,16 +13,20 @@
 </head>
 <body>
   <header class="bar"><div class="wrap bar-inner">
-    <div class="brand"><img src="/psb-logo.svg" alt="ПСБ" width="104" height="32"></div>
+    <a class="brand" href="/admin" title="К портфелю в админке"><img src="/psb-logo.svg" alt="ПСБ — к портфелю в админке" width="104" height="32"></a>
     <span class="workspace">Админка</span>
     <a class="bar-link" href="/">Интерфейс менеджера</a>
   </div></header>
-  <main class="wrap company-page admin-page">
-    <a class="back-link" href="/admin"><span aria-hidden="true">←</span> К портфелю</a>
+  <main class="wrap admin-page">
     <div class="intro"><div>
       <h1>Управление новостями</h1>
-      <p>Сбор публикаций и оценка их влияния на компании реестра.</p>
+      <p class="subtitle">Сбор публикаций и оценка их влияния на компании реестра.</p>
     </div></div>
+    <nav aria-label="Разделы админки">
+      <a href="/admin">Портфель</a>
+      <a href="/admin/triggers">Триггеры новостей</a>
+      <a href="/admin/news" aria-current="page">Сбор и оценка новостей</a>
+    </nav>
     <div id="service-error" class="service-error" role="alert" hidden></div>
     <div class="admin-grid">
       <section class="detail-panel" aria-labelledby="run-title">

@@ -84,12 +84,12 @@ async function postJSON(url, body) {
 function feedbackButtons({inn, segment, product, operationVolume, state, onSaved}) {
   const box = el("span", "fb");
   box.setAttribute("role", "group");
-  box.setAttribute("aria-label", "Полезен ли совет");
+  box.setAttribute("aria-label", "Полезна ли рекомендация");
   const yes = el("button", "yes", "Да");
   const no = el("button", "no", "Нет");
   yes.type = no.type = "button";
-  yes.title = "Совет полезен";
-  no.title = "Совет не полезен";
+  yes.title = "Рекомендация полезна";
+  no.title = "Рекомендация не полезна";
   const show = (useful) => {
     yes.setAttribute("aria-pressed", String(useful === true));
     no.setAttribute("aria-pressed", String(useful === false));
@@ -119,42 +119,66 @@ function feedbackButtons({inn, segment, product, operationVolume, state, onSaved
 
 // Полукруглая шкала индекса: зелёная зона до 40 %, жёлтая до 65 %, красная выше.
 function drawGauge(svg, score) {
+  // Спидометр: светлая дорожка, дуга от зелёного к красному до значения, тонкие деления и стрелка.
   const NS = "http://www.w3.org/2000/svg";
-  const node = (tag, attrs) => {
+  const node = (tag, attrs, parent = svg) => {
     const item = document.createElementNS(NS, tag);
     for (const key in attrs) item.setAttribute(key, attrs[key]);
-    svg.append(item);
+    parent.append(item);
     return item;
   };
   svg.replaceChildren();
-  const cx = 110, cy = 112, r = 86;
+  svg.setAttribute("viewBox", "0 0 248 146");
+  const cx = 124, cy = 122, r = 88;
   const at = (value, radius = r) => {
     const angle = Math.PI * (1 - value / 100);
     return [cx + radius * Math.cos(angle), cy - radius * Math.sin(angle)];
   };
-  const arc = (from, to, color) => {
-    const [x0, y0] = at(from), [x1, y1] = at(to);
-    node("path", {d: `M${x0.toFixed(1)} ${y0.toFixed(1)} A${r} ${r} 0 0 1 ${x1.toFixed(1)} ${y1.toFixed(1)}`,
-                  fill: "none", stroke: color, "stroke-width": 18});
-  };
-  arc(0, 39.4, "#cfe8db");
-  arc(40.6, 64.4, "#f6dfb4");
-  arc(65.6, 100, "#f2c9c2");
-  [[0, "0"], [40, "40"], [65, "65"], [100, "100"]].forEach(([value, label]) => {
-    const [x, y] = at(value, r + 17);
-    const text = node("text", {x: x.toFixed(1), y: (y + 4).toFixed(1), "text-anchor": "middle",
-                               "font-size": 11, fill: "#6b7b90"});
-    text.textContent = label;
-  });
-  if (Number.isFinite(score)) {
-    const value = Math.max(0, Math.min(100, score));
-    const colors = {low: "#24724f", medium: "#c27c16", high: "#ad3f33"};
-    const [x, y] = at(value, r - 22);
-    node("line", {x1: cx, y1: cy, x2: x.toFixed(1), y2: y.toFixed(1), stroke: "#17283e", "stroke-width": 4,
-                  "stroke-linecap": "round"});
-    const [mx, my] = at(value);
-    node("circle", {cx: mx.toFixed(1), cy: my.toFixed(1), r: 9, fill: colors[riskLevel(score)], stroke: "#fff",
-                    "stroke-width": 3});
+  const fixed = (point) => point.map((n) => n.toFixed(1)).join(" ");
+  const arcPath = `M${fixed(at(0))} A${r} ${r} 0 0 1 ${fixed(at(100))}`;
+  const defs = node("defs", {});
+  const gradient = node("linearGradient", {id: "gauge-heat", gradientUnits: "userSpaceOnUse",
+                                           x1: cx - r, y1: 0, x2: cx + r, y2: 0}, defs);
+  [["0", "#4f9277"], ["0.42", "#c9a253"], ["0.72", "#c9824a"], ["1", "#b4473a"]].forEach(([offset, color]) =>
+    node("stop", {offset, "stop-color": color}, gradient));
+  node("path", {d: arcPath, class: "gauge-track", fill: "none", stroke: "#eceff7", "stroke-width": 14,
+                "stroke-linecap": "round"});
+  for (let value = 0; value <= 100; value += 5) {
+    const major = value === 40 || value === 65;
+    if (value % 10 && !major) continue;
+    const [x0, y0] = at(value, r + 12), [x1, y1] = at(value, r + (major ? 20 : 16));
+    node("line", {x1: x0.toFixed(1), y1: y0.toFixed(1), x2: x1.toFixed(1), y2: y1.toFixed(1),
+                  stroke: major ? "#6b7394" : "#cdd2e3", "stroke-width": major ? 2 : 1.2, "stroke-linecap": "round"});
   }
-  node("circle", {cx, cy, r: 7, fill: "#17283e"});
+  [[40, "40"], [65, "65"]].forEach(([value, label]) => {
+    const [x, y] = at(value, r + 30);
+    node("text", {x: x.toFixed(1), y: (y + 4).toFixed(1), "text-anchor": "middle", class: "gauge-label"}).textContent = label;
+  });
+  [[0, "0"], [100, "100"]].forEach(([value, label]) => {
+    const [x] = at(value);
+    node("text", {x: x.toFixed(1), y: cy + 20, "text-anchor": "middle", class: "gauge-label"}).textContent = label;
+  });
+  const hasScore = Number.isFinite(score);
+  const value = hasScore ? Math.max(0, Math.min(100, score)) : 0;
+  const fill = node("path", {d: arcPath, class: "gauge-fill", fill: "none", stroke: "url(#gauge-heat)",
+                             "stroke-width": 14, "stroke-linecap": "round", pathLength: 100,
+                             "stroke-dasharray": "100 200", "stroke-dashoffset": 100});
+  const needle = node("g", {class: "gauge-needle"});
+  needle.style.transformOrigin = cx + "px " + cy + "px";
+  needle.style.transform = "rotate(-90deg)";
+  node("path", {d: `M${cx - 4.5} ${cy} L${cx} ${cy - r + 24} L${cx + 4.5} ${cy} Z`, fill: "#141f5c"}, needle);
+  node("circle", {cx, cy, r: 15, fill: "#eef0f7"});
+  svg.append(needle);
+  node("circle", {cx, cy, r: 9, fill: "#141f5c"});
+  node("circle", {cx, cy, r: 3.2, fill: "#fff"});
+  if (!hasScore) {
+    fill.remove();
+    needle.style.opacity = ".25";
+    return;
+  }
+  // Значение выставляется кадром позже, чтобы дуга и стрелка «доехали» до него.
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    fill.style.strokeDashoffset = String(100 - value);
+    needle.style.transform = `rotate(${(value - 50) * 1.8}deg)`;
+  }));
 }

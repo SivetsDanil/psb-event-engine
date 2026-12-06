@@ -7,6 +7,7 @@ function showRisk(company) {
   const score = company.risk_score;
   const level = riskLevel(score);
   drawGauge($("gauge"), score);
+  $("risk-value").dataset.level = level;
   $("risk-value").textContent = Number.isFinite(score) ? (registry ? percentValue(score) : score + " / 100") : "—";
   $("risk-level").replaceChildren(el("span", "lvl " + level, LEVEL_NAMES[level]));
   if (Number.isFinite(score)) {
@@ -60,7 +61,6 @@ function showAdvice(data) {
   const advice = current ? company.recommendation : offer?.product_name || company.recommendation;
   const amount = current ? company.amount_rub : offer?.amount_rub;
   const calc = current ? company.calculation : offer?.calculation;
-  $("advice-title").textContent = current ? "Что сделать" : "Что предложить";
   $("advice").textContent = advice || (current ? "Мера пока не определена" : "Уточнить потребность");
   if (current) {
     $("advice-why").textContent = "Мера зависит от уровня риска клиента.";

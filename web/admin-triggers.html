@@ -13,34 +13,61 @@
 </head>
 <body>
   <header class="bar"><div class="wrap bar-inner">
-    <div class="brand"><img src="/psb-logo.svg" alt="ПСБ" width="104" height="32"></div>
+    <a class="brand" href="/admin" title="К портфелю в админке"><img src="/psb-logo.svg" alt="ПСБ — к портфелю в админке" width="104" height="32"></a>
     <span class="workspace">Админка</span>
     <a class="bar-link" href="/">Интерфейс менеджера</a>
   </div></header>
   <main class="wrap">
     <div class="intro"><div><h1>Триггеры новостей</h1>
-      <p class="subtitle">Каждый триггер — колонка в таблице news_signals. У новой колонки все компании получают NULL, обработанные новости записывают оценку от −1 до +1.</p></div></div>
+      <p class="subtitle">Темы новостей, по которым система ищет события у компаний: продажи — повод предложить продукт, риск — повод проверить клиента.</p></div></div>
     <nav aria-label="Разделы админки">
       <a href="/admin">Портфель</a>
       <a href="/admin/triggers" aria-current="page">Триггеры новостей</a>
       <a href="/admin/news">Сбор и оценка новостей</a>
     </nav>
-    <section aria-label="Список триггеров">
-      <div class="dtable-wrap"><table class="dtable">
-        <thead><tr><th>Колонка</th><th>Название</th><th>Тип</th><th>Ключевые слова</th><th class="r">Заполнено</th></tr></thead>
-        <tbody id="trigger-rows"></tbody></table></div>
+    <section class="trigger-summary" id="trigger-summary" aria-label="Сводка по триггерам" aria-live="polite"></section>
+    <section class="trigger-group" aria-labelledby="sales-title">
+      <h2 id="sales-title">Возможности продаж <span class="group-count" id="sales-count"></span></h2>
+      <div class="trigger-grid" id="sales-rows"></div>
     </section>
+    <section class="trigger-group" aria-labelledby="risk-group-title">
+      <h2 id="risk-group-title">Риск-сигналы <span class="group-count" id="risk-count"></span></h2>
+      <div class="trigger-grid" id="risk-rows"></div>
+    </section>
+    <p class="hint trigger-footnote">Каждый триггер — колонка в таблице news_signals: у новой колонки все компании получают NULL, разобранные новости записывают оценку от −1 до +1.</p>
     <section aria-labelledby="form-title">
       <h2 id="form-title">Новый триггер</h2>
-      <form class="panel form" id="trigger-form" novalidate>
-        <label>Код колонки <input id="trigger-code" required placeholder="new_branch" autocomplete="off">
-          <small>Латиница, цифры и «_», с буквы.</small></label>
-        <label>Название <input id="trigger-title" required maxlength="120" placeholder="Открытие филиала"></label>
-        <label>Тип <select id="trigger-kind"><option value="sales">Возможность продаж</option><option value="risk">Риск-сигнал</option></select></label>
-        <label>Что предложить или сделать <input id="trigger-action" maxlength="200" placeholder="Кредит на развитие"></label>
-        <label class="wide">Ключевые слова <input id="trigger-keywords" placeholder="новый филиал, открыл офис, расширени">
-          <small>Через запятую, можно часть слова. По ним новость без готовой оценки получает +1 или −1.</small></label>
-        <div class="actions"><button class="btn" type="submit">Добавить</button><span class="hint" id="feedback-count"></span></div>
+      <form class="panel trigger-form" id="trigger-form" novalidate>
+        <div class="tf-main">
+          <fieldset class="tf-mode">
+            <legend class="sr-only">Как задать триггер</legend>
+            <label><input type="radio" name="tf-mode" value="title" checked><span>По названию</span></label>
+            <label><input type="radio" name="tf-mode" value="keywords"><span>По ключевым словам</span></label>
+          </fieldset>
+          <label class="tf-field"><span id="tf-label">Как называется событие</span>
+            <input id="trigger-source" autocomplete="off" maxlength="300" placeholder="Открытие филиала" aria-describedby="tf-help">
+          </label>
+          <p class="tf-help" id="tf-help">Код колонки, ключевые слова и тип появятся сами — проверьте их на карточке-превью.</p>
+          <fieldset class="tf-kind">
+            <legend>Тип</legend>
+            <label><input type="radio" name="tf-kind" value="sales" checked><span>Возможность продаж</span></label>
+            <label><input type="radio" name="tf-kind" value="risk"><span>Риск-сигнал</span></label>
+            <small id="tf-kind-note">определён по словам</small>
+          </fieldset>
+          <details class="tf-more">
+            <summary>Уточнить детали</summary>
+            <div class="tf-more-grid">
+              <label class="tf-field" id="tf-title-field" hidden><span>Название</span><input id="trigger-title" maxlength="120" autocomplete="off"></label>
+              <label class="tf-field"><span>Код колонки</span><input id="trigger-code" maxlength="40" autocomplete="off" spellcheck="false"><small>Латиница, цифры и «_», с буквы.</small></label>
+              <label class="tf-field"><span>Что предложить или сделать</span><input id="trigger-action" maxlength="200" autocomplete="off"></label>
+            </div>
+          </details>
+          <div class="tf-actions"><button class="btn" type="submit">Добавить триггер</button></div>
+        </div>
+        <aside class="tf-preview" aria-label="Предпросмотр триггера">
+          <p class="tf-preview-label">Так триггер появится в списке</p>
+          <div id="trigger-preview"></div>
+        </aside>
       </form>
       <div id="trigger-result" role="status"></div>
     </section>
